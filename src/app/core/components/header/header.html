@@ -10,10 +10,11 @@
 
   <button
     type="button"
+    #themeButton
     class="theme-toggle"
     [attr.aria-label]="theme.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro'"
     [title]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
-    (click)="theme.toggle()"
+    (click)="theme.toggle(themeButton)"
   >
     <span class="material-symbols-outlined" aria-hidden="true">{{
       theme.isDark() ? 'light_mode' : 'dark_mode'
