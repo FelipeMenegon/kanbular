@@ -89,6 +89,9 @@
 
   padding: 3px 8px 3px 6px;
 
+  // abre espaço pra estrela, que fica no canto de baixo à esquerda
+  margin-left: 26px;
+
   font-size: 11px;
   font-weight: 600;
   background-color: rgba(255, 255, 255, 0.22);
@@ -100,15 +103,23 @@
   }
 }
 
-/* ---------- estrela e lixeira, no canto de baixo ---------- */
+/* ---------- estrela à esquerda e lixeira à direita, embaixo ---------- */
 
 .board-actions {
   position: absolute;
+  left: 8px;
   right: 8px;
   bottom: 8px;
 
   display: flex;
-  gap: 2px;
+  justify-content: space-between;
+
+  // a faixa ocupa a largura toda; só os botões capturam o clique
+  pointer-events: none;
+
+  .board-action {
+    pointer-events: auto;
+  }
 }
 
 .board-action {
