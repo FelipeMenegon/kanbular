@@ -153,7 +153,7 @@ export class Statistics {
         label: 'Em andamento',
         icon: 'pending',
         value: formatInteger(s.inProgress),
-        caption: `de ${formatInteger(s.open)} abertas`,
+        caption: `De ${formatInteger(s.open)} abertas`,
         help: 'Tarefas na coluna Em Andamento agora, entre todas as que ainda não foram concluídas.',
         delta: null,
       },
@@ -161,7 +161,7 @@ export class Statistics {
         label: 'Tempo pra concluir',
         icon: 'timer',
         value: formatDuration(s.leadTime.median),
-        caption: s.leadTime.count ? 'tempo típico' : 'sem dados ainda',
+        caption: s.leadTime.count ? 'Tempo típico' : 'Sem dados ainda',
         help: s.leadTime.count
           ? `Metade das tarefas fica pronta em até ${formatDuration(s.leadTime.median)}, e 85% em até ${formatDuration(s.leadTime.p85)} (da criação até a conclusão).`
           : 'Aparece quando houver tarefas concluídas no período.',
@@ -174,7 +174,7 @@ export class Statistics {
   private delta(current: number, previous: number, mode: 'neutral' | 'up-is-good'): Kpi['delta'] {
     if (!previous) return null;
     const percent = Math.round(((current - previous) / previous) * 100);
-    if (percent === 0) return { text: 'igual', tone: 'neutral', icon: 'trending_flat' };
+    if (percent === 0) return { text: 'Igual', tone: 'neutral', icon: 'trending_flat' };
 
     const up = percent > 0;
     return {
@@ -238,7 +238,7 @@ export class Statistics {
 
   readonly doneAverage = computed(() => ({
     value: this.stats().avgCompleted,
-    label: `média ${formatNumber(this.stats().avgCompleted)}`,
+    label: `Média ${formatNumber(this.stats().avgCompleted)}`,
   }));
 
   readonly doneTable = computed<ChartTable>(() => ({
@@ -420,7 +420,7 @@ export class Statistics {
           formatInteger(s.statusNow[status]),
         ]),
         ...(['high', 'medium', 'low'] as const).map((p) => [
-          `Prioridade ${PRIORITY_LABELS[p].toLowerCase()} (abertas)`,
+          `Prioridade ${PRIORITY_LABELS[p]} (abertas)`,
           formatInteger(s.priorityOpen[p]),
         ]),
       ],
