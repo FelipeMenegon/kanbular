@@ -325,23 +325,106 @@ $item-padding-collapsed: 13.5px;
   color: var(--text-faint);
 
   kbd {
-    display: inline-grid;
-    place-items: center;
+    @extend %kbd;
+  }
+}
 
-    min-width: 16px;
-    height: 16px;
-    margin-left: 2px;
-    padding: 0 4px;
+// tecla de atalho: usada no botão de recolher e na dica do cursor
+%kbd {
+  display: inline-grid;
+  place-items: center;
 
-    font-family: inherit;
-    font-size: 10px;
-    font-weight: 500;
-    color: var(--text-muted);
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 4px;
 
-    background-color: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-bottom-width: 2px;
-    border-radius: 4px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- dica que segue o cursor (menu recolhido) ---------- */
+
+// o TS move este wrapper com transform; a bolha de dentro é que anima,
+// pra animação não brigar com a posição
+.cursor-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.tip-bubble {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  height: 30px;
+  padding: 0 10px;
+
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  color: var(--text);
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-menu);
+
+  opacity: 0;
+  transform: translateX(-4px) scale(0.96);
+  transform-origin: left center;
+  transition:
+    opacity 0.15s ease,
+    transform 0.2s $ease;
+
+  &.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  // no máximo o tamanho de um nome de projeto razoável
+  .tip-label {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // mesmo atalho do botão de recolher
+  kbd {
+    @extend %kbd;
+  }
+}
+
+// barrinha roxa, a mesma que marca o item ativo
+.tip-mark {
+  flex-shrink: 0;
+  width: 3px;
+  height: 14px;
+  background-color: $purple;
+  border-radius: 3px;
+}
+
+// cor do projeto, igual ao quadradinho do menu
+.tip-swatch {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+
+  &[data-style='dashed'] {
+    border-width: 1.5px;
   }
 }
 

@@ -5,7 +5,7 @@
     <ul class="menu-itens">
       <li
         class="nav-item"
-        title="Meus Projetos"
+        data-tip="Meus Projetos"
         role="link"
         tabindex="0"
         routerLink="/my-projects"
@@ -16,11 +16,11 @@
         <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
         <span class="label">Meus Projetos</span>
       </li>
-      <li class="nav-item" title="Estatísticas">
+      <li class="nav-item" data-tip="Estatísticas">
         <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
         <span class="label">Estatísticas</span>
       </li>
-      <li class="nav-item" title="Configurações">
+      <li class="nav-item" data-tip="Configurações">
         <span class="material-symbols-outlined" aria-hidden="true">settings</span>
         <span class="label">Configurações</span>
       </li>
@@ -39,7 +39,10 @@
               class="nav-item project-item"
               role="link"
               tabindex="0"
-              [title]="project.name"
+              [attr.title]="collapsed() ? null : project.name"
+              [attr.data-tip]="project.name"
+              [attr.data-tip-color]="project.color"
+              [attr.data-tip-style]="project.style"
               [class.active]="onBoard() && project.id === projects.activeProjectId()"
               [attr.aria-current]="onBoard() && project.id === projects.activeProjectId() ? 'page' : null"
               (click)="open(project.id)"
@@ -66,7 +69,8 @@
       class="collapse-toggle"
       [attr.aria-expanded]="!collapsed()"
       [attr.aria-label]="collapsed() ? 'Abrir menu' : 'Recolher menu'"
-      [title]="collapsed() ? 'Abrir menu ( [ )' : 'Recolher menu ( [ )'"
+      data-tip="Abrir menu"
+      data-tip-hint="["
       (click)="toggle()"
     >
       <span class="toggle-orb" aria-hidden="true">
@@ -79,3 +83,26 @@
     </button>
   </div>
 </nav>
+
+<!-- dica que acompanha o cursor com o menu recolhido. Fica fora do <nav>
+     (que corta o que passa da largura) e é só visual: o nome de cada item já
+     está no texto dele, que o leitor de tela lê mesmo escondido. -->
+<div class="cursor-tip" #cursorTip aria-hidden="true">
+  @if (tip(); as tip) {
+    <div class="tip-bubble" [class.visible]="tipVisible()">
+      @if (tip.color) {
+        <span
+          class="tip-swatch project-cover"
+          [attr.data-color]="tip.color"
+          [attr.data-style]="tip.style"
+        ></span>
+      } @else {
+        <span class="tip-mark"></span>
+      }
+      <span class="tip-label">{{ tip.label }}</span>
+      @if (tip.hint) {
+        <kbd>{{ tip.hint }}</kbd>
+      }
+    </div>
+  }
+</div>
