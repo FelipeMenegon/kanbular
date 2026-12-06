@@ -82,7 +82,7 @@
         (cdkDropListDropped)="drop($event)"
       >
         @for (item of items(); track item.id; let i = $index, first = $first, last = $last) {
-          <li class="item" cdkDrag [class.hidden-item]="!item.visible">
+          <li #row class="item" cdkDrag [attr.data-id]="item.id" [class.hidden-item]="!item.visible">
             <span class="handle material-symbols-outlined" cdkDragHandle aria-hidden="true">drag_indicator</span>
             <span class="item-icon material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
             <span class="item-label">
@@ -98,7 +98,7 @@
                 class="arrow"
                 [disabled]="first"
                 [attr.aria-label]="'Subir ' + item.label"
-                (click)="move(i, i - 1)"
+                (click)="step(i, i - 1)"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
               </button>
@@ -107,7 +107,7 @@
                 class="arrow"
                 [disabled]="last"
                 [attr.aria-label]="'Descer ' + item.label"
-                (click)="move(i, i + 1)"
+                (click)="step(i, i + 1)"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
               </button>
