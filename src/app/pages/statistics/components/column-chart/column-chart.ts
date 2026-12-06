@@ -95,7 +95,6 @@ export class ColumnChart {
       ticks: scale.ticks.map((value) => ({ value, y: y(value) })),
       groups,
       average: average ? { ...average, y: y(average.value) } : null,
-      hasPartial: groups.some((g) => g.partial),
     };
   });
 

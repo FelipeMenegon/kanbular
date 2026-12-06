@@ -7,12 +7,15 @@
   overflow-y: auto;
 }
 
+// centralizada: em telas largas os gráficos não ficam grudados no menu
 .page {
   display: flex;
   flex-direction: column;
   gap: 20px;
 
-  max-width: 1200px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
   padding: 20px 22px 40px;
 }
 
@@ -283,33 +286,40 @@
 }
 
 .kpi-caption {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
+// variação contra o período anterior, numa pílula ao lado da média
 .kpi-delta {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: auto;
-  padding-top: 10px;
+  gap: 2px;
+  padding: 1px 7px 1px 5px;
 
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
 
   .material-symbols-outlined {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   &[data-tone='good'] {
     color: var(--done);
+    background-color: var(--done-bg);
   }
 
   &[data-tone='bad'] {
     color: var(--high);
+    background-color: var(--high-bg);
   }
 }
 
@@ -319,35 +329,34 @@
   gap: 16px;
 }
 
-// números de apoio no topo de um card
-.summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
+// a conclusão do gráfico numa frase, logo acima dele
+.badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
   margin-bottom: 14px;
+  padding: 5px 12px 5px 9px;
 
-  p {
-    display: flex;
-    flex-direction: column;
-  }
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
 
-  strong {
+  .material-symbols-outlined {
     font-size: 18px;
-    font-weight: 700;
-    color: var(--text);
   }
 
-  span {
-    font-size: 12px;
-    color: var(--text-muted);
+  // entrando mais do que sai: trabalho acumulando
+  &[data-tone='up'] {
+    color: var(--medium);
+    background-color: var(--medium-bg);
   }
 
-  &.compact {
-    gap: 8px 22px;
-
-    strong {
-      font-size: 16px;
-    }
+  &[data-tone='down'] {
+    color: var(--done);
+    background-color: var(--done-bg);
   }
 }
 
