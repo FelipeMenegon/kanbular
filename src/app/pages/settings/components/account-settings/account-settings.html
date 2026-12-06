@@ -41,61 +41,63 @@
             (change)="onPhoto(photoInput)"
           />
 
-          <div class="photo-side">
-            <div class="photo-actions">
-              <button
-                type="button"
-                class="upload-button"
-                [disabled]="loadingPhoto()"
-                (click)="photoInput.click()"
-              >
-                <span class="material-symbols-outlined" [class.spin]="loadingPhoto()" aria-hidden="true">{{
-                  loadingPhoto() ? 'progress_activity' : 'add_a_photo'
-                }}</span>
-                {{ account.photo ? 'Trocar foto' : 'Enviar foto' }}
-              </button>
-              @if (account.photo) {
-                <button
-                  type="button"
-                  class="remove-button"
-                  title="Remover foto"
-                  aria-label="Remover foto"
-                  (click)="set('photo', null)"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                </button>
-              }
-            </div>
-
-            <!-- sem foto, o avatar mostra as iniciais nesta cor -->
-            <fieldset class="colors" [disabled]="!!account.photo">
-              <legend class="field-label">Cor do avatar</legend>
-              <div class="swatches">
-                @for (color of colors; track color.value) {
-                  <label class="swatch-option" [title]="color.label">
-                    <input
-                      type="radio"
-                      name="avatar-color"
-                      class="ui-sr-only"
-                      [value]="color.value"
-                      [checked]="account.color === color.value"
-                      (change)="set('color', color.value)"
-                    />
-                    <span class="swatch project-cover" [attr.data-color]="color.value" aria-hidden="true"></span>
-                    <span class="ui-sr-only">{{ color.label }}</span>
-                  </label>
-                }
-              </div>
-              @if (account.photo) {
-                <p class="field-hint">Usada quando não tem foto.</p>
-              }
-            </fieldset>
-
+          <div class="photo-text">
+            <p class="photo-title">Foto de perfil</p>
+            <p class="photo-hint">PNG, JPG ou WebP de até 5 MB. Sem foto, aparecem suas iniciais.</p>
             @if (photoError(); as error) {
               <p class="field-error" role="alert">{{ error }}</p>
             }
           </div>
+
+          <div class="photo-actions">
+            @if (account.photo) {
+              <button
+                type="button"
+                class="remove-button"
+                title="Remover foto"
+                aria-label="Remover foto"
+                (click)="set('photo', null)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            }
+            <button
+              type="button"
+              class="upload-button"
+              [disabled]="loadingPhoto()"
+              (click)="photoInput.click()"
+            >
+              <span class="material-symbols-outlined" [class.spin]="loadingPhoto()" aria-hidden="true">{{
+                loadingPhoto() ? 'progress_activity' : 'add_a_photo'
+              }}</span>
+              {{ account.photo ? 'Trocar foto' : 'Enviar foto' }}
+            </button>
+          </div>
         </div>
+
+        <!-- sem foto, o avatar mostra as iniciais nesta cor -->
+        <fieldset class="colors" [disabled]="!!account.photo">
+          <legend class="field-label">Cor do avatar</legend>
+          <div class="swatches">
+            @for (color of colors; track color.value) {
+              <label class="swatch-option" [title]="color.label">
+                <input
+                  type="radio"
+                  name="avatar-color"
+                  class="ui-sr-only"
+                  [value]="color.value"
+                  [checked]="account.color === color.value"
+                  (change)="set('color', color.value)"
+                />
+                <span class="swatch project-cover" [attr.data-color]="color.value" aria-hidden="true"></span>
+                <span class="ui-sr-only">{{ color.label }}</span>
+              </label>
+            }
+          </div>
+          @if (account.photo) {
+            <p class="field-hint">Usada quando não tem foto.</p>
+          }
+        </fieldset>
 
         <div class="fields">
           <div class="field">
