@@ -1,0 +1,44 @@
+import { Component, inject } from '@angular/core';
+import { AccentColor, ThemePreference } from '../../../../shared/services/theme.service';
+import { SettingsDraft } from '../../settings-draft';
+import { AppPreview } from '../app-preview/app-preview';
+
+const THEMES: { value: ThemePreference; label: string; hint: string }[] = [
+  { value: 'light', label: 'Claro', hint: 'Fundo branco' },
+  { value: 'dark', label: 'Escuro', hint: 'Fundo preto, cansa menos à noite' },
+  { value: 'system', label: 'Sistema', hint: 'Segue o seu computador' },
+];
+
+const ACCENTS: { value: AccentColor; label: string }[] = [
+  { value: 'purple', label: 'Roxo' },
+  { value: 'blue', label: 'Azul' },
+  { value: 'teal', label: 'Turquesa' },
+  { value: 'green', label: 'Verde' },
+  { value: 'orange', label: 'Laranja' },
+  { value: 'pink', label: 'Rosa' },
+];
+
+@Component({
+  selector: 'app-appearance-settings',
+  imports: [AppPreview],
+  templateUrl: './appearance-settings.html',
+  styleUrl: './appearance-settings.scss',
+})
+export class AppearanceSettings {
+  readonly draft = inject(SettingsDraft);
+
+  readonly themes = THEMES;
+  readonly accents = ACCENTS;
+
+  setTheme(theme: ThemePreference) {
+    this.draft.appearance.update((a) => ({ ...a, theme }));
+  }
+
+  setAccent(accent: AccentColor) {
+    this.draft.appearance.update((a) => ({ ...a, accent }));
+  }
+
+  setReducedMotion(reducedMotion: boolean) {
+    this.draft.appearance.update((a) => ({ ...a, reducedMotion }));
+  }
+}

@@ -1,0 +1,94 @@
+@let notifications = draft.notifications();
+
+<div class="split single">
+  <div class="stack">
+    <section class="card" aria-labelledby="notify-title">
+      <div class="card-head">
+        <div>
+          <h2 id="notify-title">
+            <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+            Notificações no app
+          </h2>
+          <p>Aparecem no sino do topo quando outra pessoa mexe num quadro que você participa.</p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="notify-label">Receber notificações</span>
+            <span class="row-hint">Desligado, o sino fica sem contador.</span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="notify-label"
+              [checked]="notifications.enabled"
+              (change)="setEnabled($any($event.target).checked)"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card" [class.off]="!notifications.enabled" aria-labelledby="types-title">
+      <div class="card-head">
+        <div>
+          <h2 id="types-title">
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+            O que te avisar
+          </h2>
+          <p>{{ activeCount() }} de {{ types.length }} tipos ligados.</p>
+        </div>
+        <div class="bulk">
+          <button
+            type="button"
+            class="ui-button ghost"
+            [disabled]="!notifications.enabled || activeCount() === types.length"
+            (click)="setAll(true)"
+          >
+            Ligar todos
+          </button>
+          <button
+            type="button"
+            class="ui-button ghost"
+            [disabled]="!notifications.enabled || activeCount() === 0"
+            (click)="setAll(false)"
+          >
+            Desligar todos
+          </button>
+        </div>
+      </div>
+
+      <ul class="rows">
+        @for (item of types; track item.type) {
+          <li class="row">
+            <span class="type-icon material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+            <span class="row-text">
+              <span class="row-title" [id]="'type-' + item.type">{{ item.label }}</span>
+              <span class="row-hint">{{ item.hint }}</span>
+            </span>
+            <label class="ui-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                [attr.aria-labelledby]="'type-' + item.type"
+                [checked]="!notifications.muted.includes(item.type)"
+                [disabled]="!notifications.enabled"
+                (change)="setType(item.type, $any($event.target).checked)"
+              />
+              <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+            </label>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <p class="note">
+      <span class="material-symbols-outlined" aria-hidden="true">info</span>
+      <span>Até o Kanbular ter login, as notificações do sino são de exemplo.</span>
+    </p>
+  </div>
+</div>

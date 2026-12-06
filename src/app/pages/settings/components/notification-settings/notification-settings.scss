@@ -1,0 +1,35 @@
+@use '../settings-shared' as *;
+
+.row-text {
+  flex: 1;
+}
+
+.type-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+
+  font-size: 18px;
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+  border-radius: 9px;
+}
+
+.bulk {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+// notificações desligadas: a lista fica apagada
+.card.off .rows {
+  opacity: 0.55;
+}
+
+@media (max-width: 560px) {
+  .card-head {
+    flex-wrap: wrap;
+  }
+}

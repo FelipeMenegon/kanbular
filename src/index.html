@@ -16,17 +16,23 @@
     />
 
     <script>
-      // aplica o tema salvo (ou o do sistema) antes do app carregar, pra não
-      // piscar branco no modo escuro. A chave é a mesma do ThemeService.
+      // aplica o tema salvo (ou o do sistema), a cor de destaque e o "reduzir
+      // animações" antes do app carregar, pra não piscar branco no modo escuro
+      // nem o roxo padrão. As chaves são as mesmas do ThemeService.
       (function () {
-        var theme;
+        var theme, accent, reduceMotion;
         try {
           theme = localStorage.getItem('kanbular-theme');
+          accent = localStorage.getItem('kanbular-accent');
+          reduceMotion = localStorage.getItem('kanbular-reduce-motion') === 'true';
         } catch (e) {}
         if (theme !== 'light' && theme !== 'dark') {
           theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
-        document.documentElement.dataset.theme = theme;
+        var root = document.documentElement;
+        root.dataset.theme = theme;
+        root.dataset.accent = accent || 'purple';
+        if (reduceMotion) root.dataset.reduceMotion = '';
       })();
     </script>
   </head>

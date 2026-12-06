@@ -1,0 +1,88 @@
+<div class="page">
+  <div class="page-heading">
+    <span class="page-icon material-symbols-outlined" aria-hidden="true">settings</span>
+    <div>
+      <h1>Configurações</h1>
+      <p>{{ current().description }}</p>
+    </div>
+  </div>
+
+  <!-- seções: cada uma tem a própria URL (/settings/appearance, ...) -->
+  <nav class="tabs" aria-label="Seções das configurações">
+    @for (item of sections; track item.id) {
+      <a
+        class="tab"
+        [routerLink]="['/settings', item.id]"
+        [class.active]="section() === item.id"
+        [attr.aria-current]="section() === item.id ? 'page' : null"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+        {{ item.label }}
+        @if (draft.changed().has(item.id)) {
+          <span class="tab-dot" title="Alterações não salvas"></span>
+          <span class="ui-sr-only">(alterações não salvas)</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="section">
+    @switch (section()) {
+      @case ('account') {
+        <app-account-settings></app-account-settings>
+      }
+      @case ('appearance') {
+        <app-appearance-settings></app-appearance-settings>
+      }
+      @case ('menu') {
+        <app-menu-settings></app-menu-settings>
+      }
+      @case ('notifications') {
+        <app-notification-settings></app-notification-settings>
+      }
+      @case ('shortcuts') {
+        <app-shortcut-settings></app-shortcut-settings>
+      }
+    }
+  </div>
+</div>
+
+<!-- barra flutuante de salvar: só aparece com alteração pendente -->
+@if (draft.dirty()) {
+  <div class="save-dock" animate.enter="entering" animate.leave="leaving">
+    @let nudged = draft.nudge() > 0;
+    <div
+      class="save-bar"
+      role="region"
+      aria-label="Alterações não salvas"
+      [class.alert]="nudged"
+      [class.shake-a]="nudged && draft.nudge() % 2 === 1"
+      [class.shake-b]="nudged && draft.nudge() % 2 === 0"
+    >
+      <span class="save-icon material-symbols-outlined" aria-hidden="true">{{
+        nudged ? 'warning' : 'edit_note'
+      }}</span>
+      <p class="save-text" aria-live="polite">
+        @if (nudged) {
+          <strong>Salve ou descarte antes de sair</strong>
+        } @else {
+          <strong>Alterações não salvas</strong>
+        }
+        <span>
+          {{ changedCount() === 1 ? '1 seção alterada' : changedCount() + ' seções alteradas' }}
+        </span>
+      </p>
+      <button type="button" class="ui-button ghost" (click)="draft.discard()">Descartar</button>
+      <button
+        #saveButton
+        type="button"
+        class="ui-button primary"
+        [disabled]="!draft.valid()"
+        (click)="save(saveButton)"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">check</span>
+        Salvar alterações
+      </button>
+    </div>
+  </div>
+}

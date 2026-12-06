@@ -26,7 +26,14 @@
 
   <app-notifications></app-notifications>
 
-  <div class="avatar"></div>
+  <a
+    class="avatar"
+    routerLink="/settings/account"
+    [attr.aria-label]="'Sua conta' + (account.account().name ? ': ' + account.account().name : '')"
+    [title]="account.account().name || 'Sua conta'"
+  >
+    <app-avatar [account]="account.account()" [size]="40"></app-avatar>
+  </a>
 
   <!-- na página de projetos o botão cria um projeto em vez de uma tarefa -->
   <button

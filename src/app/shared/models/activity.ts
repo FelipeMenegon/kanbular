@@ -34,3 +34,14 @@ export interface Activity {
   excerpt?: string;
   createdAt: string; // ISO
 }
+
+// todos os tipos, na ordem em que aparecem em Configurações > Notificações
+export const ACTIVITY_TYPES: readonly ActivityType[] = [
+  'created',
+  'moved',
+  'edited',
+  'priority',
+  'commented',
+  'attached',
+  'deleted',
+];

@@ -3,8 +3,12 @@
 //
 // O tema claro é o visual original. O escuro é preto/cinza neutro; o roxo
 // aparece só nos destaques da marca (botões, seleção, foco), como no claro.
+//
+// Os seletores [data-theme] valem pra qualquer elemento, não só o <html>: a
+// prévia da página Configurações mostra um tema diferente do atual assim.
 
-:root {
+:root,
+[data-theme='light'] {
   color-scheme: light;
 
   // superfícies

@@ -1,0 +1,152 @@
+@let appearance = draft.appearance();
+
+<div class="split">
+  <div class="stack">
+    <!-- tema -->
+    <section class="card" aria-labelledby="theme-title">
+      <div class="card-head">
+        <div>
+          <h2 id="theme-title">
+            <span class="material-symbols-outlined" aria-hidden="true">contrast</span>
+            Tema
+          </h2>
+          <p>Veja na prévia como fica antes de salvar.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="theme-options" role="radiogroup" aria-labelledby="theme-title">
+          @for (option of themes; track option.value) {
+            <label class="theme-option">
+              <input
+                type="radio"
+                name="theme"
+                class="ui-sr-only"
+                [value]="option.value"
+                [checked]="appearance.theme === option.value"
+                (change)="setTheme(option.value)"
+              />
+
+              <!-- miniatura desenhada com as cores do próprio tema -->
+              <span class="thumb-box" aria-hidden="true">
+                @if (option.value === 'system') {
+                  <span class="thumb" data-theme="light" [attr.data-accent]="appearance.accent">
+                    <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
+                  </span>
+                  <span class="thumb half" data-theme="dark" [attr.data-accent]="appearance.accent">
+                    <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
+                  </span>
+                } @else {
+                  <span class="thumb" [attr.data-theme]="option.value" [attr.data-accent]="appearance.accent">
+                    <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
+                  </span>
+                }
+                <span class="check material-symbols-outlined">check</span>
+              </span>
+
+              <span class="option-text">
+                <span class="option-label">{{ option.label }}</span>
+                <span class="option-hint">{{ option.hint }}</span>
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- cor de destaque -->
+    <section class="card" aria-labelledby="accent-title">
+      <div class="card-head">
+        <div>
+          <h2 id="accent-title">
+            <span class="material-symbols-outlined" aria-hidden="true">format_color_fill</span>
+            Cor de destaque
+          </h2>
+          <p>Usada nos botões, no item ativo do menu e no foco dos campos.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="accents" role="radiogroup" aria-labelledby="accent-title">
+          @for (accent of accents; track accent.value) {
+            <label class="accent" [title]="accent.label">
+              <input
+                type="radio"
+                name="accent"
+                class="ui-sr-only"
+                [value]="accent.value"
+                [checked]="appearance.accent === accent.value"
+                (change)="setAccent(accent.value)"
+              />
+              <span class="accent-dot" aria-hidden="true">
+                <span
+                  class="accent-fill"
+                  [attr.data-theme]="draft.previewTheme()"
+                  [attr.data-accent]="accent.value"
+                >
+                  <span class="material-symbols-outlined">check</span>
+                </span>
+              </span>
+              <span class="accent-label">{{ accent.label }}</span>
+            </label>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- movimento -->
+    <section class="card" aria-labelledby="motion-title">
+      <div class="card-head">
+        <div>
+          <h2 id="motion-title">
+            <span class="material-symbols-outlined" aria-hidden="true">animation</span>
+            Movimento
+          </h2>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="motion-label">Reduzir animações</span>
+            <span class="row-hint" id="motion-hint">
+              Tira as transições do menu, dos modais e a bolha ao trocar de tema.
+            </span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="motion-label"
+              aria-describedby="motion-hint"
+              [checked]="appearance.reducedMotion"
+              (change)="setReducedMotion($any($event.target).checked)"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <aside class="aside" aria-label="Prévia">
+    <p class="aside-label">
+      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+      Prévia
+    </p>
+    <app-preview
+      [theme]="draft.previewTheme()"
+      [accent]="appearance.accent"
+      [menu]="draft.menu()"
+      [account]="draft.account()"
+    ></app-preview>
+    <p class="aside-hint">
+      @if (appearance.theme === 'system') {
+        No modo Sistema o Kanbular troca sozinho quando o seu computador muda de tema. Agora ele
+        está no {{ draft.previewTheme() === 'dark' ? 'escuro' : 'claro' }}.
+      } @else {
+        A prévia usa os seus projetos de verdade no menu.
+      }
+    </p>
+  </aside>
+</div>
