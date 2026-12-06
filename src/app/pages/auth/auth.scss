@@ -7,6 +7,10 @@
 }
 
 .auth {
+  // distância do logo (e do botão de tema) até a borda da tela
+  --edge: 32px;
+
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   min-height: 100%;
@@ -19,7 +23,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 32px;
-  padding: 48px clamp(32px, 6vw, 88px);
+  padding: 112px clamp(32px, 6vw, 88px) 48px;
 
   // pontilhado de quadro branco, com um brilho da cor de destaque no canto
   background-color: var(--surface-muted);
@@ -32,10 +36,16 @@
   border-right: 1px solid var(--border);
 }
 
+// fixo no canto superior esquerdo da tela. O PNG tem respiro transparente
+// (~20px à esquerda e ~16px em cima nessa largura), descontado aqui pra
+// distância visível até a borda ser --edge nos dois lados.
 .logo {
+  position: absolute;
+  top: calc(var(--edge) - 16px);
+  left: calc(var(--edge) - 20px);
+  z-index: 1;
   width: 170px;
   height: auto;
-  margin-left: -14px; // o PNG tem respiro à esquerda (igual no header)
 }
 
 .panel-logo {
@@ -71,7 +81,6 @@ app-auth-board {
 }
 
 .panel {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -80,10 +89,11 @@ app-auth-board {
   padding: 72px 24px 48px;
 }
 
+// no canto oposto ao logo, alinhado pelo centro com ele
 .theme-toggle {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: calc(var(--edge) - 4px);
+  right: calc(var(--edge) - 8px);
 
   display: flex;
   align-items: center;
@@ -117,6 +127,7 @@ app-auth-board {
 
 @media (max-width: 960px) {
   .auth {
+    --edge: 20px;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -134,18 +145,18 @@ app-auth-board {
 
   .panel {
     justify-content: flex-start;
-    padding: 20px 16px 40px;
+    padding: 76px 16px 40px;
   }
 
+  // 140px de largura: o respiro do PNG fica ~17px à esquerda e ~13px em cima
   .panel-logo {
     display: block;
-    align-self: flex-start;
+    top: calc(var(--edge) - 13px);
+    left: calc(var(--edge) - 17px);
     width: 140px;
-    margin-left: -10px;
   }
 
   .theme-toggle {
-    top: 18px;
-    right: 12px;
+    top: calc(var(--edge) - 6px);
   }
 }
