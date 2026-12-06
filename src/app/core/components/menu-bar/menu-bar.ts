@@ -1,4 +1,15 @@
-import { Component, DOCUMENT, computed, inject } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -7,6 +18,18 @@ import { ProjectService } from '../../../shared/services/project.service';
 
 // quantos projetos cabem em cada grupo de atalhos do menu
 const MAX_SHORTCUTS = 5;
+
+// distância entre a ponta do cursor e a dica que o acompanha
+const TIP_OFFSET_X = 16;
+const TIP_MARGIN = 8; // folga mínima até a borda da janela
+
+// conteúdo da dica: vem dos atributos data-tip* do item sob o cursor
+interface CursorTip {
+  label: string;
+  hint: string | null; // atalho de teclado, mostrado num <kbd>
+  color: string | null; // cor do projeto, mostrada num quadradinho
+  style: string | null;
+}
 
 @Component({
   imports: [RouterLink, RouterLinkActive],
@@ -27,6 +50,19 @@ export class MenuBar {
 
   readonly collapsed = this.menu.collapsed;
 
+  // ---- dica que segue o cursor com o menu recolhido (só ícones) ----
+
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private destroyRef = inject(DestroyRef);
+  private tipEl = viewChild<ElementRef<HTMLElement>>('cursorTip');
+
+  // mesma condição do estado recolhido no CSS + só em dispositivos com mouse
+  private tipMedia = this.window?.matchMedia?.('(min-width: 769px) and (hover: hover)');
+
+  readonly tip = signal<CursorTip | null>(null);
+  // separado do conteúdo: ao sumir, o texto fica enquanto a dica esmaece
+  readonly tipVisible = signal(false);
+
   // atalhos pros projetos: favoritos e, abaixo, os recentes que não são favoritos
   // (pra não repetir). Grupo vazio não aparece.
   readonly sections = computed(() =>
@@ -46,6 +82,65 @@ export class MenuBar {
     ),
     { initialValue: this.isBoard(this.router.url) },
   );
+
+  constructor() {
+    // o pointermove fica fora do template: assim mexer o mouse só reposiciona
+    // a dica direto no DOM, sem rodar a detecção de mudanças a cada pixel
+    afterNextRender(() => {
+      const el = this.host.nativeElement;
+      const move = (e: PointerEvent) => this.onPointerMove(e);
+      const leave = () => this.tipVisible.set(false);
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerleave', leave);
+      this.destroyRef.onDestroy(() => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerleave', leave);
+      });
+    });
+
+    // abriu o menu (botão ou atalho "["): os textos já aparecem, a dica sai
+    effect(() => {
+      if (!this.collapsed()) this.tipVisible.set(false);
+    });
+  }
+
+  private onPointerMove(e: PointerEvent) {
+    const target =
+      e.pointerType === 'mouse' && this.collapsed() && this.tipMedia?.matches
+        ? (e.target as Element | null)?.closest<HTMLElement>('[data-tip]')
+        : null;
+
+    if (!target) {
+      this.tipVisible.set(false);
+      return;
+    }
+
+    const { tip, tipHint, tipColor, tipStyle } = target.dataset;
+    const current = this.tip();
+    if (current?.label !== tip || current?.color !== (tipColor ?? null)) {
+      this.tip.set({
+        label: tip ?? '',
+        hint: tipHint ?? null,
+        color: tipColor ?? null,
+        style: tipStyle ?? null,
+      });
+    }
+
+    this.placeTip(e.clientX, e.clientY);
+    this.tipVisible.set(true);
+  }
+
+  // à direita do cursor, centralizada na altura dele, sem sair da janela
+  private placeTip(x: number, y: number) {
+    const el = this.tipEl()?.nativeElement;
+    if (!el) return;
+
+    const half = el.offsetHeight / 2;
+    const maxY = (this.window?.innerHeight ?? Infinity) - half - TIP_MARGIN;
+    const top = Math.max(half + TIP_MARGIN, Math.min(y, maxY));
+
+    el.style.transform = `translate3d(${x + TIP_OFFSET_X}px, ${top}px, 0) translateY(-50%)`;
+  }
 
   open(id: number) {
     this.projects.setActive(id);
