@@ -58,7 +58,7 @@
               <span>{{ section.title }}</span>
             </p>
             @for (project of section.items; track project.id) {
-              <span class="p-item" [class.active]="project.id === activeProjectId()">
+              <span class="p-item" [class.active]="section.id === 'open'">
                 <span class="p-swatch-slot">
                   <span
                     class="p-swatch project-cover"
