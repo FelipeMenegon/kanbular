@@ -8,7 +8,7 @@
 }
 
 <div class="header">
-  <h1>{{ projects.active()?.name ?? 'Área Central' }}</h1>
+  <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
 </div>
 
 <div class="cards" cdkDropListGroup cdkScrollable>

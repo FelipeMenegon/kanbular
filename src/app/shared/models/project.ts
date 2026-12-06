@@ -3,7 +3,7 @@ export type ProjectColor = 'purple' | 'blue' | 'teal' | 'green' | 'orange' | 'pi
 export type ProjectStyle = 'gradient' | 'solid' | 'dashed';
 
 export interface Project {
-  id: string;
+  id: number;
   name: string;
   color: ProjectColor;
   style: ProjectStyle;
