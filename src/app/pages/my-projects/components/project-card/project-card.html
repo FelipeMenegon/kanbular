@@ -17,16 +17,6 @@
 <div class="board-actions">
   <button
     type="button"
-    class="board-action"
-    title="Excluir projeto"
-    [attr.aria-label]="'Excluir projeto ' + project().name"
-    (click)="confirming.set(true)"
-  >
-    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-  </button>
-
-  <button
-    type="button"
     class="board-action star"
     [class.on]="project().favorite"
     [title]="project().favorite ? 'Remover dos favoritos' : 'Favoritar'"
@@ -39,6 +29,16 @@
     } @else {
       <span class="material-symbols-outlined" aria-hidden="true">star</span>
     }
+  </button>
+
+  <button
+    type="button"
+    class="board-action"
+    title="Excluir projeto"
+    [attr.aria-label]="'Excluir projeto ' + project().name"
+    (click)="confirming.set(true)"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
   </button>
 </div>
 
