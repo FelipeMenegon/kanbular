@@ -1,10 +1,19 @@
 $purple: var(--menu-indicator);
 $border: var(--border);
 
-$expanded-width: 300px;
+// 240 = 30 de padding do header + 182 do logo + o gap até a busca:
+// a borda do menu fica alinhada com o fim da coluna do logo
+$expanded-width: 240px;
 $collapsed-width: 76px;
 $ease: cubic-bezier(0.65, 0, 0.35, 1); // mesma curva da bolha do tema
 $duration: 0.35s;
+
+// geometria dos itens: pílula com recuo nas laterais
+$item-margin: 14px;
+$item-padding: 20px; // ícone alinhado com o "K" do logo
+$icon-size: 20px;
+// recolhido: (76 - 1 da borda - 2 * 14 da margem - 20 do ícone) / 2
+$item-padding-collapsed: 13.5px;
 
 :host {
   display: block;
@@ -28,78 +37,210 @@ $duration: 0.35s;
   transition: width $duration $ease;
 }
 
+// tudo menos o botão de recolher; rola se tiver muitos projetos
+.menu-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// título pequeno de cada grupo ("Menu", "Favoritos")
+.section-label {
+  position: relative;
+
+  height: 32px;
+  margin-top: 16px;
+  padding: 14px ($item-margin + 12px) 0;
+
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-faint);
+
+  span {
+    transition: opacity 0.2s ease;
+  }
+
+  // traço que substitui o título com o menu recolhido
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+
+    width: 20px;
+    height: 1px;
+    margin-left: -10px;
+
+    background-color: var(--border-strong);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+}
+
 .menu-itens {
-  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   list-style: none;
 }
 
-li {
+.nav-item {
+  position: relative;
+
   display: flex;
   align-items: center;
   gap: 12px;
 
-  padding-block: 12px;
-  padding-inline: 30px;
+  height: 40px;
+  margin-inline: $item-margin;
+  padding-inline: $item-padding 10px;
 
-  font-size: 18px;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: -0.005em;
   white-space: nowrap;
-  border-left: 4px solid transparent;
+  color: var(--text-muted);
+
+  border-radius: 10px;
   cursor: pointer;
   transition:
-    all 0.2s ease-in-out,
+    background-color 0.2s ease,
+    color 0.2s ease,
     padding $duration $ease;
+
+  // barrinha roxa da página atual
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+
+    width: 3px;
+    height: 16px;
+
+    background-color: $purple;
+    border-radius: 0 3px 3px 0;
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.4);
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s $ease;
+  }
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    width: $icon-size;
+    font-size: $icon-size;
+    // traço fino, combina com o peso do texto
+    font-variation-settings:
+      'wght' 300,
+      'opsz' 20;
+    transition: font-variation-settings 0.2s ease;
+  }
 }
 
 .label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: opacity 0.2s ease;
 }
 
 // (hover: hover) = só em dispositivos com mouse. No touch o :hover "gruda"
 // depois do toque e o item fica destacado até tocar em outro lugar.
 @media (hover: hover) {
-  li:hover {
+  .nav-item:hover {
+    color: var(--text);
     background-color: var(--menu-hover);
-    border-left-color: $purple;
-    border-start-end-radius: 10px;
-    border-end-end-radius: 10px;
   }
 }
 
-// página atual (routerLinkActive)
-li.active {
+// página atual (routerLinkActive) ou projeto aberto no quadro
+.nav-item.active {
+  font-weight: 500;
   color: var(--accent-strong-text);
   background-color: var(--accent-soft);
-  border-left-color: $purple;
-  border-start-end-radius: 10px;
-  border-end-end-radius: 10px;
+
+  &::before {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings:
+      'wght' 400,
+      'opsz' 20;
+  }
 }
 
-li:focus-visible {
+.nav-item:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: -2px;
 }
 
-.material-symbols-outlined {
-  font-size: 26px;
-  font-weight: lighter;
+/* ---------- atalhos de projeto ---------- */
+
+// mesmo tamanho do ícone, pra cor ficar na coluna dos ícones
+.swatch-slot {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: $icon-size;
+  height: $icon-size;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+
+  // o tracejado do card fica pesado num quadradinho: só uma borda fina
+  &[data-style='dashed'] {
+    border-width: 1.5px;
+  }
+}
+
+.fav {
+  margin-left: auto;
+  color: #f5c518;
+  transition: opacity 0.2s ease;
+
+  .nav-item & {
+    width: 14px;
+    font-size: 14px;
+    font-variation-settings:
+      'FILL' 1,
+      'wght' 400,
+      'opsz' 20;
+  }
 }
 
 /* ---------- botão de abrir/recolher, no pé do menu ---------- */
 
 .menu-footer {
   position: relative;
-  margin-top: auto; // empurra pro fundo
-  padding: 16px 14px 20px;
+  flex-shrink: 0;
+  padding: 14px $item-margin 18px;
 
-  // linha roxa que se dissolve nas pontas, separando o botão dos itens
+  // linha que se dissolve nas pontas, separando o botão dos itens
   &::before {
     content: '';
     position: absolute;
     top: 0;
-    left: 14px;
-    right: 14px;
+    left: $item-margin;
+    right: $item-margin;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--accent-border), transparent);
+    background: linear-gradient(90deg, transparent, $border, transparent);
   }
 }
 
@@ -111,16 +252,16 @@ li:focus-visible {
   gap: 12px;
 
   width: 100%;
-  padding: 5px;
+  padding: 4px;
   overflow: hidden;
 
   font-family: inherit;
   text-align: left;
   color: var(--text);
 
-  background-color: var(--accent-tint);
-  border: 1px solid var(--accent-border);
-  border-radius: 16px;
+  background-color: transparent;
+  border: 1px solid $border;
+  border-radius: 14px;
   cursor: pointer;
 
   transition:
@@ -129,13 +270,11 @@ li:focus-visible {
     box-shadow 0.25s;
 
   &:hover {
-    background-color: var(--accent-tint-hover);
-    box-shadow: 0 6px 18px var(--accent-ring);
+    background-color: var(--accent-tint);
+    border-color: var(--accent-border);
 
     .toggle-orb {
-      box-shadow:
-        0 0 0 4px var(--accent-ring),
-        0 6px 16px var(--accent-mark);
+      box-shadow: 0 0 0 4px var(--accent-ring);
     }
   }
 
@@ -158,14 +297,13 @@ li:focus-visible {
   display: grid;
   place-items: center;
 
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   overflow: hidden;
 
   color: var(--text-on-accent);
   background: linear-gradient(135deg, var(--accent), $purple);
-  border-radius: 12px;
-  box-shadow: 0 4px 12px var(--accent-ring);
+  border-radius: 10px;
 
   transition:
     transform 0.15s ease,
@@ -173,8 +311,10 @@ li:focus-visible {
     border-radius $duration $ease;
 
   .material-symbols-outlined {
-    font-size: 22px;
-    font-weight: 500;
+    font-size: 18px;
+    font-variation-settings:
+      'wght' 400,
+      'opsz' 20;
     transition: transform $duration $ease;
   }
 }
@@ -190,33 +330,33 @@ li:focus-visible {
 }
 
 .toggle-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent-strong-text);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
 }
 
 .toggle-hint {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 11px;
+  color: var(--text-faint);
 
   kbd {
     display: inline-grid;
     place-items: center;
 
-    min-width: 18px;
-    height: 18px;
+    min-width: 16px;
+    height: 16px;
     margin-left: 2px;
     padding: 0 4px;
 
     font-family: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--accent-text);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
 
     background-color: var(--surface);
-    border: 1px solid var(--accent-border);
+    border: 1px solid var(--border-strong);
     border-bottom-width: 2px;
-    border-radius: 5px;
+    border-radius: 4px;
   }
 }
 
@@ -229,23 +369,29 @@ li:focus-visible {
       width: $collapsed-width;
     }
 
-    // ícone centralizado: (76 - 1 da borda - 26 do ícone) / 2 - 4 da borda do item
-    li {
-      padding-inline: 20.5px 0;
+    .nav-item {
+      padding-inline: $item-padding-collapsed 0;
     }
 
     .label,
-    .toggle-text {
+    .fav,
+    .toggle-text,
+    .section-label span {
       opacity: 0;
       pointer-events: none;
     }
 
+    .section-label::after {
+      opacity: 1;
+    }
+
+    // bolinha centralizada: (76 - 1 da borda do menu - 32) / 2 - 14 da margem - 1 da borda do botão
     .collapse-toggle {
-      background-color: transparent;
+      padding-left: 6.5px;
       border-color: transparent;
 
       &:hover {
-        box-shadow: none;
+        background-color: transparent;
       }
     }
 
@@ -269,49 +415,56 @@ li:focus-visible {
     border-top: 1px solid $border;
   }
 
-  .menu-itens {
-    display: flex;
+  .menu-scroll {
     padding: 0;
+    overflow: visible;
   }
 
-  li {
+  // na barra do rodapé só cabem as 3 páginas
+  .section-label,
+  .projects,
+  .menu-footer {
+    display: none;
+  }
+
+  .menu-itens {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .nav-item {
     flex: 1; // os 3 itens dividem a largura igualmente
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
 
+    height: auto;
+    margin: 0;
     padding: 8px 4px;
 
     font-size: 11px;
-    font-weight: 500;
     text-align: center;
-    border-left: none;
-  }
-
-  @media (hover: hover) {
-    li:hover {
-      border-left: none;
-      border-radius: 0;
-    }
-  }
-
-  li.active {
     border-radius: 0;
-  }
 
-  .material-symbols-outlined {
-    font-size: 24px;
-  }
+    &::before {
+      display: none;
+    }
 
-  // na barra do rodapé não tem o que recolher
-  .menu-footer {
-    display: none;
+    .material-symbols-outlined {
+      width: auto;
+      font-size: 22px;
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .menu-bar,
-  li,
+  .nav-item,
+  .nav-item::before,
   .label,
+  .fav,
+  .section-label span,
+  .section-label::after,
   .toggle-text,
   .toggle-orb,
   .toggle-orb .material-symbols-outlined {

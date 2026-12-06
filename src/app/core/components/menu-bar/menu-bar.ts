@@ -1,6 +1,12 @@
-import { Component, DOCUMENT, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, DOCUMENT, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { MenuService } from '../../../shared/services/menu.service';
+import { ProjectService } from '../../../shared/services/project.service';
+
+// quantos projetos cabem no atalho do menu
+const MAX_SHORTCUTS = 6;
 
 @Component({
   imports: [RouterLink, RouterLinkActive],
@@ -17,7 +23,33 @@ export class MenuBar {
   private menu = inject(MenuService);
   private router = inject(Router);
 
+  readonly projects = inject(ProjectService);
+
   readonly collapsed = this.menu.collapsed;
+
+  readonly hasFavorites = computed(() => this.projects.favorites().length > 0);
+
+  readonly shortcuts = computed(() =>
+    (this.hasFavorites() ? this.projects.favorites() : this.projects.sorted()).slice(0, MAX_SHORTCUTS),
+  );
+
+  // o projeto ativo só fica destacado quando o quadro ("/") está aberto
+  readonly onBoard = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.isBoard(this.router.url)),
+    ),
+    { initialValue: this.isBoard(this.router.url) },
+  );
+
+  open(id: number) {
+    this.projects.setActive(id);
+    this.router.navigateByUrl('/');
+  }
+
+  private isBoard(url: string) {
+    return url.split(/[?#]/)[0] === '/';
+  }
 
   // os itens são <li> com routerLink, que só reage a clique; Enter navega pelo teclado
   goTo(url: string) {

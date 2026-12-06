@@ -1,26 +1,67 @@
 <nav class="menu-bar" aria-label="Menu principal">
-  <ul class="menu-itens">
-    <li
-      title="Meus Projetos"
-      role="link"
-      tabindex="0"
-      routerLink="/my-projects"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      (keydown.enter)="goTo('/my-projects')"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-      <span class="label">Meus Projetos</span>
-    </li>
-    <li title="Estatísticas">
-      <span class="material-symbols-outlined" aria-hidden="true">equalizer</span>
-      <span class="label">Estatísticas</span>
-    </li>
-    <li title="Configurações">
-      <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-      <span class="label">Configurações</span>
-    </li>
-  </ul>
+  <div class="menu-scroll">
+    <p class="section-label" aria-hidden="true"><span>Menu</span></p>
+
+    <ul class="menu-itens">
+      <li
+        class="nav-item"
+        title="Meus Projetos"
+        role="link"
+        tabindex="0"
+        routerLink="/my-projects"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        (keydown.enter)="goTo('/my-projects')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+        <span class="label">Meus Projetos</span>
+      </li>
+      <li class="nav-item" title="Estatísticas">
+        <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+        <span class="label">Estatísticas</span>
+      </li>
+      <li class="nav-item" title="Configurações">
+        <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        <span class="label">Configurações</span>
+      </li>
+    </ul>
+
+    <!-- atalho pros projetos: os favoritos, ou os mais recentes se não houver favorito -->
+    @if (shortcuts().length) {
+      <section class="projects" aria-labelledby="menu-projects-title">
+        <p class="section-label" id="menu-projects-title">
+          <span>{{ hasFavorites() ? 'Favoritos' : 'Recentes' }}</span>
+        </p>
+
+        <ul class="menu-itens">
+          @for (project of shortcuts(); track project.id) {
+            <li
+              class="nav-item project-item"
+              role="link"
+              tabindex="0"
+              [title]="project.name"
+              [class.active]="onBoard() && project.id === projects.activeProjectId()"
+              [attr.aria-current]="onBoard() && project.id === projects.activeProjectId() ? 'page' : null"
+              (click)="open(project.id)"
+              (keydown.enter)="open(project.id)"
+            >
+              <span class="swatch-slot" aria-hidden="true">
+                <span
+                  class="swatch project-cover"
+                  [attr.data-color]="project.color"
+                  [attr.data-style]="project.style"
+                ></span>
+              </span>
+              <span class="label">{{ project.name }}</span>
+              @if (project.favorite) {
+                <span class="material-symbols-outlined fav" aria-label="Favorito">star</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
 
   <div class="menu-footer">
     <button
