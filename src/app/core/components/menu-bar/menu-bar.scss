@@ -210,21 +210,6 @@ $item-padding-collapsed: 13.5px;
   }
 }
 
-.fav {
-  margin-left: auto;
-  color: #f5c518;
-  transition: opacity 0.2s ease;
-
-  .nav-item & {
-    width: 14px;
-    font-size: 14px;
-    font-variation-settings:
-      'FILL' 1,
-      'wght' 400,
-      'opsz' 20;
-  }
-}
-
 /* ---------- botão de abrir/recolher, no pé do menu ---------- */
 
 .menu-footer {
@@ -374,7 +359,6 @@ $item-padding-collapsed: 13.5px;
     }
 
     .label,
-    .fav,
     .toggle-text,
     .section-label span {
       opacity: 0;
@@ -462,7 +446,6 @@ $item-padding-collapsed: 13.5px;
   .nav-item,
   .nav-item::before,
   .label,
-  .fav,
   .section-label span,
   .section-label::after,
   .toggle-text,

@@ -26,15 +26,15 @@
       </li>
     </ul>
 
-    <!-- atalho pros projetos: os favoritos, ou os mais recentes se não houver favorito -->
-    @if (shortcuts().length) {
-      <section class="projects" aria-labelledby="menu-projects-title">
-        <p class="section-label" id="menu-projects-title">
-          <span>{{ hasFavorites() ? 'Favoritos' : 'Recentes' }}</span>
+    <!-- atalhos pros projetos: favoritos e, abaixo, os recentes -->
+    @for (section of sections(); track section.id) {
+      <section class="projects" [attr.aria-labelledby]="'menu-' + section.id + '-title'">
+        <p class="section-label" [id]="'menu-' + section.id + '-title'">
+          <span>{{ section.title }}</span>
         </p>
 
         <ul class="menu-itens">
-          @for (project of shortcuts(); track project.id) {
+          @for (project of section.items; track project.id) {
             <li
               class="nav-item project-item"
               role="link"
@@ -53,9 +53,6 @@
                 ></span>
               </span>
               <span class="label">{{ project.name }}</span>
-              @if (project.favorite) {
-                <span class="material-symbols-outlined fav" aria-label="Favorito">star</span>
-              }
             </li>
           }
         </ul>
