@@ -98,8 +98,6 @@ export class AppPreview {
       .filter((section) => section.items.length > 0);
   });
 
-  readonly activeProjectId = this.projects.activeProjectId;
-
   readonly boardTitle = computed(() => this.projects.active()?.name ?? 'Meu quadro');
 
   readonly description = computed(

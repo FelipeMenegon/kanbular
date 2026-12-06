@@ -29,6 +29,9 @@
         </p>
 
         <ul class="menu-itens">
+          <!-- o destaque fica só no grupo "Aberto", pra não repetir quando o
+               projeto aberto também é favorito. O mousedown não dá foco ao
+               item: o anel de foco é só pra quem navega pelo teclado. -->
           @for (project of section.items; track project.id) {
             <li
               class="nav-item project-item"
@@ -38,8 +41,9 @@
               [attr.data-tip]="project.name"
               [attr.data-tip-color]="project.color"
               [attr.data-tip-style]="project.style"
-              [class.active]="onBoard() && project.id === projects.activeProjectId()"
-              [attr.aria-current]="onBoard() && project.id === projects.activeProjectId() ? 'page' : null"
+              [class.active]="onBoard() && section.id === 'open'"
+              [attr.aria-current]="onBoard() && section.id === 'open' ? 'page' : null"
+              (mousedown)="$event.preventDefault()"
               (click)="open(project.id)"
               (keydown.enter)="open(project.id)"
             >
