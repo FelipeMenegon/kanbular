@@ -177,8 +177,10 @@
   align-items: center;
   gap: 10px;
 
+  // mesma largura do conteúdo (.page: 1280px menos o padding), pra alinhar
+  // com as bordas dos cards e da prévia
   width: 100%;
-  max-width: 720px;
+  max-width: calc(1280px - 2 * 22px);
   padding: 10px 10px 10px 14px;
 
   background-color: var(--surface);
@@ -284,8 +286,9 @@
     font-size: 22px;
   }
 
+  // mesmo padding lateral da .page no celular
   .save-dock {
-    padding: 0 10px 10px;
+    padding: 0 16px 10px;
   }
 
   // no celular sobra só o ícone + os botões
