@@ -123,10 +123,6 @@ li {
         0 0 0 4px var(--accent-ring),
         0 6px 16px var(--accent-mark);
     }
-
-    .toggle-orb .material-symbols-outlined {
-      animation: nudge 0.9s $ease infinite;
-    }
   }
 
   &:active .toggle-orb {
@@ -210,17 +206,6 @@ li {
   }
 }
 
-// a seta "chama" pro lado em que o menu vai andar
-@keyframes nudge {
-  0%,
-  100% {
-    translate: 0;
-  }
-  50% {
-    translate: calc(-3px * var(--nudge-dir, 1));
-  }
-}
-
 /* ---------- estado recolhido (só ícones) ---------- */
 
 // só vale fora do celular, onde o menu é a barra do rodapé
@@ -252,7 +237,6 @@ li {
 
     .toggle-orb {
       border-radius: 50%;
-      --nudge-dir: -1;
 
       .material-symbols-outlined {
         transform: rotate(180deg);
@@ -314,9 +298,5 @@ li {
   .toggle-orb,
   .toggle-orb .material-symbols-outlined {
     transition: none;
-  }
-
-  .collapse-toggle:hover .toggle-orb .material-symbols-outlined {
-    animation: none;
   }
 }
