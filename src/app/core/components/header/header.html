@@ -1,13 +1,13 @@
 <div class="header">
   <!-- com o menu recolhido o logo encolhe pro "K" mini, alinhado à coluna dos ícones -->
-  <div class="logo" [class.mini]="menu.collapsed()">
+  <a class="logo" [class.mini]="menu.collapsed()" routerLink="/" aria-label="Ir para a página inicial">
     <img
       class="logo-full"
       [src]="theme.logo()"
       alt="Logo"
     />
     <img class="logo-mini" [src]="theme.logoMini()" alt="" aria-hidden="true" />
-  </div>
+  </a>
 
   <app-search [allProjects]="onProjectsPage()"></app-search>
 

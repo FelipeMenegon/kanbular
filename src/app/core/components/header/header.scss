@@ -24,10 +24,16 @@ $mini-size: 38px;
   flex-shrink: 0;
   width: 182px; // 200 do logo - 18 do recuo
   overflow: hidden;
+  border-radius: 8px; // contorno do foco acompanha o logo
 
   transition:
     width $logo-duration $logo-ease,
     margin-left $logo-duration $logo-ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
 }
 
 .logo-full {

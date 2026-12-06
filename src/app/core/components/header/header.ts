@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { TaskService } from '../../../shared/services/task.service';
 import { ThemeService } from '../../../shared/services/theme.service';
@@ -11,7 +11,7 @@ import { Notifications } from '../notifications/notifications';
 import { AccountMenu } from '../account-menu/account-menu';
 
 @Component({
-  imports: [Search, Notifications, AccountMenu],
+  imports: [RouterLink, Search, Notifications, AccountMenu],
   selector: 'app-header',
   styleUrl: './header.scss',
   templateUrl: './header.html',
