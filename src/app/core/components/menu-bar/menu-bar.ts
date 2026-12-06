@@ -68,8 +68,9 @@ export class MenuBar {
       .map((item) => MENU_ITEMS[item.id]),
   );
 
-  // atalhos pros projetos: favoritos e, abaixo, os recentes que não são favoritos
-  // (pra não repetir). Grupo vazio ou desligado nas configurações não aparece.
+  // atalhos pros projetos: favoritos, o projeto aberto e, abaixo, os recentes que
+  // não são favoritos nem o aberto (pra não repetir). Grupo vazio ou desligado
+  // nas configurações não aparece.
   readonly sections = computed(() => {
     const { showFavorites, showRecent, shortcuts } = this.menu.layout();
     const sections = [];
@@ -77,8 +78,14 @@ export class MenuBar {
     if (showFavorites) {
       sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
     }
+    const open = this.projects.active();
+    if (open) {
+      sections.push({ id: 'open', title: 'Aberto', items: [open] });
+    }
     if (showRecent) {
-      const recent = this.projects.sorted().filter((p) => !showFavorites || !p.favorite);
+      const recent = this.projects
+        .sorted()
+        .filter((p) => p.id !== open?.id && (!showFavorites || !p.favorite));
       sections.push({ id: 'recent', title: 'Recentes', items: recent });
     }
 
