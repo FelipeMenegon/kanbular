@@ -39,6 +39,22 @@ public class TasksController : ControllerBase
             .ToListAsync();
     }
 
+    // GET /api/tasks/events?projectId=1
+    // histórico de colunas das tasks (sem projectId = todos os projetos), usado pelas estatísticas
+    [HttpGet("events")]
+    public async Task<ActionResult<List<TaskEvent>>> GetEvents([FromQuery] int? projectId)
+    {
+        var events = _db.TaskEvents.AsQueryable();
+
+        if (projectId is not null)
+        {
+            if (!await _db.Projects.AnyAsync(p => p.Id == projectId)) return NotFound();
+            events = events.Where(e => e.ProjectId == projectId);
+        }
+
+        return await events.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync();
+    }
+
     // POST /api/tasks
     [HttpPost]
     public async Task<ActionResult<TaskItem>> Create(CreateTaskRequest request)
@@ -60,6 +76,10 @@ public class TasksController : ControllerBase
         };
 
         _db.Tasks.Add(task);
+        await _db.SaveChangesAsync();
+
+        // o id só existe depois de salvar
+        _db.TaskEvents.Add(TaskEvent.Created(task));
         await _db.SaveChangesAsync();
         await InlineImages.SyncAsync(_db, task);
 
@@ -116,8 +136,11 @@ public class TasksController : ControllerBase
         for (var i = 0; i < request.TaskIds.Count; i++)
         {
             var task = byId[request.TaskIds[i]];
+            var fromStatus = task.Status;
             task.Status = request.Status;
             task.Position = i;
+
+            if (fromStatus != request.Status) _db.TaskEvents.Add(TaskEvent.Moved(task, fromStatus));
         }
 
         // tasks da coluna que não vieram na lista (não deveria acontecer) vão pro fim
@@ -168,6 +191,8 @@ public class TasksController : ControllerBase
 
         if (oldStatus != request.Status)
         {
+            _db.TaskEvents.Add(TaskEvent.Moved(task, oldStatus));
+
             var oldColumn = await _db.Tasks
                 .Where(t => t.ProjectId == task.ProjectId && t.Status == oldStatus && t.Id != id)
                 .OrderBy(t => t.Position)
