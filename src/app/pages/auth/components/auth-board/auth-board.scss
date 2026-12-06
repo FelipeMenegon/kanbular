@@ -22,7 +22,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap);
-  height: calc(var(--head) + 5 * var(--card-h) + 4 * var(--row-gap) + var(--pad));
+  // cabe a coluna mais cheia possível: os 3 cards juntos em Concluído
+  height: calc(var(--head) + 3 * var(--card-h) + 2 * var(--row-gap) + var(--pad));
 }
 
 // ---------- colunas ----------

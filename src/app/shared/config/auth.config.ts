@@ -1,14 +1,9 @@
-// Configuração da autenticação no navegador.
+// Configuração do login no navegador.
 //
-// O REPOSITÓRIO É PÚBLICO. Aqui só entra o que pode ser público por definição:
-// endereço da API e a chave PÚBLICA de assinatura do servidor. Chave privada,
-// senha de banco, segredo de sessão etc. nunca entram no git: ficam em
-// variáveis de ambiente / cofre de segredos do servidor.
+// O REPOSITÓRIO É PÚBLICO: aqui só entra o que pode ser público, como o
+// endereço da API. Senha do banco, segredos de sessão etc. nunca entram no
+// git: ficam em variáveis de ambiente no servidor.
 
-export const AUTH_API = 'http://localhost:5057/api/auth';
-
-// Chave pública ML-DSA-65 do servidor (FIPS 204), em base64, 1952 bytes.
-// Fica fixada no app: o navegador só aceita handshakes assinados por ela.
-// Vazia enquanto o backend de autenticação não existir; com ela vazia o login
-// é recusado antes de enviar qualquer coisa.
-export const SERVER_SIGNING_KEY = '';
+// HTTPS, não HTTP: a senha só pode viajar por conexão cifrada. 7287 é a porta
+// HTTPS da API em desenvolvimento (backend/Kanbular.Api/Properties/launchSettings.json).
+export const AUTH_API = 'https://localhost:7287/api/auth';

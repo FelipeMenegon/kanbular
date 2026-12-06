@@ -13,9 +13,7 @@ const CELEBRATE_MS = 1500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const STATUS: Record<string, string> = {
-  verify: 'Conectando ao servidor…',
-  exchange: 'Protegendo a conexão…',
-  seal: 'Enviando seus dados…',
+  send: 'Enviando seus dados…',
   session: 'Abrindo seus quadros…',
   done: 'Tudo certo. Entrando…',
 };

@@ -17,10 +17,8 @@ interface StepCard {
 
 const CARDS: StepCard[] = [
   { id: 'credentials', title: 'Preencher seus dados', tag: 'ACESSO-1', icon: 'edit_note' },
-  { id: 'verify', title: 'Conectar ao servidor', tag: 'ACESSO-2', icon: 'dns' },
-  { id: 'exchange', title: 'Proteger a conexão', tag: 'ACESSO-3', icon: 'shield' },
-  { id: 'seal', title: 'Enviar seus dados', tag: 'ACESSO-4', icon: 'send' },
-  { id: 'session', title: 'Abrir seus quadros', tag: 'ACESSO-5', icon: 'view_kanban' },
+  { id: 'send', title: 'Enviar seus dados', tag: 'ACESSO-2', icon: 'send' },
+  { id: 'session', title: 'Abrir seus quadros', tag: 'ACESSO-3', icon: 'view_kanban' },
 ];
 
 const COLUMNS: { lane: Task['status']; label: string }[] = [
