@@ -9,10 +9,10 @@ import { AuthMode, AuthModel, PASSWORD_MIN } from '../../auth-form.model';
 const STEP_DELAY_MS = 450;
 
 const STATUS: Record<string, string> = {
-  verify: 'Conferindo a assinatura do servidor (ML-DSA-65)…',
-  exchange: 'Trocando chaves pós-quânticas (ML-KEM-768)…',
-  seal: 'Cifrando suas credenciais no navegador…',
-  session: 'Abrindo sua sessão…',
+  verify: 'Conectando ao servidor…',
+  exchange: 'Protegendo a conexão…',
+  seal: 'Enviando seus dados…',
+  session: 'Abrindo seus quadros…',
   done: 'Tudo certo. Entrando…',
 };
 
@@ -51,7 +51,7 @@ export class AuthForm {
     this.form().confirm().value.set('');
   }
 
-  // a pessoa voltou a digitar: os cards do quadro voltam pro "A fazer"
+  // a pessoa voltou a digitar: os cards do quadro voltam pra A Fazer
   clearFailure() {
     if (this.busy()) return;
     this.error.set(null);

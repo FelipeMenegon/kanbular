@@ -23,7 +23,7 @@ export class Auth {
   private readonly model = signal({ ...EMPTY_AUTH });
   protected readonly authForm = form(this.model, authSchema(this.mode));
 
-  // move o card "Suas credenciais" no quadro conforme a pessoa preenche
+  // move o card "Preencher seus dados" no quadro conforme a pessoa preenche
   protected readonly fill = computed<FormFill>(() => {
     if (this.authForm().valid()) return 'ready';
     const { name, email, password, confirm } = this.model();

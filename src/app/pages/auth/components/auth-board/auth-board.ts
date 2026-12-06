@@ -1,10 +1,12 @@
 import { Component, computed, input } from '@angular/core';
+import { Task } from '../../../../shared/models/task';
 import { AUTH_STEPS, AuthProgress, AuthStep } from '../../../../shared/services/auth.service';
 
-// Quanto do formulário já foi preenchido: move o card "Suas credenciais".
+// Quanto do formulário já foi preenchido: move o card "Preencher seus dados".
 export type FormFill = 'empty' | 'partial' | 'ready';
 
-type Lane = 'todo' | 'doing' | 'done' | 'failed';
+// as mesmas colunas do quadro de tarefas, mais "falhou" (fica em Em Andamento)
+type Lane = Task['status'] | 'failed';
 
 interface StepCard {
   id: 'credentials' | AuthStep;
@@ -14,24 +16,30 @@ interface StepCard {
 }
 
 const CARDS: StepCard[] = [
-  { id: 'credentials', title: 'Suas credenciais', tag: 'Você', icon: 'person' },
-  { id: 'verify', title: 'Verificar servidor', tag: 'ML-DSA-65', icon: 'verified_user' },
-  { id: 'exchange', title: 'Trocar chaves', tag: 'ML-KEM-768', icon: 'key' },
-  { id: 'seal', title: 'Cifrar credenciais', tag: 'AES-256-GCM', icon: 'lock' },
-  { id: 'session', title: 'Abrir sessão', tag: 'HttpOnly', icon: 'login' },
+  { id: 'credentials', title: 'Preencher seus dados', tag: 'ACESSO-1', icon: 'edit_note' },
+  { id: 'verify', title: 'Conectar ao servidor', tag: 'ACESSO-2', icon: 'dns' },
+  { id: 'exchange', title: 'Proteger a conexão', tag: 'ACESSO-3', icon: 'shield' },
+  { id: 'seal', title: 'Enviar seus dados', tag: 'ACESSO-4', icon: 'send' },
+  { id: 'session', title: 'Abrir seus quadros', tag: 'ACESSO-5', icon: 'view_kanban' },
 ];
 
-const COLUMNS = [
-  { lane: 'todo', label: 'A fazer' },
-  { lane: 'doing', label: 'Fazendo' },
-  { lane: 'done', label: 'Feito' },
-] as const;
+const COLUMNS: { lane: Task['status']; label: string }[] = [
+  { lane: 'backlog', label: 'Backlog' },
+  { lane: 'todo', label: 'A Fazer' },
+  { lane: 'in-progress', label: 'Em Andamento' },
+  { lane: 'done', label: 'Concluído' },
+];
 
-// "falhou" fica na coluna Fazendo, marcado de vermelho
-const COLUMN_OF: Record<Lane, number> = { todo: 0, doing: 1, failed: 1, done: 2 };
+const COLUMN_OF: Record<Lane, number> = {
+  backlog: 0,
+  todo: 1,
+  'in-progress': 2,
+  failed: 2,
+  done: 3,
+};
 
-// O login como um quadro kanban: cada etapa é um card que anda de "A fazer"
-// até "Feito" conforme acontece de verdade (AuthService.progress).
+// O login como um quadro kanban: cada etapa é um card que anda do Backlog até
+// Concluído conforme acontece de verdade (AuthService.progress).
 @Component({
   selector: 'app-auth-board',
   templateUrl: './auth-board.html',
@@ -48,7 +56,7 @@ export class AuthBoard {
     const lanes = CARDS.map((card) => this.laneOf(card));
 
     // posição de cada card dentro da coluna, na ordem do fluxo
-    const filled = [0, 0, 0];
+    const filled = COLUMNS.map(() => 0);
     return CARDS.map((card, i) => {
       const column = COLUMN_OF[lanes[i]];
       return { ...card, lane: lanes[i], column, row: filled[column]++ };
@@ -56,26 +64,29 @@ export class AuthBoard {
   });
 
   protected readonly counts = computed(() => {
-    const counts = [0, 0, 0];
+    const counts = COLUMNS.map(() => 0);
     for (const card of this.cards()) counts[card.column]++;
     return counts;
   });
 
   private laneOf(card: StepCard): Lane {
     const progress = this.progress();
+    const fill = this.fill();
 
+    // o card da pessoa começa em A Fazer: é a única tarefa dela
     if (card.id === 'credentials') {
-      if (progress !== 'idle') return 'done';
-      const fill = this.fill();
-      return fill === 'ready' ? 'done' : fill === 'partial' ? 'doing' : 'todo';
+      if (progress !== 'idle' || fill === 'ready') return 'done';
+      return fill === 'partial' ? 'in-progress' : 'todo';
     }
 
     if (card.id === this.failed()) return 'failed';
     if (progress === 'done') return 'done';
-    if (progress === 'idle') return 'todo';
+    // as etapas do sistema esperam no Backlog e entram na fila quando o
+    // formulário fica pronto pra enviar
+    if (progress === 'idle') return fill === 'ready' ? 'todo' : 'backlog';
 
     const current = AUTH_STEPS.indexOf(progress);
     const index = AUTH_STEPS.indexOf(card.id);
-    return index < current ? 'done' : index === current ? 'doing' : 'todo';
+    return index < current ? 'done' : index === current ? 'in-progress' : 'todo';
   }
 }

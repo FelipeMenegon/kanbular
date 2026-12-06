@@ -1,4 +1,4 @@
-// As três colunas são o fundo; os cards ficam por cima, em posição absoluta,
+// As quatro colunas são o fundo; os cards ficam por cima, em posição absoluta,
 // e andam com transform: --col escolhe a coluna e --row a altura dentro dela.
 // Assim a troca de coluna anima sozinha, sem tirar o card do DOM.
 :host {
@@ -14,7 +14,7 @@
 
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap);
   height: calc(var(--head) + 5 * var(--card-h) + 4 * var(--row-gap) + var(--pad));
 }
@@ -29,20 +29,32 @@
   align-items: center;
   gap: 8px;
   height: var(--head);
-  padding: 0 12px;
+  padding: 0 10px;
 
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
 }
 
+.column-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dot {
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--todo);
+  background-color: var(--text-faint);
 
-  &.doing {
+  &.todo {
+    background-color: var(--todo);
+  }
+
+  &.in-progress {
     background-color: var(--doing);
   }
 
@@ -65,12 +77,12 @@
 
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   overflow: hidden;
 
-  width: calc((100% - 2 * var(--gap)) / 3 - 2 * var(--pad));
+  width: calc((100% - 3 * var(--gap)) / 4 - 2 * var(--pad));
   height: var(--card-h);
-  padding: 0 10px;
+  padding: 0 8px;
 
   background-color: var(--card);
   border: 1px solid var(--border);
@@ -86,10 +98,15 @@
     transform 0.6s cubic-bezier(0.34, 1.3, 0.64, 1),
     border-color 0.3s;
 
-  --tone: var(--todo);
-  --tone-bg: var(--todo-bg);
+  --tone: var(--text-muted);
+  --tone-bg: var(--chip);
 
-  &.doing {
+  &.todo {
+    --tone: var(--todo);
+    --tone-bg: var(--todo-bg);
+  }
+
+  &.in-progress {
     --tone: var(--doing);
     --tone-bg: var(--doing-bg);
 
@@ -126,10 +143,10 @@
   justify-content: center;
   flex-shrink: 0;
 
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
 
-  font-size: 18px;
+  font-size: 16px;
   color: var(--tone);
   background-color: var(--tone-bg);
   border-radius: 8px;
@@ -145,19 +162,23 @@
   min-width: 0;
 }
 
+// título em até duas linhas: a coluna é estreita com quatro lado a lado
 .step-title {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--text);
 }
 
 .step-tag {
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
 }
 
@@ -179,37 +200,50 @@
   }
 }
 
-// celular: coluna estreita, então o card perde o ícone e o título quebra linha
+// telas médias: o card perde o ícone pra sobrar espaço pro título
+@media (max-width: 1180px) and (min-width: 961px), (max-width: 640px) {
+  .step-icon {
+    display: none;
+  }
+}
+
+// celular: coluna bem estreita, o nome da coluna quebra linha e o card fica
+// só com o título
 @media (max-width: 560px) {
   .board {
-    --gap: 8px;
-    --pad: 6px;
-    --card-h: 58px;
+    --gap: 6px;
+    --pad: 4px;
+    --card-h: 52px;
     --row-gap: 6px;
   }
 
   .column-header {
-    gap: 6px;
-    padding: 0 8px;
-    font-size: 12px;
+    gap: 4px;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 1.15;
   }
 
-  .step {
-    padding: 0 8px;
-  }
-
-  .step-icon {
-    display: none;
-  }
-
-  .step-title {
-    font-size: 12px;
-    line-height: 1.2;
+  .column-label {
     white-space: normal;
   }
 
+  .count {
+    display: none;
+  }
+
+  .step {
+    padding: 0 6px;
+  }
+
+  .step-title {
+    font-size: 11px;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
   .step-tag {
-    font-size: 10px;
+    display: none;
   }
 }
 

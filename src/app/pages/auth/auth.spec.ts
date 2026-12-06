@@ -34,12 +34,13 @@ describe('Auth page', () => {
   it('moves the credentials card across the board while the form is filled', () => {
     const { el, type, laneOf } = setup();
 
-    expect(laneOf('Suas credenciais')).toBe('todo');
+    expect(laneOf('Preencher seus dados')).toBe('todo');
+    expect(laneOf('Conectar ao servidor')).toBe('backlog');
     type('#auth-email', 'ana@example.com');
-    expect(laneOf('Suas credenciais')).toBe('doing');
+    expect(laneOf('Preencher seus dados')).toBe('in-progress');
     type('#auth-password', 'qualquer senha');
-    expect(laneOf('Suas credenciais')).toBe('done');
-    expect(laneOf('Verificar servidor')).toBe('todo');
+    expect(laneOf('Preencher seus dados')).toBe('done');
+    expect(laneOf('Conectar ao servidor')).toBe('todo');
     expect(el.querySelector('h1')?.textContent).toContain('Entrar no Kanbular');
   });
 
@@ -72,11 +73,11 @@ describe('Auth page', () => {
 
     http.verify(); // nenhuma requisição saiu
     expect(el.querySelector('.form-error')?.textContent).toContain('Nada foi enviado');
-    expect(laneOf('Verificar servidor')).toBe('failed');
+    expect(laneOf('Conectar ao servidor')).toBe('failed');
 
-    // voltar a digitar devolve os cards pro "A fazer"
+    // voltar a digitar devolve os cards pra A Fazer
     type('#auth-password', 'qualquer senha!');
-    expect(laneOf('Verificar servidor')).toBe('todo');
+    expect(laneOf('Conectar ao servidor')).toBe('todo');
     expect(el.querySelector('.form-error')).toBeNull();
   });
 });

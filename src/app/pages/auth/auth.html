@@ -25,18 +25,16 @@
 
     <div class="pitch">
       <span class="eyebrow">
-        <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
-        Criptografia pós-quântica
+        <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+        Do backlog ao concluído
       </span>
       <h2 id="auth-pitch">Seu login também é uma tarefa.</h2>
       <p>
-        Veja cada etapa sair de <strong>A fazer</strong> e chegar em <strong>Feito</strong>. A senha
-        é cifrada no seu navegador antes de sair, com os padrões pós-quânticos do NIST.
+        Cada etapa do acesso sai do <strong>Backlog</strong> e anda até <strong>Concluído</strong>,
+        igual às tarefas dos seus projetos.
       </p>
     </div>
 
     <app-auth-board [fill]="fill()" [progress]="auth.progress()" [failed]="auth.failedStep()" />
-
-    <p class="standards">ML-KEM · FIPS 203 &nbsp;/&nbsp; ML-DSA · FIPS 204</p>
   </section>
 </main>
