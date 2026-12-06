@@ -1,9 +1,10 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, concatMap, finalize, forkJoin, from, map, of, toArray } from 'rxjs';
 import { Task } from '../models/task';
 import { ToastService } from './toast.service';
 import { AttachmentService } from './attachment.service';
+import { ProjectService } from './project.service';
 import { matchesTask } from '../utils/search';
 
 // tempo mínimo do loader na tela: com a API local a resposta chega em poucos ms
@@ -17,12 +18,14 @@ export class TaskService {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
   private attachments = inject(AttachmentService);
+  private projects = inject(ProjectService);
   private apiUrl = 'http://localhost:5057/api/tasks';
 
   tasks = signal<Task[]>([]);
 
-  // true enquanto o loadTasks() busca as tarefas (mostra o BoardLoader)
-  isLoading = signal(false);
+  // true enquanto o loadTasks() busca as tarefas (mostra o BoardLoader).
+  // Começa true porque antes ainda vem a lista de projetos.
+  isLoading = signal(true);
 
   // só a chamada mais recente do loadTasks() pode esconder o loader
   private loadId = 0;
@@ -47,18 +50,46 @@ export class TaskService {
   // task aberta no modal de detalhes (null = fechado)
   editingTask = signal<Task | null>(null);
 
+  // projeto das tasks que estão em this.tasks
+  private loadedProjectId: number | null = null;
+
   constructor() {
-    this.loadTasks();
+    // cada projeto tem as próprias tasks: troca de projeto = recarrega o quadro.
+    // Espera a lista de projetos chegar; se não houver nenhum, o quadro fica vazio.
+    effect(() => {
+      const projectId = this.projects.activeProjectId();
+      const projectsLoaded = this.projects.loaded();
+
+      untracked(() => {
+        if (projectId !== null) {
+          this.loadTasks();
+        } else if (projectsLoaded) {
+          this.loadId++;
+          this.loadedProjectId = null;
+          this.tasks.set([]);
+          this.isLoading.set(false);
+        }
+      });
+    });
   }
 
-  // GET /api/tasks
+  // GET /api/tasks?projectId=...
   loadTasks() {
+    const projectId = this.projects.activeProjectId();
+    if (projectId === null) return;
+
     const id = ++this.loadId;
     const startedAt = Date.now();
     this.isLoading.set(true);
 
+    // outro projeto: não deixa as tasks (nem um modal aberto) do anterior na tela
+    if (projectId !== this.loadedProjectId) {
+      this.tasks.set([]);
+      this.closeModals();
+    }
+
     this.http
-      .get<Task[]>(this.apiUrl)
+      .get<Task[]>(this.apiUrl, { params: { projectId } })
       .pipe(
         finalize(() => {
           const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
@@ -69,6 +100,10 @@ export class TaskService {
       )
       .subscribe({
         next: (tasks) => {
+          // trocou de projeto enquanto esperava: essa resposta já não vale
+          if (id !== this.loadId) return;
+
+          this.loadedProjectId = projectId;
           this.tasks.set(
             tasks.map((task) => ({
               ...task,
@@ -164,9 +199,19 @@ export class TaskService {
     priority: 'low' | 'medium' | 'high',
     files: File[] = [],
   ) {
-    this.http.post<Task>(this.apiUrl, { title, description, priority }).subscribe({
+    // a task vai pro projeto aberto no quadro
+    const projectId = this.projects.activeProjectId();
+    if (projectId === null) {
+      this.toast.error('Crie um projeto antes de adicionar tarefas');
+      return;
+    }
+
+    this.http.post<Task>(this.apiUrl, { projectId, title, description, priority }).subscribe({
       next: (task) => {
-        this.tasks.update((tasks) => [...tasks, { ...task, createdAt: new Date(task.createdAt) }]);
+        // se trocou de projeto enquanto salvava, a task não é do quadro da tela
+        if (task.projectId === this.projects.activeProjectId()) {
+          this.tasks.update((tasks) => [...tasks, { ...task, createdAt: new Date(task.createdAt) }]);
+        }
         if (files.length) this.uploadAttachments(task.id, files);
       },
       error: () => this.toast.error('Não foi possível criar a tarefa'),

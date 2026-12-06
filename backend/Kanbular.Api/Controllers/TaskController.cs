@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Controllers;
 
+// Cada task pertence a um projeto, e as colunas (status) são por projeto:
+// posições, reordenação e movimentação nunca misturam tasks de projetos diferentes.
 [ApiController]
 [Route("api/tasks")]
 public class TasksController : ControllerBase
@@ -16,21 +18,31 @@ public class TasksController : ControllerBase
         _db = db;
     }
 
-    // GET /api/tasks
+    // GET /api/tasks?projectId=1
     [HttpGet]
-    public async Task<List<TaskItem>> GetAll()
+    public async Task<ActionResult<List<TaskItem>>> GetAll([FromQuery] int projectId)
     {
-        return await _db.Tasks.OrderBy(t => t.Position).ToListAsync();
+        if (!await _db.Projects.AnyAsync(p => p.Id == projectId)) return NotFound();
+
+        return await _db.Tasks
+            .Where(t => t.ProjectId == projectId)
+            .OrderBy(t => t.Position)
+            .ToListAsync();
     }
 
     // POST /api/tasks
     [HttpPost]
-    public async Task<TaskItem> Create(CreateTaskRequest request)
+    public async Task<ActionResult<TaskItem>> Create(CreateTaskRequest request)
     {
-        var position = await _db.Tasks.CountAsync(t => t.Status == "backlog");
+        if (!await _db.Projects.AnyAsync(p => p.Id == request.ProjectId))
+            return BadRequest("Projeto não encontrado.");
+
+        var position = await _db.Tasks
+            .CountAsync(t => t.ProjectId == request.ProjectId && t.Status == "backlog");
 
         var task = new TaskItem
         {
+            ProjectId = request.ProjectId,
             Title = request.Title,
             Description = request.Description,
             Priority = request.Priority,
@@ -68,12 +80,22 @@ public class TasksController : ControllerBase
     [HttpPut("reorder")]
     public async Task<IActionResult> Reorder(ReorderColumnRequest request)
     {
+        if (request.TaskIds.Count == 0) return BadRequest("A lista de tasks está vazia.");
+
+        var moved = await _db.Tasks.Where(t => request.TaskIds.Contains(t.Id)).ToListAsync();
+        if (moved.Count != request.TaskIds.Distinct().Count()) return NotFound();
+
+        // o projeto vem das próprias tasks; todas precisam ser do mesmo
+        var projectId = moved[0].ProjectId;
+        if (moved.Any(t => t.ProjectId != projectId))
+            return BadRequest("As tasks precisam ser do mesmo projeto.");
+
         var tasks = await _db.Tasks
-            .Where(t => request.TaskIds.Contains(t.Id) || t.Status == request.Status)
+            .Where(t => t.ProjectId == projectId &&
+                        (request.TaskIds.Contains(t.Id) || t.Status == request.Status))
             .ToListAsync();
 
         var byId = tasks.ToDictionary(t => t.Id);
-        if (request.TaskIds.Any(id => !byId.ContainsKey(id))) return NotFound();
 
         // colunas de onde alguma task saiu precisam ter as posições refeitas
         var oldStatuses = request.TaskIds
@@ -99,7 +121,9 @@ public class TasksController : ControllerBase
         foreach (var oldStatus in oldStatuses)
         {
             var oldColumn = await _db.Tasks
-                .Where(t => t.Status == oldStatus && !request.TaskIds.Contains(t.Id))
+                .Where(t => t.ProjectId == projectId &&
+                            t.Status == oldStatus &&
+                            !request.TaskIds.Contains(t.Id))
                 .OrderBy(t => t.Position)
                 .ToListAsync();
 
@@ -122,7 +146,7 @@ public class TasksController : ControllerBase
         var oldStatus = task.Status;
 
         var column = await _db.Tasks
-            .Where(t => t.Status == request.Status && t.Id != id)
+            .Where(t => t.ProjectId == task.ProjectId && t.Status == request.Status && t.Id != id)
             .OrderBy(t => t.Position)
             .ToListAsync();
 
@@ -136,7 +160,7 @@ public class TasksController : ControllerBase
         if (oldStatus != request.Status)
         {
             var oldColumn = await _db.Tasks
-                .Where(t => t.Status == oldStatus && t.Id != id)
+                .Where(t => t.ProjectId == task.ProjectId && t.Status == oldStatus && t.Id != id)
                 .OrderBy(t => t.Position)
                 .ToListAsync();
 
