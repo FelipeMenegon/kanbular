@@ -132,7 +132,9 @@
   // header fixo no topo enquanto as tasks rolam por baixo
   position: sticky;
   top: -18px;
-  z-index: 10;
+  // acima da faixa sticky do rodapé (.card::after, z-index 10), senão ela
+  // cobre o dropdown de ordenação quando a coluna está vazia
+  z-index: 20;
   margin: -18px -18px 0;
   padding: 18px 18px 12px;
   background-color: inherit;
