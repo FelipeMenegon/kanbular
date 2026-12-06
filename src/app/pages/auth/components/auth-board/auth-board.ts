@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, afterNextRender, computed, input, signal } from '@angular/core';
 import { Task } from '../../../../shared/models/task';
 import { AUTH_STEPS, AuthProgress, AuthStep } from '../../../../shared/services/auth.service';
 
@@ -38,6 +38,28 @@ const COLUMN_OF: Record<Lane, number> = {
   done: 3,
 };
 
+// Confete que estoura da coluna Concluído quando o login termina. Valores fixos
+// (não aleatórios) pra animação ser sempre a mesma e os testes, estáveis.
+const CONFETTI_COLORS = [
+  'var(--todo)',
+  'var(--doing)',
+  'var(--done)',
+  'var(--accent)',
+  'var(--high)',
+];
+const CONFETTI = Array.from({ length: 22 }, (_, i) => {
+  const angle = ((-90 + (i / 21 - 0.5) * 150) * Math.PI) / 180; // leque pra cima
+  const distance = 55 + ((i * 37) % 45);
+  return {
+    x: Math.round(Math.cos(angle) * distance),
+    y: Math.round(Math.sin(angle) * distance),
+    spin: 180 + ((i * 97) % 540),
+    delay: (i * 23) % 140,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+    round: i % 3 === 0,
+  };
+});
+
 // O login como um quadro kanban: cada etapa é um card que anda do Backlog até
 // Concluído conforme acontece de verdade (AuthService.progress).
 @Component({
@@ -51,16 +73,37 @@ export class AuthBoard {
   readonly failed = input<AuthStep | null>(null);
 
   protected readonly columns = COLUMNS;
+  protected readonly confetti = CONFETTI;
+
+  // na primeira pintura os cards são "distribuídos" na mesa; depois disso,
+  // cada troca de coluna vira um card levantado e solto no lugar novo
+  protected readonly dealt = signal(false);
+  protected readonly finished = computed(() => this.progress() === 'done');
+
+  // sem a pessoa ter começado, o card dela pulsa pra chamar atenção
+  protected readonly waiting = computed(
+    () => this.progress() === 'idle' && this.fill() === 'empty',
+  );
+
+  private lastLanes = new Map<StepCard['id'], Lane>();
 
   protected readonly cards = computed(() => {
     const lanes = CARDS.map((card) => this.laneOf(card));
 
-    // posição de cada card dentro da coluna, na ordem do fluxo
+    // posição de cada card dentro da coluna, na ordem do fluxo. Quando vários
+    // mudam de coluna juntos, saem um atrás do outro (stagger), em cascata.
     const filled = COLUMNS.map(() => 0);
-    return CARDS.map((card, i) => {
-      const column = COLUMN_OF[lanes[i]];
-      return { ...card, lane: lanes[i], column, row: filled[column]++ };
+    let moving = 0;
+    const cards = CARDS.map((card, i) => {
+      const lane = lanes[i];
+      const before = this.lastLanes.get(card.id);
+      const stagger = before && before !== lane ? moving++ : 0;
+      const column = COLUMN_OF[lane];
+      return { ...card, lane, column, row: filled[column]++, stagger };
     });
+
+    this.lastLanes = new Map(cards.map((card) => [card.id, card.lane]));
+    return cards;
   });
 
   protected readonly counts = computed(() => {
@@ -68,6 +111,10 @@ export class AuthBoard {
     for (const card of this.cards()) counts[card.column]++;
     return counts;
   });
+
+  constructor() {
+    afterNextRender(() => this.dealt.set(true));
+  }
 
   private laneOf(card: StepCard): Lane {
     const progress = this.progress();
