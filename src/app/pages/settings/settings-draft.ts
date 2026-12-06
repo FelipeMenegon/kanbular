@@ -101,7 +101,7 @@ export class SettingsDraft {
     return theme === 'system' ? this.themeService.systemTheme() : theme;
   });
 
-  // abas com alteração não salva (ganham uma bolinha na navegação)
+  // abas com alteração não salva
   readonly changed = computed(() => {
     const sections = new Set<SettingsSection>();
     if (!same(this.account(), this.accountService.account())) sections.add('account');
