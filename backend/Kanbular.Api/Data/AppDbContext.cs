@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<TaskAttachment> Attachments => Set<TaskAttachment>();
+    public DbSet<TaskEvent> TaskEvents => Set<TaskEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,6 +32,20 @@ public class AppDbContext : DbContext
             entity.HasOne<Project>()
                 .WithMany()
                 .HasForeignKey(t => t.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // as estatísticas leem o histórico por projeto (ou de todos)
+        modelBuilder.Entity<TaskEvent>(entity =>
+        {
+            entity.HasIndex(e => new { e.ProjectId, e.CreatedAt });
+            entity.Property(e => e.FromStatus).HasMaxLength(20);
+            entity.Property(e => e.ToStatus).HasMaxLength(20);
+
+            // apagar a task (ou o projeto dela) apaga o histórico junto
+            entity.HasOne<TaskItem>()
+                .WithMany()
+                .HasForeignKey(e => e.TaskId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
