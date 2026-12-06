@@ -1,0 +1,36 @@
+@use '../chart-shared' as *;
+
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+@include chart-base;
+
+.bar {
+  transition: opacity 0.15s;
+}
+
+.partial .bar {
+  opacity: 0.45;
+}
+
+.average {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  opacity: 0.8;
+}
+
+// fica na faixa à direita do gráfico, na altura da linha
+.average-label {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.average-value {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text);
+}

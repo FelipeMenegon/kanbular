@@ -1,0 +1,83 @@
+<section class="card" [attr.aria-label]="heading()">
+  <header class="card-header">
+    <div class="titles">
+      <h2>
+        <span class="material-symbols-outlined" aria-hidden="true">{{ icon() }}</span>
+        {{ heading() }}
+      </h2>
+      @if (subtitle()) {
+        <p>{{ subtitle() }}</p>
+      }
+    </div>
+
+    @if (table() && !empty()) {
+      <button
+        type="button"
+        class="view-toggle"
+        [attr.aria-pressed]="showTable()"
+        [attr.aria-label]="showTable() ? 'Ver gráfico' : 'Ver tabela'"
+        [title]="showTable() ? 'Ver gráfico' : 'Ver tabela'"
+        (click)="showTable.set(!showTable())"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">{{
+          showTable() ? 'bar_chart' : 'table_rows'
+        }}</span>
+      </button>
+    }
+  </header>
+
+  @if (empty()) {
+    <div class="empty">
+      <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+      <p>{{ emptyText() }}</p>
+    </div>
+  } @else {
+    <ng-content select="[summary]"></ng-content>
+
+    @if (legend().length && !showTable()) {
+      <ul class="legend">
+        @for (item of legend(); track item.name) {
+          <li>
+            <span
+              [class]="'mark ' + item.kind"
+              [style.background]="item.color"
+              aria-hidden="true"
+            ></span>
+            {{ item.name }}
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="body" [hidden]="showTable()">
+      <ng-content></ng-content>
+    </div>
+
+    @if (showTable() && table(); as t) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              @for (cell of t.head; track $index) {
+                <th scope="col">{{ cell }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of t.rows; track $index) {
+              <tr>
+                @for (cell of row; track $index) {
+                  @if ($first) {
+                    <th scope="row">{{ cell }}</th>
+                  } @else {
+                    <td>{{ cell }}</td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

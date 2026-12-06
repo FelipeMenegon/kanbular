@@ -1,0 +1,109 @@
+@if (chart(); as c) {
+  <svg
+    class="chart"
+    [attr.width]="c.width"
+    [attr.height]="c.height"
+    [attr.viewBox]="'0 0 ' + c.width + ' ' + c.height"
+    role="img"
+    tabindex="0"
+    [attr.aria-label]="ariaLabel() + '. Use as setas para percorrer os períodos.'"
+    (pointerleave)="hovered.set(null)"
+    (keydown)="onKeydown($event)"
+    (focus)="onFocus()"
+    (blur)="hovered.set(null)"
+  >
+    <!-- grade -->
+    @for (tick of c.ticks; track tick.value) {
+      <line
+        class="grid"
+        [class.baseline]="tick.value === 0"
+        [attr.x1]="margin.left"
+        [attr.x2]="c.plotRight"
+        [attr.y1]="tick.y"
+        [attr.y2]="tick.y"
+      />
+      <text class="tick" [attr.x]="margin.left - 8" [attr.y]="tick.y" text-anchor="end" dy="0.32em">
+        {{ format(tick.value) }}
+      </text>
+    }
+
+    <!-- faixa do período em foco -->
+    @if (active(); as group) {
+      <rect
+        class="band"
+        [attr.x]="group.bandX + 2"
+        [attr.y]="margin.top - 6"
+        [attr.width]="c.band - 4"
+        [attr.height]="c.baseline - margin.top + 6"
+        rx="6"
+      />
+    }
+
+    @for (group of c.groups; track $index) {
+      <g [class.partial]="group.partial">
+        @for (bar of group.bars; track bar.key) {
+          <path class="bar" [attr.d]="bar.path" [style.fill]="bar.color" />
+        }
+      </g>
+      @if (group.showLabel) {
+        <text class="tick x" [attr.x]="group.center" [attr.y]="c.height - 8" text-anchor="middle">
+          {{ group.label }}
+        </text>
+      }
+    }
+
+    @if (c.average; as avg) {
+      <line
+        class="average"
+        [attr.x1]="margin.left"
+        [attr.x2]="c.plotRight"
+        [attr.y1]="avg.y"
+        [attr.y2]="avg.y"
+      />
+      <text class="average-label" [attr.x]="c.plotRight + 6" [attr.y]="avg.y" text-anchor="start">
+        <tspan [attr.x]="c.plotRight + 6" dy="-0.25em">média</tspan>
+        <tspan class="average-value" [attr.x]="c.plotRight + 6" dy="1.15em">
+          {{ format(avg.value) }}
+        </tspan>
+      </text>
+    }
+
+    <!-- áreas de hover: o período inteiro, não só a coluna -->
+    @for (group of c.groups; track $index) {
+      <rect
+        class="hit"
+        [attr.x]="group.bandX"
+        [attr.y]="0"
+        [attr.width]="c.band"
+        [attr.height]="c.baseline"
+        (pointerenter)="hovered.set($index)"
+      />
+    }
+  </svg>
+
+  @if (active(); as group) {
+    <div
+      class="tooltip"
+      [class.flip]="group.tipFlip"
+      [style.left.px]="group.tipLeft"
+      [style.top.px]="margin.top"
+      aria-live="polite"
+    >
+      <p class="tooltip-title">{{ group.title }}</p>
+      @for (row of group.values; track row.name) {
+        <p class="tooltip-row">
+          <span class="key" [style.background]="row.color" aria-hidden="true"></span>
+          <strong>{{ format(row.value) }}</strong>
+          <span>{{ row.name }}</span>
+        </p>
+      }
+      @if (group.partial) {
+        <p class="tooltip-note">Período em andamento</p>
+      }
+    </div>
+  }
+
+  @if (c.hasPartial) {
+    <p class="footnote">Coluna mais clara: período ainda em andamento</p>
+  }
+}

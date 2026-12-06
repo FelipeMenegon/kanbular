@@ -1,0 +1,112 @@
+// Visual comum dos gráficos em SVG: grade discreta, rótulos com as cores de
+// texto do tema (nunca a cor da série) e o tooltip no estilo dos dropdowns.
+
+@mixin chart-base {
+  .chart {
+    display: block;
+    overflow: visible;
+    border-radius: 8px;
+    outline: none;
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+  }
+
+  .grid {
+    stroke: var(--chart-grid);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+
+    &.baseline {
+      stroke: var(--chart-axis);
+    }
+  }
+
+  .tick {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    fill: var(--text-muted);
+  }
+
+  .band {
+    fill: var(--hover-overlay);
+  }
+
+  .hit {
+    fill: transparent;
+  }
+
+  .tooltip {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+
+    min-width: 140px;
+    padding: 10px 12px;
+
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-dropdown);
+
+    &.flip {
+      transform: translateX(-100%);
+    }
+  }
+
+  .tooltip-title {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+
+    & + .tooltip-row {
+      margin-top: 4px;
+    }
+
+    strong {
+      min-width: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    &.total {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+  }
+
+  // tracinho da cor da série (não um quadrado: no tooltip é só identificação)
+  .key {
+    flex-shrink: 0;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+  }
+
+  .tooltip-note {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .footnote {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+}
