@@ -1,6 +1,14 @@
 <nav class="menu-bar" aria-label="Menu principal">
   <ul class="menu-itens">
-    <li title="Meus Projetos">
+    <li
+      title="Meus Projetos"
+      role="link"
+      tabindex="0"
+      routerLink="/my-projects"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      (keydown.enter)="goTo('/my-projects')"
+    >
       <span class="material-symbols-outlined" aria-hidden="true">menu</span>
       <span class="label">Meus Projetos</span>
     </li>

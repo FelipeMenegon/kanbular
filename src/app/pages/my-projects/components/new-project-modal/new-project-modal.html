@@ -1,0 +1,78 @@
+<div class="modal-background" (click)="close()">
+  <form
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="new-project-title"
+    (click)="$event.stopPropagation()"
+    (submit)="submit($event)"
+  >
+    <div class="modal-header">
+      <div class="modal-heading">
+        <span class="modal-icon material-symbols-outlined" aria-hidden="true">add_box</span>
+        <div>
+          <h2 id="new-project-title">Novo projeto</h2>
+          <p>Crie um quadro para organizar suas tarefas</p>
+        </div>
+      </div>
+
+      <button type="button" class="icon-button" aria-label="Fechar" (click)="close()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- prévia de como o card vai ficar na grade -->
+      <div class="preview" [attr.data-color]="color()" aria-hidden="true">
+        <span class="preview-name">{{ name().trim() || 'Nome do projeto' }}</span>
+        <span class="preview-columns">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Nome do projeto</span>
+        <input
+          #nameInput
+          type="text"
+          name="name"
+          placeholder="Ex: Mudança de apartamento..."
+          autocomplete="off"
+          [maxLength]="maxLength"
+          [value]="name()"
+          (input)="name.set(nameInput.value)"
+        />
+      </label>
+
+      <fieldset class="field">
+        <legend class="field-label">Cor</legend>
+
+        <div class="swatches">
+          @for (option of colors; track option.value) {
+            <label class="swatch" [attr.data-color]="option.value" [title]="option.label">
+              <input
+                type="radio"
+                name="color"
+                [value]="option.value"
+                [checked]="color() === option.value"
+                [attr.aria-label]="option.label"
+                (change)="color.set(option.value)"
+              />
+              <span class="material-symbols-outlined" aria-hidden="true">check</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="button-secondary" (click)="close()">Cancelar</button>
+      <button type="submit" class="button-primary" [disabled]="!name().trim()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        Criar projeto
+      </button>
+    </div>
+  </form>
+</div>

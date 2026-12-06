@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { TaskService } from '../../../shared/services/task.service';
 import { Task } from '../../../shared/models/task';
 import { highlight } from '../../../shared/utils/search';
@@ -17,6 +18,7 @@ const MAX_RESULTS = 6;
 })
 export class Search {
   private taskService = inject(TaskService);
+  private router = inject(Router);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private input = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
@@ -147,5 +149,8 @@ export class Search {
     this.activeIndex.set(-1);
     this.input().nativeElement.blur();
     this.taskService.openEditModal(task);
+
+    // o modal de detalhes mora no quadro: de outra página, volta pro quadro
+    if (this.router.url !== '/') this.router.navigateByUrl('/');
   }
 }

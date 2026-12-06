@@ -26,13 +26,14 @@
 
   <div class="avatar"></div>
 
+  <!-- na página de projetos o botão cria um projeto em vez de uma tarefa -->
   <button
     type="button"
     class="new-task-button"
-    aria-label="Nova Tarefa"
-    (click)="taskService.openModal()"
+    [attr.aria-label]="onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa'"
+    (click)="onProjectsPage() ? projects.openCreate() : taskService.openModal()"
   >
     <i class="material-icons">add</i>
-    <span>Nova Tarefa</span>
+    <span>{{ onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa' }}</span>
   </button>
 </div>

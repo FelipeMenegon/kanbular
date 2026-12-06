@@ -2,7 +2,9 @@
 
 <div class="layout">
   <app-menu-bar></app-menu-bar>
-  <app-kanban></app-kanban>
+  <!-- "/" mostra o quadro (kanban) e "/my-projects" a lista de projetos -->
+  <router-outlet />
+
 </div>
 
 @if (taskService.isLoading()) {
