@@ -2,16 +2,11 @@
 
 /* ---------- foto ---------- */
 
-// painel da largura toda: foto, texto no meio e botões na ponta direita
+// foto, texto no meio e botões na ponta direita
 .photo-row {
   display: flex;
   align-items: center;
   gap: 22px;
-  padding: 18px 20px 18px 18px;
-
-  background-color: var(--surface-muted);
-  border: 1px solid var(--border);
-  border-radius: 14px;
 }
 
 .photo-text {
@@ -126,7 +121,7 @@
   font-size: 16px;
   color: var(--text-on-accent);
   background-color: var(--accent);
-  border: 3px solid var(--surface-muted);
+  border: 3px solid var(--surface);
   border-radius: 50%;
 }
 
@@ -142,14 +137,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
+  height: 44px;
 
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 
-  border-radius: 9px;
+  border-radius: 11px;
   cursor: pointer;
   transition:
     background-color 0.15s,
@@ -158,7 +153,7 @@
     box-shadow 0.15s;
 
   .material-symbols-outlined {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   &:focus-visible {
@@ -169,8 +164,8 @@
 
 // tom suave da cor de destaque; preenche no hover
 .upload-button {
-  gap: 8px;
-  padding: 0 14px 0 11px;
+  gap: 9px;
+  padding: 0 20px 0 16px;
 
   color: var(--accent-text);
   background-color: var(--accent-soft);
@@ -190,7 +185,7 @@
 
 // só o ícone, do mesmo tamanho do botão ao lado
 .remove-button {
-  width: 36px;
+  width: 44px;
   padding: 0;
 
   color: var(--text-muted);
