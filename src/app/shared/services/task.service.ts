@@ -1,9 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, finalize, forkJoin } from 'rxjs';
 import { Task } from '../models/task';
 import { ToastService } from './toast.service';
 import { matchesTask } from '../utils/search';
+
+// tempo mínimo do loader na tela: com a API local a resposta chega em poucos ms
+// e o loader só "piscaria". Assim dá pra ver o K virar kanban antes de sumir.
+const MIN_LOADING_MS = 1400;
 
 @Injectable({
   providedIn: 'root',
@@ -14,6 +18,12 @@ export class TaskService {
   private apiUrl = 'http://localhost:5057/api/tasks';
 
   tasks = signal<Task[]>([]);
+
+  // true enquanto o loadTasks() busca as tarefas (mostra o BoardLoader)
+  isLoading = signal(false);
+
+  // só a chamada mais recente do loadTasks() pode esconder o loader
+  private loadId = 0;
 
   // termo digitado no search do header; filtra o quadro inteiro
   searchQuery = signal('');
@@ -40,14 +50,31 @@ export class TaskService {
 
   // GET /api/tasks
   loadTasks() {
-    this.http.get<Task[]>(this.apiUrl).subscribe((tasks) => {
-      this.tasks.set(
-        tasks.map((task) => ({
-          ...task,
-          createdAt: new Date(task.createdAt),
-        })),
-      );
-    });
+    const id = ++this.loadId;
+    const startedAt = Date.now();
+    this.isLoading.set(true);
+
+    this.http
+      .get<Task[]>(this.apiUrl)
+      .pipe(
+        finalize(() => {
+          const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
+          setTimeout(() => {
+            if (id === this.loadId) this.isLoading.set(false);
+          }, remaining);
+        }),
+      )
+      .subscribe({
+        next: (tasks) => {
+          this.tasks.set(
+            tasks.map((task) => ({
+              ...task,
+              createdAt: new Date(task.createdAt),
+            })),
+          );
+        },
+        error: () => this.toast.error('Não foi possível carregar as tarefas'),
+      });
   }
 
   openModal() {
