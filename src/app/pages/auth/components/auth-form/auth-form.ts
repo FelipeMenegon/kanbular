@@ -1,0 +1,97 @@
+import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { FieldTree, FormField, submit } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { AuthError, AuthService } from '../../../../shared/services/auth.service';
+import { ThemeService } from '../../../../shared/services/theme.service';
+import { AuthMode, AuthModel, PASSWORD_MIN } from '../../auth-form.model';
+
+// tempo mínimo de cada etapa no quadro ao lado, pra dar pra ver os cards andando
+const STEP_DELAY_MS = 450;
+
+const STATUS: Record<string, string> = {
+  verify: 'Conferindo a assinatura do servidor (ML-DSA-65)…',
+  exchange: 'Trocando chaves pós-quânticas (ML-KEM-768)…',
+  seal: 'Cifrando suas credenciais no navegador…',
+  session: 'Abrindo sua sessão…',
+  done: 'Tudo certo. Entrando…',
+};
+
+@Component({
+  selector: 'app-auth-form',
+  imports: [FormField],
+  templateUrl: './auth-form.html',
+  styleUrl: './auth-form.scss',
+})
+export class AuthForm {
+  private auth = inject(AuthService);
+  private router = inject(Router);
+  private theme = inject(ThemeService);
+
+  readonly form = input.required<FieldTree<AuthModel>>();
+  readonly mode = model.required<AuthMode>();
+
+  protected readonly showPassword = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly isRegister = computed(() => this.mode() === 'register');
+  protected readonly busy = computed(() => this.form()().submitting());
+  protected readonly status = computed(() => STATUS[this.auth.progress()] ?? '');
+
+  protected readonly passwordMin = PASSWORD_MIN;
+
+  // 0 a 1: quanto falta pra senha chegar no tamanho mínimo (só no cadastro)
+  protected readonly strength = computed(() =>
+    Math.min(this.form().password().value().length / PASSWORD_MIN, 1),
+  );
+
+  setMode(mode: AuthMode) {
+    if (mode === this.mode() || this.busy()) return;
+    this.mode.set(mode);
+    this.clearFailure();
+    this.form().confirm().value.set('');
+  }
+
+  // a pessoa voltou a digitar: os cards do quadro voltam pro "A fazer"
+  clearFailure() {
+    if (this.busy()) return;
+    this.error.set(null);
+    if (this.auth.progress() !== 'idle') this.auth.reset();
+  }
+
+  errorOf(field: FieldTree<string>) {
+    const state = field();
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
+  }
+
+  async onSubmit(event: Event) {
+    event.preventDefault();
+    this.error.set(null);
+
+    const delay = this.reduceMotion() ? 0 : STEP_DELAY_MS;
+
+    await submit(this.form(), async (form) => {
+      const { name, email, password } = form().value();
+      try {
+        if (this.mode() === 'login') await this.auth.login({ email, password }, delay);
+        else await this.auth.register({ name, email, password }, delay);
+
+        // a senha não fica no estado do app depois de usada
+        form.password().value.set('');
+        form.confirm().value.set('');
+        await this.router.navigateByUrl('/my-projects');
+      } catch (error) {
+        this.error.set(
+          error instanceof AuthError ? error.message : 'Algo deu errado. Tente de novo.',
+        );
+      }
+      return undefined;
+    });
+  }
+
+  private reduceMotion() {
+    return (
+      this.theme.reducedMotion() ||
+      (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+    );
+  }
+}

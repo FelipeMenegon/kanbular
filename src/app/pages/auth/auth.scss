@@ -1,0 +1,177 @@
+// Tela cheia, fora do layout do app. Desktop: quadro à esquerda, formulário à
+// direita. Celular: uma coluna só, formulário primeiro e o quadro embaixo.
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 100%;
+  background-color: var(--bg);
+}
+
+.brand {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+  padding: 48px clamp(32px, 6vw, 88px);
+
+  // pontilhado de quadro branco, com um brilho da cor de destaque no canto
+  background-color: var(--surface-muted);
+  background-image:
+    radial-gradient(circle at 15% 10%, var(--accent-soft), transparent 45%),
+    radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    18px 18px;
+  border-right: 1px solid var(--border);
+}
+
+.logo {
+  width: 170px;
+  height: auto;
+  margin-left: -14px; // o PNG tem respiro à esquerda (igual no header)
+}
+
+.panel-logo {
+  display: none;
+}
+
+.pitch {
+  max-width: 520px;
+
+  h2 {
+    margin: 14px 0 10px;
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px 0 8px;
+
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-strong-text);
+  background-color: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}
+
+app-auth-board {
+  max-width: 640px;
+}
+
+.standards {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 72px 24px 48px;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+
+  span {
+    font-size: 22px;
+  }
+
+  &:hover {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 1px;
+  }
+}
+
+@media (max-width: 960px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brand {
+    order: 0;
+    gap: 24px;
+    padding: 40px 20px;
+    border-top: 1px solid var(--border);
+    border-right: none;
+  }
+
+  .brand-logo {
+    display: none;
+  }
+
+  .panel {
+    justify-content: flex-start;
+    padding: 20px 16px 40px;
+  }
+
+  .panel-logo {
+    display: block;
+    align-self: flex-start;
+    width: 140px;
+    margin-left: -10px;
+  }
+
+  .theme-toggle {
+    top: 18px;
+    right: 12px;
+  }
+}

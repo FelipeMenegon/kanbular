@@ -1,0 +1,24 @@
+<!-- decorativo pra leitor de tela: o formulário anuncia a etapa atual por texto -->
+<div class="board" aria-hidden="true">
+  @for (column of columns; track column.lane; let i = $index) {
+    <div class="column">
+      <div class="column-header">
+        <span class="dot" [class]="column.lane"></span>
+        {{ column.label }}
+        <span class="count">{{ counts()[i] }}</span>
+      </div>
+    </div>
+  }
+
+  @for (card of cards(); track card.id) {
+    <div class="step" [class]="card.lane" [style.--col]="card.column" [style.--row]="card.row">
+      <span class="step-icon material-symbols-outlined">{{
+        card.lane === 'done' ? 'check' : card.lane === 'failed' ? 'close' : card.icon
+      }}</span>
+      <span class="step-text">
+        <span class="step-title">{{ card.title }}</span>
+        <span class="step-tag">{{ card.tag }}</span>
+      </span>
+    </div>
+  }
+</div>

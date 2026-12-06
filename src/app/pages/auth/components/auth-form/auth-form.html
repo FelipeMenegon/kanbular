@@ -1,0 +1,175 @@
+<div class="card">
+  <!-- o formulário é um card de tarefa: etiqueta e prioridade como no quadro -->
+  <div class="card-tags">
+    <span class="chip">ACESSO-1</span>
+    <span class="priority">
+      <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_up</span>
+      Prioridade alta
+    </span>
+  </div>
+
+  <h1>{{ isRegister() ? 'Criar sua conta' : 'Entrar no Kanbular' }}</h1>
+  <p class="lead">
+    {{
+      isRegister()
+        ? 'Comece a organizar seus projetos em poucos segundos.'
+        : 'Que bom te ver de novo. Seus quadros estão esperando.'
+    }}
+  </p>
+
+  <div class="ui-segmented mode" role="group" aria-label="Entrar ou criar conta">
+    <button
+      type="button"
+      [class.selected]="!isRegister()"
+      [attr.aria-pressed]="!isRegister()"
+      (click)="setMode('login')"
+    >
+      Entrar
+    </button>
+    <button
+      type="button"
+      [class.selected]="isRegister()"
+      [attr.aria-pressed]="isRegister()"
+      (click)="setMode('register')"
+    >
+      Criar conta
+    </button>
+  </div>
+
+  <form novalidate [attr.aria-busy]="busy()" (submit)="onSubmit($event)" (input)="clearFailure()">
+    @if (isRegister()) {
+      <div class="field">
+        <label for="auth-name">Nome</label>
+        <div class="control">
+          <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+          <input
+            id="auth-name"
+            type="text"
+            autocomplete="name"
+            [formField]="form().name"
+            [attr.aria-invalid]="!!errorOf(form().name)"
+            [attr.aria-describedby]="errorOf(form().name) ? 'auth-name-error' : null"
+          />
+        </div>
+        @if (errorOf(form().name); as message) {
+          <p class="field-error" id="auth-name-error">{{ message }}</p>
+        }
+      </div>
+    }
+
+    <div class="field">
+      <label for="auth-email">E-mail</label>
+      <div class="control">
+        <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+        <input
+          id="auth-email"
+          type="email"
+          autocomplete="username"
+          inputmode="email"
+          autocapitalize="off"
+          spellcheck="false"
+          [formField]="form().email"
+          [attr.aria-invalid]="!!errorOf(form().email)"
+          [attr.aria-describedby]="errorOf(form().email) ? 'auth-email-error' : null"
+        />
+      </div>
+      @if (errorOf(form().email); as message) {
+        <p class="field-error" id="auth-email-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="auth-password">Senha</label>
+      <div class="control">
+        <span class="material-symbols-outlined" aria-hidden="true">password</span>
+        <input
+          id="auth-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          [attr.autocomplete]="isRegister() ? 'new-password' : 'current-password'"
+          autocapitalize="off"
+          spellcheck="false"
+          [formField]="form().password"
+          [attr.aria-invalid]="!!errorOf(form().password)"
+          [attr.aria-describedby]="
+            errorOf(form().password)
+              ? 'auth-password-error'
+              : isRegister()
+                ? 'auth-password-hint'
+                : null
+          "
+        />
+        <button
+          type="button"
+          class="reveal"
+          [attr.aria-label]="showPassword() ? 'Esconder senha' : 'Mostrar senha'"
+          [attr.aria-pressed]="showPassword()"
+          (click)="showPassword.set(!showPassword())"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{
+            showPassword() ? 'visibility_off' : 'visibility'
+          }}</span>
+        </button>
+      </div>
+
+      @if (errorOf(form().password); as message) {
+        <p class="field-error" id="auth-password-error">{{ message }}</p>
+      } @else if (isRegister()) {
+        <div class="meter" aria-hidden="true">
+          <span [style.width.%]="strength() * 100" [class.ok]="strength() === 1"></span>
+        </div>
+        <p class="hint" id="auth-password-hint">
+          Pelo menos {{ passwordMin }} caracteres. Uma frase que só você conhece é ótima.
+        </p>
+      }
+    </div>
+
+    @if (isRegister()) {
+      <div class="field">
+        <label for="auth-confirm">Repita a senha</label>
+        <div class="control">
+          <span class="material-symbols-outlined" aria-hidden="true">lock_reset</span>
+          <input
+            id="auth-confirm"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            autocapitalize="off"
+            spellcheck="false"
+            [formField]="form().confirm"
+            [attr.aria-invalid]="!!errorOf(form().confirm)"
+            [attr.aria-describedby]="errorOf(form().confirm) ? 'auth-confirm-error' : null"
+          />
+        </div>
+        @if (errorOf(form().confirm); as message) {
+          <p class="field-error" id="auth-confirm-error">{{ message }}</p>
+        }
+      </div>
+    }
+
+    @if (error(); as message) {
+      <p class="form-error" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">error</span>
+        {{ message }}
+      </p>
+    }
+
+    <button type="submit" class="submit" [disabled]="busy()">
+      @if (busy()) {
+        <span class="spinner" aria-hidden="true"></span>
+        Protegendo…
+      } @else {
+        {{ isRegister() ? 'Criar conta' : 'Entrar' }}
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      }
+    </button>
+
+    <p class="status" aria-live="polite">{{ status() }}</p>
+  </form>
+
+  <p class="note">
+    <span class="material-symbols-outlined" aria-hidden="true">shield_lock</span>
+    <span>
+      Sua senha é cifrada aqui no navegador com <strong>ML-KEM-768</strong> antes de sair, e o
+      servidor prova quem é com uma assinatura <strong>ML-DSA-65</strong>.
+    </span>
+  </p>
+</div>

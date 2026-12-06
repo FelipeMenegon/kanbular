@@ -6,6 +6,7 @@ import {
   HANDSHAKE_CONTEXT,
   ServerHandshake,
   concatBytes,
+  encapsulate,
   fromBase64,
   handshakeTranscript,
   sealCredentials,
@@ -24,9 +25,13 @@ function fakeServer() {
   function handshake(overrides: Partial<ServerHandshake> = {}): ServerHandshake {
     const id = overrides.id ?? 'hs_0123456789abcdefghijKL';
     const expiresAt = overrides.expiresAt ?? new Date(NOW + 60_000).toISOString();
-    const signature = ml_dsa65.sign(handshakeTranscript(id, expiresAt, kem.publicKey), signing.secretKey, {
-      context: encoder.encode(HANDSHAKE_CONTEXT),
-    });
+    const signature = ml_dsa65.sign(
+      handshakeTranscript(id, expiresAt, kem.publicKey),
+      signing.secretKey,
+      {
+        context: encoder.encode(HANDSHAKE_CONTEXT),
+      },
+    );
     return {
       id,
       expiresAt,
@@ -36,7 +41,10 @@ function fakeServer() {
     };
   }
 
-  async function open(sealed: { handshakeId: string; kemCiphertext: string; iv: string; payload: string }, purpose: string) {
+  async function open(
+    sealed: { handshakeId: string; kemCiphertext: string; iv: string; payload: string },
+    purpose: string,
+  ) {
     const cipherText = fromBase64(sealed.kemCiphertext);
     const secret = ml_kem768.decapsulate(cipherText, kem.secretKey);
     const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
@@ -88,7 +96,7 @@ describe('pq-envelope', () => {
   it('seals credentials that only the server can open', async () => {
     const handshake = server.handshake();
     const kemKey = verifyHandshake(handshake, server.publicKey, NOW);
-    const sealed = await sealCredentials(handshake.id, kemKey, 'login', {
+    const sealed = await sealCredentials(handshake.id, encapsulate(kemKey), 'login', {
       email: 'ana@example.com',
       password: 'correct horse battery staple',
     });
@@ -105,7 +113,7 @@ describe('pq-envelope', () => {
     const handshake = server.handshake();
     const sealed = await sealCredentials(
       handshake.id,
-      verifyHandshake(handshake, server.publicKey, NOW),
+      encapsulate(verifyHandshake(handshake, server.publicKey, NOW)),
       'login',
       { email: 'a@b.co', password: 'x' },
     );
@@ -129,15 +137,19 @@ describe('pq-envelope', () => {
     const old = server.handshake({ expiresAt: new Date(NOW - 120_000).toISOString() });
     const forever = server.handshake({ expiresAt: new Date(NOW + 3_600_000).toISOString() });
     expect(reasonOf(() => verifyHandshake(old, server.publicKey, NOW))).toBe('expired-handshake');
-    expect(reasonOf(() => verifyHandshake(forever, server.publicKey, NOW))).toBe('expired-handshake');
+    expect(reasonOf(() => verifyHandshake(forever, server.publicKey, NOW))).toBe(
+      'expired-handshake',
+    );
   });
 
   it('refuses malformed input and a missing pinned key', () => {
-    expect(reasonOf(() => verifyHandshake(server.handshake({ id: 'a\u0000b' }), server.publicKey, NOW))).toBe(
-      'malformed-handshake',
-    );
     expect(
-      reasonOf(() => verifyHandshake({ ...server.handshake(), signature: 'AAAA' }, server.publicKey, NOW)),
+      reasonOf(() => verifyHandshake(server.handshake({ id: 'a\u0000b' }), server.publicKey, NOW)),
+    ).toBe('malformed-handshake');
+    expect(
+      reasonOf(() =>
+        verifyHandshake({ ...server.handshake(), signature: 'AAAA' }, server.publicKey, NOW),
+      ),
     ).toBe('malformed-handshake');
     expect(reasonOf(() => verifyHandshake(server.handshake(), '', NOW))).toBe('missing-server-key');
   });
