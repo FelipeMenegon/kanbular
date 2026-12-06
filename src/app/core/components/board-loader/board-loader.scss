@@ -1,0 +1,451 @@
+@use 'sass:math';
+
+// Loader do quadro. Coordenadas em px relativas ao centro do quadrado roxo
+// (96x96), medidas a partir do logo, pra que o K montado fique igual ao da marca.
+//
+// Cada peça tem três animações independentes, cada uma numa propriedade:
+//   path  → translate/width/height (onde está e se é haste do K ou cartão)
+//   tilt  → rotate (ângulo do K e a inclinada de quem está sendo arrastado)
+//   lift  → scale/box-shadow/transform (cartão "sobe" da coluna, faz um arco e pousa)
+// Separadas, cada uma tem o próprio easing e o movimento não trava no meio.
+
+$cycle: 5.4s;
+$ease: cubic-bezier(0.65, 0, 0.35, 1);
+$ease-drag: cubic-bezier(0.45, 0, 0.2, 1); // sai devagar e chega suave
+$ease-snap: cubic-bezier(0.34, 1.35, 0.64, 1); // passa um tiquinho e volta (montar o K)
+
+$tile: 96px;
+$radius: 20px;
+
+// cartão do mini kanban
+$card-w: 16px;
+$card-h: 8px;
+
+// centro das colunas e das linhas do mini kanban
+$col-1: -24px;
+$col-2: 0px;
+$col-3: 24px;
+$row-1: -13px;
+$row-2: 0px;
+
+$shadow-none: none; // none interpola com a sombra (vira uma sombra transparente)
+$shadow-lift: 0 6px 10px -2px rgba(30, 0, 80, 0.45);
+
+$column-bg: rgba(255, 255, 255, 0.14);
+$column-bg-target: rgba(255, 255, 255, 0.3);
+
+// peça num ponto: posição e tamanho (o ângulo fica na animação de tilt)
+@mixin at($x, $y, $w: $card-w, $h: $card-h) {
+  width: $w;
+  height: $h;
+  translate: $x $y;
+}
+
+// hastes do K montado
+@mixin k-bar {
+  @include at(-18.6px, 0px, 14px, 53px);
+}
+@mixin k-arm-up {
+  @include at(5.2px, -13.2px, 11px, 49px);
+}
+@mixin k-arm-down {
+  @include at(9px, 16.3px, 12.5px, 38.5px);
+}
+
+$k-arm-up-angle: 44deg;
+$k-arm-down-angle: -41deg;
+
+// Um arraste de cartão entre $from% e $to% do ciclo.
+// O cartão levanta (cresce + sombra), faz um arco pra cima, e ao pousar
+// dá uma leve "amassada" antes de voltar ao tamanho normal.
+@mixin drag-lift($from, $to) {
+  $mid: ($from + $to) * 0.5;
+
+  #{$from}% {
+    scale: 1;
+    box-shadow: $shadow-none;
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  #{$from + 2.5}% {
+    scale: 1.15;
+    box-shadow: $shadow-lift;
+  }
+  #{$mid}% {
+    transform: translateY(-4px);
+    animation-timing-function: ease-in;
+  }
+  #{$to - 1.5}% {
+    scale: 1.13;
+    box-shadow: $shadow-lift;
+    animation-timing-function: ease-in;
+  }
+  #{$to}% {
+    scale: 0.93;
+    box-shadow: $shadow-none;
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  #{$to + 2}% {
+    scale: 1;
+  }
+}
+
+// Inclinada do arraste: pende pro lado do movimento, endireita no caminho
+// e balança um pouquinho pro outro lado quando pousa.
+@mixin drag-tilt($from, $to, $angle: 8deg) {
+  #{$from}% {
+    rotate: 0deg;
+    animation-timing-function: ease-out;
+  }
+  #{$from + 3}% {
+    rotate: $angle;
+    animation-timing-function: ease-in-out;
+  }
+  #{$to - 2}% {
+    rotate: math.div($angle, 3);
+    animation-timing-function: ease-out;
+  }
+  #{$to + 0.5}% {
+    rotate: math.div($angle, -3);
+    animation-timing-function: ease-in-out;
+  }
+  #{$to + 2.5}% {
+    rotate: 0deg;
+  }
+}
+
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 9000; // acima dos modais, abaixo dos toasts
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+
+  background:
+    radial-gradient(circle at 50% 46%, var(--accent-soft), transparent 55%),
+    var(--bg);
+}
+
+// saída: o fundo some e o logo cresce um pouco, revelando o quadro já carregado
+:host(.leaving) {
+  animation: fadeOut 0.45s ease forwards;
+
+  .stage {
+    animation: stageOut 0.45s $ease forwards;
+  }
+}
+
+.stage {
+  position: relative;
+  animation: stageIn 0.4s $ease both;
+}
+
+.tile {
+  position: relative;
+  width: $tile;
+  height: $tile;
+
+  background: linear-gradient(145deg, #7426ff 0%, #5800f5 55%, #4b00d8 100%);
+  border-radius: $radius;
+  box-shadow:
+    0 20px 40px -14px rgba(88, 0, 245, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  animation: tilePop $cycle $ease infinite;
+}
+
+// anéis que "pulsam" quando o K se forma de novo
+.ping {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent-text);
+  border-radius: $radius;
+  opacity: 0;
+
+  animation: ping $cycle ease-out infinite;
+
+  &.delayed {
+    animation-delay: 0.18s;
+  }
+}
+
+.columns {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+
+  display: flex;
+  gap: 3px;
+
+  opacity: 0;
+  animation: columns $cycle $ease infinite;
+
+  span {
+    width: 21px;
+    height: 50px;
+    background-color: $column-bg;
+    border-radius: 4px;
+
+    // a coluna de destino acende enquanto o cartão chega nela
+    &:nth-child(2) {
+      animation: targetDoing $cycle ease-in-out infinite;
+    }
+
+    &:nth-child(3) {
+      animation: targetDone $cycle ease-in-out infinite;
+    }
+  }
+}
+
+// recorta as pontas das diagonais do K na horizontal, como na fonte do logo
+.pieces {
+  position: absolute;
+  inset: calc(50% - 26.5px) 0;
+  overflow: hidden;
+}
+
+.piece {
+  // inset 0 + margin auto centraliza qualquer que seja o width/height,
+  // deixando translate/rotate/scale livres pras animações
+  position: absolute;
+  inset: 0;
+  margin: auto;
+
+  background-color: #ffffff;
+  border-radius: 2px;
+
+  animation-duration: $cycle;
+  animation-timing-function: $ease;
+  animation-iteration-count: infinite;
+
+  // faixa de prioridade, só aparece no modo cartão
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    border-radius: 2px 0 0 2px;
+    opacity: 0;
+    animation: stripe $cycle $ease infinite;
+  }
+
+  &.bar {
+    @include k-bar;
+    animation-name: barPath, barTilt, barLift;
+
+    &::before {
+      background-color: var(--high);
+    }
+  }
+
+  &.arm-up {
+    @include k-arm-up;
+    rotate: $k-arm-up-angle;
+    animation-name: armUpPath, armUpTilt, armUpLift;
+
+    &::before {
+      background-color: var(--medium);
+    }
+  }
+
+  &.arm-down {
+    @include k-arm-down;
+    rotate: $k-arm-down-angle;
+    animation-name: armDownPath, armDownTilt, armDownLift;
+
+    &::before {
+      background-color: var(--low);
+    }
+  }
+}
+
+// Linha do tempo de um ciclo (um arraste por vez, como alguém usando o quadro):
+//    0–8%   K montado
+//    6–17%  o K se desmonta em três cartões (uma haste de cada vez)
+//   18–29%  verde:    andamento → concluído
+//   32–43%  vermelho: a fazer → andamento   (o amarelo sobe pra vaga, 40–47%)
+//   49–60%  vermelho: andamento → concluído
+//   62–72%  amarelo:  a fazer → andamento
+//   76–88%  os cartões voltam a formar o K
+//   88–100% K montado + pulso
+
+// vermelho (haste vertical)
+@keyframes barPath {
+  0%, 6% { @include k-bar; }
+  15%, 33.5% { @include at($col-1, $row-1); animation-timing-function: $ease-drag; }
+  42%, 50.5% { @include at($col-2, $row-1); animation-timing-function: $ease-drag; }
+  59%, 76% { @include at($col-3, $row-2); animation-timing-function: $ease-snap; }
+  86%, 100% { @include k-bar; }
+}
+
+@keyframes barTilt {
+  @include drag-tilt(32, 43);
+  @include drag-tilt(49, 60, 10deg);
+}
+
+@keyframes barLift {
+  @include drag-lift(32, 43);
+  @include drag-lift(49, 60);
+}
+
+// amarelo (diagonal de cima)
+@keyframes armUpPath {
+  0%, 7% { @include k-arm-up; }
+  16%, 40% { @include at($col-1, $row-2); }
+  47%, 63.5% { @include at($col-1, $row-1); animation-timing-function: $ease-drag; }
+  71%, 77% { @include at($col-2, $row-1); animation-timing-function: $ease-snap; }
+  87%, 100% { @include k-arm-up; }
+}
+
+@keyframes armUpTilt {
+  0%, 7% { rotate: $k-arm-up-angle; }
+  16% { rotate: 0deg; }
+  @include drag-tilt(62, 72);
+  77% { rotate: 0deg; animation-timing-function: $ease-snap; }
+  87%, 100% { rotate: $k-arm-up-angle; }
+}
+
+@keyframes armUpLift {
+  @include drag-lift(62, 72);
+}
+
+// verde (diagonal de baixo)
+@keyframes armDownPath {
+  0%, 8% { @include k-arm-down; }
+  17%, 19.5% { @include at($col-2, $row-1); animation-timing-function: $ease-drag; }
+  28%, 78% { @include at($col-3, $row-1); animation-timing-function: $ease-snap; }
+  88%, 100% { @include k-arm-down; }
+}
+
+@keyframes armDownTilt {
+  0%, 8% { rotate: $k-arm-down-angle; }
+  17% { rotate: 0deg; }
+  @include drag-tilt(18, 29);
+  78% { rotate: 0deg; animation-timing-function: $ease-snap; }
+  88%, 100% { rotate: $k-arm-down-angle; }
+}
+
+@keyframes armDownLift {
+  @include drag-lift(18, 29);
+}
+
+@keyframes targetDoing {
+  0%, 37%, 46%, 66%, 75%, 100% { background-color: $column-bg; }
+  40%, 43%, 69%, 72% { background-color: $column-bg-target; }
+}
+
+@keyframes targetDone {
+  0%, 23%, 32%, 54%, 63%, 100% { background-color: $column-bg; }
+  26%, 29%, 57%, 60% { background-color: $column-bg-target; }
+}
+
+@keyframes stripe {
+  0%, 9% { opacity: 0; }
+  17%, 74% { opacity: 1; }
+  80%, 100% { opacity: 0; }
+}
+
+@keyframes columns {
+  0%, 6% { opacity: 0; transform: scaleY(0.6); }
+  15%, 76% { opacity: 1; transform: scaleY(1); }
+  85%, 100% { opacity: 0; transform: scaleY(0.6); }
+}
+
+@keyframes tilePop {
+  0%, 86% { transform: scale(1); }
+  91% { transform: scale(1.07); }
+  96%, 100% { transform: scale(1); }
+}
+
+@keyframes ping {
+  0%, 88% { opacity: 0; transform: scale(1); }
+  90% { opacity: 0.55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+@keyframes stageIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes stageOut {
+  to { opacity: 0; transform: scale(1.2); }
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; }
+}
+
+// legenda
+
+.caption {
+  display: flex;
+  align-items: baseline;
+
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+
+  animation: stageIn 0.4s 0.1s $ease both;
+}
+
+// três pontinhos nas cores dos status (a fazer, andamento, concluído)
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+
+  i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    animation: dot 1.2s ease-in-out infinite;
+
+    &:nth-child(1) {
+      background-color: var(--todo);
+    }
+
+    &:nth-child(2) {
+      background-color: var(--doing);
+      animation-delay: 0.15s;
+    }
+
+    &:nth-child(3) {
+      background-color: var(--done);
+      animation-delay: 0.3s;
+    }
+  }
+}
+
+@keyframes dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+// sem animação de movimento: o K fica parado e o quadrado só "respira"
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .piece::before,
+  .columns,
+  .columns span,
+  .ping,
+  .dots i {
+    animation: none;
+  }
+
+  .tile {
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes breathe {
+  from { opacity: 1; }
+  to { opacity: 0.7; }
+}

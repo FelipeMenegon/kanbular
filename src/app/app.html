@@ -5,4 +5,8 @@
   <app-kanban></app-kanban>
 </div>
 
+@if (taskService.isLoading()) {
+  <app-board-loader animate.leave="leaving"></app-board-loader>
+}
+
 <app-toast></app-toast>
