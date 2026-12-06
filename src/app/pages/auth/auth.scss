@@ -7,7 +7,8 @@
 }
 
 .auth {
-  // distância do logo (e do botão de tema) até o topo da tela
+  // distância do logo (e do botão de tema) até o topo e até a lateral da tela
+  --top: 40px;
   --edge: 32px;
   // margem lateral da coluna do quadro: o logo começa na mesma linha do título
   --brand-x: clamp(32px, 6vw, 88px);
@@ -40,10 +41,10 @@
 
 // fixo no canto superior esquerdo, alinhado com o título da coluna. O PNG tem
 // respiro transparente (~20px à esquerda e ~16px em cima nessa largura),
-// descontado aqui pra borda visível do logo cair em --brand-x e --edge.
+// descontado aqui pra borda visível do logo cair em --brand-x e --top.
 .logo {
   position: absolute;
-  top: calc(var(--edge) - 16px);
+  top: calc(var(--top) - 16px);
   left: calc(var(--brand-x) - 20px);
   z-index: 1;
   width: 170px;
@@ -94,7 +95,7 @@ app-auth-board {
 // no canto oposto ao logo, alinhado pelo centro com ele
 .theme-toggle {
   position: absolute;
-  top: calc(var(--edge) - 4px);
+  top: calc(var(--top) - 4px);
   right: calc(var(--edge) - 8px);
 
   display: flex;
@@ -129,6 +130,7 @@ app-auth-board {
 
 @media (max-width: 960px) {
   .auth {
+    --top: 20px;
     --edge: 20px;
     grid-template-columns: minmax(0, 1fr);
   }
@@ -153,12 +155,12 @@ app-auth-board {
   // 140px de largura: o respiro do PNG fica ~17px à esquerda e ~13px em cima
   .panel-logo {
     display: block;
-    top: calc(var(--edge) - 13px);
+    top: calc(var(--top) - 13px);
     left: calc(var(--edge) - 17px);
     width: 140px;
   }
 
   .theme-toggle {
-    top: calc(var(--edge) - 6px);
+    top: calc(var(--top) - 6px);
   }
 }
