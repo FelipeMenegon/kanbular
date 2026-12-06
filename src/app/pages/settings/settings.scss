@@ -148,29 +148,6 @@
   }
 }
 
-// aba com alteração pendente: fica por cima, no canto, pra não mudar a
-// largura da aba (senão as abas seguintes dão um pulo)
-.tab-dot {
-  position: absolute;
-  top: 9px;
-  right: 3px;
-
-  width: 7px;
-  height: 7px;
-  background-color: var(--medium);
-  border-radius: 50%;
-  pointer-events: none;
-
-  animation: dot-in 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes dot-in {
-  from {
-    opacity: 0;
-    transform: scale(0);
-  }
-}
-
 /* ---------- barra de salvar ---------- */
 
 // grudada no pé da área que rola, por cima do conteúdo
@@ -320,8 +297,7 @@
 @media (prefers-reduced-motion: reduce) {
   .save-dock.entering,
   .save-dock.leaving,
-  .save-bar,
-  .tab-dot {
+  .save-bar {
     animation: none !important;
   }
 }
