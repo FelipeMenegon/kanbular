@@ -26,8 +26,6 @@
 
   <app-notifications></app-notifications>
 
-  <app-account-menu></app-account-menu>
-
   <!-- na página de projetos o botão cria um projeto em vez de uma tarefa -->
   @if (showCreateButton()) {
     <button
@@ -40,4 +38,6 @@
       <span>{{ onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa' }}</span>
     </button>
   }
+
+  <app-account-menu></app-account-menu>
 </div>
