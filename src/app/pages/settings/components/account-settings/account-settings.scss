@@ -2,10 +2,35 @@
 
 /* ---------- foto ---------- */
 
+// painel da largura toda: foto, texto no meio e botões na ponta direita
 .photo-row {
   display: flex;
   align-items: center;
   gap: 22px;
+  padding: 18px 20px 18px 18px;
+
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.photo-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.photo-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.photo-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 // a própria foto é um botão: escurece com uma câmera no hover
@@ -101,21 +126,13 @@
   font-size: 16px;
   color: var(--text-on-accent);
   background-color: var(--accent);
-  border: 3px solid var(--surface);
+  border: 3px solid var(--surface-muted);
   border-radius: 50%;
-}
-
-// botões da foto em cima, cor do avatar embaixo, tudo ao lado da foto
-.photo-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  min-width: 0;
 }
 
 .photo-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
 }
@@ -191,6 +208,7 @@
 
 .colors {
   min-width: 0;
+  margin-top: 20px;
   border: none;
 
   &:disabled .swatches {
@@ -389,7 +407,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  // no celular os botões descem pra baixo do texto
   .photo-row {
-    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .photo-text {
+    flex-basis: calc(100% - 120px);
+  }
+
+  .photo-actions {
+    width: 100%;
   }
 }
