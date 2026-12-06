@@ -19,9 +19,18 @@ public class TasksController : ControllerBase
     }
 
     // GET /api/tasks?projectId=1
+    // sem projectId devolve as tasks de todos os projetos (busca da página "Meus Projetos")
     [HttpGet]
-    public async Task<ActionResult<List<TaskItem>>> GetAll([FromQuery] int projectId)
+    public async Task<ActionResult<List<TaskItem>>> GetAll([FromQuery] int? projectId)
     {
+        if (projectId is null)
+        {
+            return await _db.Tasks
+                .OrderBy(t => t.ProjectId)
+                .ThenBy(t => t.Position)
+                .ToListAsync();
+        }
+
         if (!await _db.Projects.AnyAsync(p => p.Id == projectId)) return NotFound();
 
         return await _db.Tasks

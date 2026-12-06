@@ -45,6 +45,38 @@ export class TaskService {
     this.searchQuery.set('');
   }
 
+  // tasks de todos os projetos: o search usa na página "Meus Projetos"
+  allTasks = signal<Task[]>([]);
+
+  // task escolhida no search de outro projeto: abre o modal quando o quadro dela carregar
+  private pendingTaskId: number | null = null;
+
+  // GET /api/tasks (sem projectId = todos os projetos)
+  loadAllTasks() {
+    this.http.get<Task[]>(this.apiUrl).subscribe({
+      next: (tasks) =>
+        this.allTasks.set(tasks.map((task) => ({ ...task, createdAt: new Date(task.createdAt) }))),
+      error: () => this.toast.error('Não foi possível buscar as tarefas dos projetos'),
+    });
+  }
+
+  // abre o projeto da task no quadro e, quando as tasks dele chegarem, o modal de detalhes
+  openTaskInProject(task: Task) {
+    if (task.projectId === this.projects.activeProjectId()) {
+      const current = this.tasks().find((t) => t.id === task.id);
+      if (current) {
+        this.openEditModal(current);
+        return;
+      }
+      this.pendingTaskId = task.id;
+      this.loadTasks();
+      return;
+    }
+
+    this.pendingTaskId = task.id;
+    this.projects.setActive(task.projectId);
+  }
+
   openedModal = signal(false);
 
   // task aberta no modal de detalhes (null = fechado)
@@ -110,8 +142,17 @@ export class TaskService {
               createdAt: new Date(task.createdAt),
             })),
           );
+
+          if (this.pendingTaskId !== null) {
+            const pending = this.tasks().find((task) => task.id === this.pendingTaskId);
+            this.pendingTaskId = null;
+            if (pending) this.openEditModal(pending);
+          }
         },
-        error: () => this.toast.error('Não foi possível carregar as tarefas'),
+        error: () => {
+          this.pendingTaskId = null;
+          this.toast.error('Não foi possível carregar as tarefas');
+        },
       });
   }
 

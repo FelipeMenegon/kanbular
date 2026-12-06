@@ -1,8 +1,20 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TaskService } from '../../../shared/services/task.service';
+import { ProjectService } from '../../../shared/services/project.service';
 import { Task } from '../../../shared/models/task';
-import { highlight } from '../../../shared/utils/search';
+import { Project } from '../../../shared/models/project';
+import { highlight, matchesTask } from '../../../shared/utils/search';
 import { plainDescription } from '../../../shared/utils/description';
 
 const MAX_RESULTS = 6;
@@ -18,9 +30,13 @@ const MAX_RESULTS = 6;
 })
 export class Search {
   private taskService = inject(TaskService);
+  private projectService = inject(ProjectService);
   private router = inject(Router);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private input = viewChild.required<ElementRef<HTMLInputElement>>('input');
+
+  // na página "Meus Projetos" a busca olha as tarefas de todos os projetos
+  readonly allProjects = input(false);
 
   readonly query = this.taskService.searchQuery;
 
@@ -41,19 +57,45 @@ export class Search {
     done: 'Concluído',
   };
 
-  readonly total = computed(() => this.taskService.filteredTasks().length);
+  private readonly projectsById = computed(
+    () => new Map<number, Project>(this.projectService.projects().map((p) => [p.id, p])),
+  );
+
+  private readonly matches = computed(() => {
+    if (!this.allProjects()) return this.taskService.filteredTasks();
+
+    const query = this.query();
+    return this.taskService.allTasks().filter((task) => matchesTask(task, query));
+  });
+
+  readonly total = computed(() => this.matches().length);
 
   readonly results = computed(() => {
     const query = this.query();
-    return this.taskService
-      .filteredTasks()
+    const projects = this.projectsById();
+    const showProject = this.allProjects();
+    return this.matches()
       .slice(0, MAX_RESULTS)
       .map((task) => ({
         task,
+        project: showProject ? (projects.get(task.projectId) ?? null) : null,
         title: highlight(task.title, query),
         description: highlight(plainDescription(task.description), query, 70),
       }));
   });
+
+  constructor() {
+    // ao entrar em "Meus Projetos" busca as tarefas de todos os projetos
+    effect(() => {
+      if (this.allProjects()) untracked(() => this.taskService.loadAllTasks());
+    });
+  }
+
+  onFocus() {
+    this.open.set(true);
+    // recarrega pra pegar o que mudou desde que a página abriu
+    if (this.allProjects()) this.taskService.loadAllTasks();
+  }
 
   readonly showDropdown = computed(() => this.open() && this.taskService.isSearching());
 
@@ -148,7 +190,13 @@ export class Search {
     this.open.set(false);
     this.activeIndex.set(-1);
     this.input().nativeElement.blur();
-    this.taskService.openEditModal(task);
+
+    if (this.allProjects()) {
+      // troca pro projeto da task; o modal abre quando o quadro dela carregar
+      this.taskService.openTaskInProject(task);
+    } else {
+      this.taskService.openEditModal(task);
+    }
 
     // o modal de detalhes mora no quadro: de outra página, volta pro quadro
     if (this.router.url !== '/') this.router.navigateByUrl('/');
