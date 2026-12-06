@@ -3,8 +3,8 @@
   min-height: 100px;
   padding: 12px;
 
-  background-color: white;
-  border: 1px solid #e5e5e5;
+  background-color: var(--card);
+  border: 1px solid var(--border);
   border-radius: 8px;
 
   box-sizing: border-box;
@@ -21,8 +21,8 @@
   transition: box-shadow 0.2s, border-color 0.2s;
 
   &:hover {
-    border-color: #c9b5d3;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-sm);
   }
 
   &:active {
@@ -33,13 +33,13 @@
     margin: 0;
     font-size: 15px;
     font-weight: 600;
-    color: #333;
+    color: var(--text);
   }
 
   p {
     margin: 0;
     font-size: 11px;
-    color: #777;
+    color: var(--text-muted);
   }
 }
 
@@ -53,13 +53,13 @@
     margin: 0;
     font-size: 15px;
     font-weight: 600;
-    color: #333;
+    color: var(--text);
   }
 
   p {
     margin: 0;
     font-size: 13px;
-    color: #777;
+    color: var(--text-muted);
 
     overflow: hidden;
     display: -webkit-box;
@@ -80,18 +80,18 @@
     border-radius: 5px;
 
     &.high {
-      color: #c0392b;
-      background-color: #fdecea;
+      color: var(--high);
+      background-color: var(--high-bg);
     }
 
     &.medium {
-      color: #b7791f;
-      background-color: #fef3c7;
+      color: var(--medium);
+      background-color: var(--medium-bg);
     }
 
     &.low {
-      color: #39845a;
-      background-color: #e4f4e9;
+      color: var(--low);
+      background-color: var(--low-bg);
     }
   }
 }

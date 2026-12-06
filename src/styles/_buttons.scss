@@ -7,8 +7,8 @@
   width: 132px;
   height: 42px;
 
-  color: white;
-  background-color: rgb(100, 13, 214);
+  color: var(--text-on-accent);
+  background-color: var(--accent);
 
   border: none;
   border-radius: 10px;
@@ -17,5 +17,5 @@
 }
 
 .purple-button:hover {
-  background-color: rgb(92, 12, 196);
+  background-color: var(--accent-hover);
 }

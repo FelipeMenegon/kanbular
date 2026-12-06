@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { TaskService } from '../../../shared/services/task.service';
+import { ThemeService } from '../../../shared/services/theme.service';
 import { Search } from '../search/search';
 
 @Component({
@@ -10,4 +11,5 @@ import { Search } from '../search/search';
 })
 export class Header {
   public taskService = inject(TaskService);
+  public theme = inject(ThemeService);
 }
