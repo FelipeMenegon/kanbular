@@ -44,7 +44,7 @@
           [attr.aria-pressed]="granularity() === option.value"
           (click)="granularity.set(option.value)"
         >
-          Por {{ option.label.toLowerCase() }}
+          {{ option.label }}
         </button>
       }
     </div>
@@ -67,18 +67,15 @@
   @if (demo()) {
     <p class="demo-banner" role="status">
       <span class="material-symbols-outlined" aria-hidden="true">info</span>
-      <span>
-        Mostrando <strong>dados de exemplo gerados</strong> pra visualizar os gráficos. Nada disso
-        está nos seus quadros.
-      </span>
+      <span>Dados de exemplo: nada disso está nos seus quadros.</span>
     </p>
   }
 
   @if (loaded() && !hasTasks() && projectId() === null && !demo()) {
     <div class="empty-page">
       <span class="material-symbols-outlined" aria-hidden="true">insights</span>
-      <h2>Ainda não há tarefas pra analisar</h2>
-      <p>Crie e mova tarefas no quadro: as estatísticas aparecem aqui conforme o trabalho anda.</p>
+      <h2>Nada pra mostrar ainda</h2>
+      <p>Crie e mova tarefas no quadro que os gráficos aparecem aqui.</p>
       <button type="button" class="purple-button" (click)="goToBoard()">Ir para o quadro</button>
     </div>
   } @else {
@@ -86,67 +83,59 @@
       <!-- números principais -->
       <ul class="kpis">
         @for (kpi of kpis(); track kpi.label) {
-          <li class="kpi">
+          <li class="kpi" [title]="kpi.help">
             <p class="kpi-label">
               <span class="material-symbols-outlined" aria-hidden="true">{{ kpi.icon }}</span>
               {{ kpi.label }}
             </p>
             <p class="kpi-value">{{ kpi.value }}</p>
-            <p class="kpi-caption">{{ kpi.caption }}</p>
-            @if (kpi.delta; as delta) {
-              <p class="kpi-delta" [attr.data-tone]="delta.tone">
-                <span class="material-symbols-outlined" aria-hidden="true">{{ delta.icon }}</span>
-                {{ delta.text }}
-              </p>
-            }
+            <p class="kpi-caption">
+              <span>{{ kpi.caption }}</span>
+              @if (kpi.delta; as delta) {
+                <span class="kpi-delta" [attr.data-tone]="delta.tone">
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ delta.icon }}</span>
+                  {{ delta.text }}
+                </span>
+              }
+            </p>
           </li>
         }
       </ul>
 
       <div class="grid">
-        <!-- 1. entrada × saída -->
+        <!-- entrada e saída -->
         <app-chart-card
           [wide]="true"
           icon="swap_vert"
-          heading="Entrada × saída"
-          [subtitle]="'Tarefas criadas e concluídas por ' + unit()"
+          heading="Entrada e saída"
+          help="Tarefas criadas (entraram) e concluídas (saíram) em cada período. Se entra mais do que sai, o trabalho vai acumulando."
           [legend]="flowLegend"
           [table]="flowTable()"
           [empty]="!stats().createdTotal && !stats().completedTotal"
         >
-          <div summary class="summary">
-            <p>
-              <strong>{{ averages().in }}</strong>
-              <span>entram em média</span>
-            </p>
-            <p>
-              <strong>{{ averages().out }}</strong>
-              <span>saem em média</span>
-            </p>
-            <p>
-              <strong>{{ balance().value }}</strong>
-              <span>no período: {{ balance().text }}</span>
-            </p>
-          </div>
+          <p summary class="badge" [attr.data-tone]="balance().tone">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ balance().icon }}</span>
+            {{ balance().text }}
+          </p>
 
           <app-column-chart
             [labels]="bucketLabels()"
             [titles]="bucketTitles()"
             [partial]="bucketPartial()"
             [series]="flowSeries()"
-            [height]="260"
+            [height]="240"
             [ariaLabel]="'Tarefas que entraram e foram concluídas por ' + unit()"
           ></app-column-chart>
         </app-chart-card>
 
-        <!-- 2. vazão -->
+        <!-- concluídas -->
         <app-chart-card
           icon="task_alt"
-          [heading]="'Concluídas por ' + unit()"
-          subtitle="Quantas tarefas o time entrega, com a média do período"
+          heading="Concluídas"
+          help="Quantas tarefas foram concluídas em cada período. A linha tracejada é a média."
           [table]="doneTable()"
           [empty]="!stats().completedTotal"
-          emptyText="Nenhuma tarefa foi concluída nesse período"
+          emptyText="Nenhuma concluída ainda"
         >
           <app-column-chart
             [labels]="bucketLabels()"
@@ -158,59 +147,57 @@
           ></app-column-chart>
         </app-chart-card>
 
-        <!-- 3. tempo até concluir -->
+        <!-- tempo pra concluir -->
         <app-chart-card
           icon="timer"
-          heading="Tempo até concluir"
-          [subtitle]="'Da criação até a conclusão · ' + stats().leadTime.count + ' tarefas'"
+          heading="Tempo pra concluir"
+          help="Quanto tempo as tarefas levaram da criação até a conclusão. A barra mais alta é o tempo mais comum."
           [table]="leadTable()"
           [empty]="!stats().leadTime.count"
-          emptyText="Conclua tarefas para medir quanto tempo elas levam"
+          emptyText="Conclua tarefas pra medir"
         >
-          <div summary class="summary compact">
-            @for (item of durations(); track item.label) {
-              <p>
-                <strong>{{ item.value }}</strong>
-                <span>{{ item.label }}</span>
-              </p>
-            }
-          </div>
-
           <app-column-chart
             [labels]="leadLabels()"
             [titles]="leadTitles()"
             [series]="leadSeries()"
-            [height]="200"
             ariaLabel="Quantidade de tarefas por tempo até concluir"
           ></app-column-chart>
         </app-chart-card>
 
-        <!-- 4. trabalho em aberto (fluxo acumulado) -->
+        <!-- situação agora -->
         <app-chart-card
-          [wide]="true"
-          icon="stacked_line_chart"
-          heading="Trabalho em aberto"
-          subtitle="Quantas tarefas estavam esperando ou em andamento em cada dia. Uma faixa que engrossa mostra trabalho acumulando naquela coluna."
-          [legend]="openLegend"
-          [table]="openTable()"
-          [empty]="!hasOpenHistory()"
-          emptyText="Nenhuma tarefa em aberto nesse período"
+          icon="donut_small"
+          heading="Situação agora"
+          help="Como o quadro está hoje. Não muda com o período escolhido."
+          [table]="nowTable()"
+          [empty]="!hasTasks()"
         >
-          <app-flow-chart
-            [dates]="stats().flow.dates"
-            [series]="openSeries()"
-            ariaLabel="Tarefas em aberto por coluna ao longo do tempo"
-          ></app-flow-chart>
+          <div class="splits">
+            <div>
+              <h3>Colunas</h3>
+              <app-segment-bar
+                [segments]="statusSegments()"
+                ariaLabel="Tarefas por coluna"
+              ></app-segment-bar>
+            </div>
+            <div>
+              <h3>Prioridade das abertas</h3>
+              <app-segment-bar
+                [segments]="prioritySegments()"
+                ariaLabel="Tarefas abertas por prioridade"
+              ></app-segment-bar>
+            </div>
+          </div>
         </app-chart-card>
 
-        <!-- 5. tarefas paradas -->
+        <!-- paradas -->
         <app-chart-card
           icon="hourglass_bottom"
-          heading="Tarefas paradas"
-          subtitle="Abertas há mais tempo na mesma coluna (A Fazer e Em Andamento)"
+          heading="Paradas há mais tempo"
+          help="Tarefas em A Fazer ou Em Andamento que estão há mais tempo sem mudar de coluna. Clique pra abrir."
           [table]="agingTable()"
           [empty]="!agingItems().length"
-          emptyText="Nenhuma tarefa em A Fazer ou Em Andamento"
+          emptyText="Nenhuma tarefa parada"
         >
           <app-bar-list
             [items]="agingItems()"
@@ -220,62 +207,52 @@
           ></app-bar-list>
         </app-chart-card>
 
-        <!-- 6. dia da semana -->
+        <!-- trabalho em aberto -->
         <app-chart-card
+          [wide]="true"
+          icon="stacked_line_chart"
+          heading="Trabalho em aberto"
+          help="Quantas tarefas estavam esperando ou em andamento em cada dia. Uma faixa que engrossa mostra trabalho acumulando naquela coluna."
+          [legend]="openLegend"
+          [table]="openTable()"
+          [empty]="!hasOpenHistory()"
+          emptyText="Nenhuma tarefa aberta no período"
+        >
+          <app-flow-chart
+            [dates]="stats().flow.dates"
+            [series]="openSeries()"
+            ariaLabel="Tarefas em aberto por coluna ao longo do tempo"
+          ></app-flow-chart>
+        </app-chart-card>
+
+        <!-- dia da semana -->
+        <app-chart-card
+          [wide]="!showPerProject()"
           icon="calendar_view_week"
           heading="Dia da semana"
-          [subtitle]="
-            bestWeekday()
-              ? 'Mais conclusões: ' + bestWeekday()
-              : 'Em que dias as tarefas são concluídas'
-          "
+          [subtitle]="bestWeekday() ? 'Melhor dia: ' + bestWeekday() : ''"
+          help="Em que dias da semana as tarefas são concluídas."
           [table]="weekdayTable()"
           [empty]="!stats().completedTotal"
-          emptyText="Nenhuma tarefa foi concluída nesse período"
+          emptyText="Nenhuma concluída ainda"
         >
           <app-column-chart
             [labels]="weekdayLabels"
             [titles]="weekdayTitles"
             [series]="weekdaySeries()"
-            [height]="200"
             ariaLabel="Tarefas concluídas por dia da semana"
           ></app-column-chart>
         </app-chart-card>
 
-        <!-- 7. situação atual -->
-        <app-chart-card
-          [wide]="!showPerProject()"
-          icon="donut_small"
-          heading="Situação agora"
-          subtitle="Como o quadro está hoje, independente do período"
-          [table]="nowTable()"
-          [empty]="!hasTasks()"
-        >
-          <div class="splits">
-            <div>
-              <h3>Por coluna</h3>
-              <app-segment-bar
-                [segments]="statusSegments()"
-                ariaLabel="Tarefas por coluna"
-              ></app-segment-bar>
-            </div>
-            <div>
-              <h3>Abertas por prioridade</h3>
-              <app-segment-bar
-                [segments]="prioritySegments()"
-                ariaLabel="Tarefas abertas por prioridade"
-              ></app-segment-bar>
-            </div>
-          </div>
-        </app-chart-card>
-
-        <!-- 8. por projeto -->
+        <!-- por projeto -->
         @if (showPerProject()) {
           <app-chart-card
             icon="leaderboard"
-            heading="Por projeto"
-            subtitle="Concluídas no período, do mais ao menos produtivo"
+            heading="Concluídas por projeto"
+            help="Quantas tarefas cada projeto concluiu no período."
             [table]="projectTable()"
+            [empty]="!stats().completedTotal"
+            emptyText="Nenhuma concluída ainda"
           >
             <app-bar-list
               [items]="projectItems()"

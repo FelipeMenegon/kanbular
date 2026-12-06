@@ -4,6 +4,13 @@
       <h2>
         <span class="material-symbols-outlined" aria-hidden="true">{{ icon() }}</span>
         {{ heading() }}
+        @if (help()) {
+          <!-- explicação só pra quem quiser: aparece no hover ou no foco -->
+          <span class="help" tabindex="0" role="note" [attr.aria-label]="help()">
+            <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            <span class="help-bubble" aria-hidden="true">{{ help() }}</span>
+          </span>
+        }
       </h2>
       @if (subtitle()) {
         <p>{{ subtitle() }}</p>

@@ -62,6 +62,7 @@ interface Kpi {
   value: string;
   caption: string;
   icon: string;
+  help: string; // explicação no hover, pra não encher o card de texto
   delta: { text: string; tone: 'good' | 'bad' | 'neutral'; icon: string } | null;
 }
 
@@ -123,12 +124,7 @@ export class Statistics {
 
   readonly unit = computed(() => (this.granularity() === 'week' ? 'semana' : 'mês'));
 
-  readonly scopeText = computed(() => {
-    const id = this.projectId();
-    const project = id === null ? null : this.projectList().find((p) => p.id === id);
-    const range = RANGE_OPTIONS.find((r) => r.value === this.months())?.label ?? '';
-    return `${project?.name ?? 'Todos os projetos'} · desde ${formatDayMonth(this.stats().periodStart)} (${range})`;
-  });
+  readonly scopeText = computed(() => `Desde ${formatDayMonth(this.stats().periodStart)}`);
 
   // ---- KPIs ----
 
@@ -141,45 +137,48 @@ export class Statistics {
         label: 'Entraram',
         icon: 'login',
         value: formatInteger(s.createdTotal),
-        caption: `média de ${formatNumber(s.avgCreated)} por ${unit}`,
+        caption: `≈ ${formatNumber(s.avgCreated)} por ${unit}`,
+        help: `Tarefas criadas no período. Em média, ${formatNumber(s.avgCreated)} por ${unit}.`,
         delta: this.delta(s.createdTotal, s.previousCreated, 'neutral'),
       },
       {
         label: 'Concluídas',
         icon: 'task_alt',
         value: formatInteger(s.completedTotal),
-        caption: `média de ${formatNumber(s.avgCompleted)} por ${unit}`,
+        caption: `≈ ${formatNumber(s.avgCompleted)} por ${unit}`,
+        help: `Tarefas que foram pra Concluído no período. Em média, ${formatNumber(s.avgCompleted)} por ${unit}.`,
         delta: this.delta(s.completedTotal, s.previousCompleted, 'up-is-good'),
       },
       {
-        label: 'Em andamento agora',
+        label: 'Em andamento',
         icon: 'pending',
         value: formatInteger(s.inProgress),
-        caption: `${formatInteger(s.open)} ${s.open === 1 ? 'tarefa aberta' : 'tarefas abertas'} no total`,
+        caption: `de ${formatInteger(s.open)} abertas`,
+        help: 'Tarefas na coluna Em Andamento agora, entre todas as que ainda não foram concluídas.',
         delta: null,
       },
       {
-        label: 'Tempo até concluir',
+        label: 'Tempo pra concluir',
         icon: 'timer',
         value: formatDuration(s.leadTime.median),
-        caption: s.leadTime.count
-          ? `metade fica pronta nesse tempo · 85% em até ${formatDuration(s.leadTime.p85)}`
-          : 'conclua tarefas para medir',
+        caption: s.leadTime.count ? 'tempo típico' : 'sem dados ainda',
+        help: s.leadTime.count
+          ? `Metade das tarefas fica pronta em até ${formatDuration(s.leadTime.median)}, e 85% em até ${formatDuration(s.leadTime.p85)} (da criação até a conclusão).`
+          : 'Aparece quando houver tarefas concluídas no período.',
         delta: null,
       },
     ];
   });
 
+  // comparação com o período anterior, do mesmo tamanho
   private delta(current: number, previous: number, mode: 'neutral' | 'up-is-good'): Kpi['delta'] {
     if (!previous) return null;
-    const change = (current - previous) / previous;
-    const percent = Math.round(change * 100);
-    if (percent === 0)
-      return { text: 'igual ao período anterior', tone: 'neutral', icon: 'trending_flat' };
+    const percent = Math.round(((current - previous) / previous) * 100);
+    if (percent === 0) return { text: 'igual', tone: 'neutral', icon: 'trending_flat' };
 
     const up = percent > 0;
     return {
-      text: `${up ? '+' : ''}${percent}% vs período anterior`,
+      text: `${up ? '+' : ''}${percent}%`,
       tone: mode === 'neutral' ? 'neutral' : up ? 'good' : 'bad',
       icon: up ? 'trending_up' : 'trending_down',
     };
@@ -201,23 +200,21 @@ export class Statistics {
     { name: 'Concluídas', color: 'var(--chart-done)', kind: 'bar' },
   ];
 
-  readonly averages = computed(() => ({
-    in: `${formatNumber(this.stats().avgCreated)} por ${this.unit()}`,
-    out: `${formatNumber(this.stats().avgCompleted)} por ${this.unit()}`,
-  }));
-
-  // quanto o quadro cresceu (ou diminuiu) no período
+  // o resumo do gráfico numa frase: o trabalho está acumulando ou diminuindo?
   readonly balance = computed(() => {
     const diff = this.stats().createdTotal - this.stats().completedTotal;
-    return {
-      value: `${diff > 0 ? '+' : ''}${formatInteger(diff)}`,
-      text:
-        diff > 0
-          ? 'entraram mais tarefas do que saíram'
-          : diff < 0
-            ? 'saíram mais tarefas do que entraram'
-            : 'entrou o mesmo tanto que saiu',
-    };
+    const count = formatInteger(Math.abs(diff));
+    if (diff > 0) {
+      return { tone: 'up', icon: 'trending_up', text: `Entraram ${count} a mais do que saíram` };
+    }
+    if (diff < 0) {
+      return {
+        tone: 'down',
+        icon: 'trending_down',
+        text: `Saíram ${count} a mais do que entraram`,
+      };
+    }
+    return { tone: 'even', icon: 'balance', text: 'Entrou o mesmo tanto que saiu' };
   });
 
   readonly flowTable = computed<ChartTable>(() => {
@@ -269,15 +266,6 @@ export class Statistics {
     head: ['Tempo', 'Tarefas'],
     rows: this.stats().leadTimeBins.map((b) => [b.title, formatInteger(b.count)]),
   }));
-
-  readonly durations = computed(() => {
-    const s = this.stats();
-    return [
-      { label: 'Mediana', value: formatDuration(s.leadTime.median) },
-      { label: '85% em até', value: formatDuration(s.leadTime.p85) },
-      { label: 'Em andamento → concluída', value: formatDuration(s.cycleTime.median) },
-    ];
-  });
 
   // ---- trabalho em aberto (fluxo acumulado sem as concluídas) ----
   // As concluídas só crescem e achatariam as outras faixas; a vazão já tem
@@ -454,7 +442,6 @@ export class Statistics {
         value: p.completed,
         valueLabel: formatInteger(p.completed),
         color: 'var(--chart-done)',
-        detail: `${formatInteger(p.created)} ${p.created === 1 ? 'entrou' : 'entraram'}`,
         swatch: project ? { color: project.color, style: project.style } : undefined,
       };
     }),

@@ -17,6 +17,7 @@ export interface ChartTable {
 export class ChartCard {
   readonly heading = input.required<string>();
   readonly subtitle = input('');
+  readonly help = input(''); // explicação do gráfico, no ícone de ajuda
   readonly icon = input('bar_chart');
   readonly legend = input<LegendItem[]>([]);
   readonly table = input<ChartTable | null>(null);
