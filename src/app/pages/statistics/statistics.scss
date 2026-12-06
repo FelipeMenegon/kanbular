@@ -5,16 +5,20 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  // igual a Configurações: reserva o espaço da barra de rolagem, pra página
+  // não mudar de lugar ao trocar entre as duas
+  scrollbar-gutter: stable;
 }
 
-// centralizada: em telas largas os gráficos não ficam grudados no menu
+// centralizada: em telas largas os gráficos não ficam grudados no menu.
+// mesma largura de Configurações, pra trocar de página sem o conteúdo pular
 .page {
   display: flex;
   flex-direction: column;
   gap: 20px;
 
   width: 100%;
-  max-width: 1400px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 20px 22px 40px;
 }
