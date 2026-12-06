@@ -170,7 +170,7 @@
 
 // no tracejado o fundo é claro: as colunas usam a própria cor
 .preview[data-style='dashed'] .preview-columns span {
-  background-color: color-mix(in srgb, var(--project-solid) 22%, transparent);
+  background-color: color-mix(in srgb, var(--project-solid) 35%, transparent);
 }
 
 /* Estilo */

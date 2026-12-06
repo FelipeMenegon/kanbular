@@ -52,31 +52,6 @@
       </label>
 
       <fieldset class="field">
-        <legend class="field-label">Estilo</legend>
-
-        <div class="styles">
-          @for (option of styles; track option.value) {
-            <label class="style-option">
-              <input
-                type="radio"
-                name="style"
-                [value]="option.value"
-                [checked]="style() === option.value"
-                (change)="style.set(option.value)"
-              />
-              <span
-                class="style-thumb project-cover"
-                [attr.data-color]="color()"
-                [attr.data-style]="option.value"
-                aria-hidden="true"
-              ></span>
-              <span class="style-label">{{ option.label }}</span>
-            </label>
-          }
-        </div>
-      </fieldset>
-
-      <fieldset class="field">
         <legend class="field-label">Cor</legend>
 
         <div class="swatches">
@@ -96,6 +71,31 @@
                 (change)="color.set(option.value)"
               />
               <span class="material-symbols-outlined" aria-hidden="true">check</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field-label">Estilo</legend>
+
+        <div class="styles">
+          @for (option of styles; track option.value) {
+            <label class="style-option">
+              <input
+                type="radio"
+                name="style"
+                [value]="option.value"
+                [checked]="style() === option.value"
+                (change)="style.set(option.value)"
+              />
+              <span
+                class="style-thumb project-cover"
+                [attr.data-color]="color()"
+                [attr.data-style]="option.value"
+                aria-hidden="true"
+              ></span>
+              <span class="style-label">{{ option.label }}</span>
             </label>
           }
         </div>
