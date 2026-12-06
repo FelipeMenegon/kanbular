@@ -7,6 +7,7 @@ import {
   buildTimelines,
   computeStats,
   countPerBucket,
+  formatDayMonth,
   formatDuration,
   percentile,
   statusAt,
@@ -56,8 +57,8 @@ describe('statistics', () => {
   it('não começa o período antes da primeira task', () => {
     const buckets = buildBuckets(now, 12, 'month', new Date(2026, 8, 10));
 
-    expect(buckets.map((b) => b.label)).toEqual(['set', 'out', 'nov']);
-    expect(buckets[0].title).toBe('setembro de 2026');
+    expect(buckets.map((b) => b.label)).toEqual(['Set', 'Out', 'Nov']);
+    expect(buckets[0].title).toBe('Setembro de 2026');
   });
 
   it('conta datas por período e tira o período atual da média', () => {
@@ -161,6 +162,7 @@ describe('statistics', () => {
     expect(formatDuration(null)).toBe('—');
     expect(formatDuration(5 * 3_600_000)).toBe('5 h');
     expect(formatDuration(DAY)).toBe('1 dia');
+    expect(formatDayMonth(new Date(2026, 5, 8))).toBe('8 de Jun');
     expect(formatDuration(2.5 * DAY)).toBe('2,5 dias');
   });
 });

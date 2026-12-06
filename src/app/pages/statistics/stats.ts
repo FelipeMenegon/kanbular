@@ -137,12 +137,22 @@ const longMonth = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numer
 const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 const dayShortMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
 
-function cleanMonth(text: string) {
-  return text.replace('.', '');
+// o Intl escreve os meses em minúsculo ("jun.", "junho"); na tela eles
+// aparecem com a primeira letra maiúscula e sem o ponto da abreviação
+export function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function cleanMonth(text: string) {
+  return capitalize(text.replace('.', ''));
+}
+
+// "8 de Jun": só o pedaço do mês é corrigido, o "de" continua minúsculo
 export function formatDayMonth(date: Date) {
-  return cleanMonth(dayShortMonth.format(date));
+  return dayShortMonth
+    .formatToParts(date)
+    .map((part) => (part.type === 'month' ? cleanMonth(part.value) : part.value))
+    .join('');
 }
 
 export function formatShortDate(date: Date) {
@@ -179,7 +189,7 @@ export function buildBuckets(
     if (granularity === 'month') {
       const month = cleanMonth(shortMonth.format(start));
       label = crossesYear ? `${month}/${String(start.getFullYear()).slice(2)}` : month;
-      title = longMonth.format(start);
+      title = capitalize(longMonth.format(start));
     } else {
       label = formatShortDate(start);
       title = `Semana de ${formatDayMonth(start)} a ${formatDayMonth(lastDay)}`;
@@ -444,7 +454,7 @@ export function formatInteger(value: number) {
 
 export function formatDuration(ms: number | null): string {
   if (ms === null) return '—';
-  if (ms < HOUR) return 'menos de 1 h';
+  if (ms < HOUR) return 'Menos de 1 h';
   if (ms < DAY) return `${integerFormat.format(ms / HOUR)} h`;
   const days = ms / DAY;
   const text = days < 10 ? numberFormat.format(days) : integerFormat.format(days);
@@ -454,6 +464,6 @@ export function formatDuration(ms: number | null): string {
 // "há 12 dias", pras tasks paradas
 export function formatAge(ms: number): string {
   const days = Math.floor(ms / DAY);
-  if (days < 1) return 'hoje';
+  if (days < 1) return 'Hoje';
   return days === 1 ? '1 dia' : `${days} dias`;
 }
