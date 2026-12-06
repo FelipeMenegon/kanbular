@@ -36,13 +36,15 @@
   </a>
 
   <!-- na página de projetos o botão cria um projeto em vez de uma tarefa -->
-  <button
-    type="button"
-    class="new-task-button"
-    [attr.aria-label]="onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa'"
-    (click)="onProjectsPage() ? projects.openCreate() : taskService.openModal()"
-  >
-    <i class="material-icons">add</i>
-    <span>{{ onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa' }}</span>
-  </button>
+  @if (showCreateButton()) {
+    <button
+      type="button"
+      class="new-task-button"
+      [attr.aria-label]="onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa'"
+      (click)="onProjectsPage() ? projects.openCreate() : taskService.openModal()"
+    >
+      <i class="material-icons">add</i>
+      <span>{{ onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa' }}</span>
+    </button>
+  }
 </div>
