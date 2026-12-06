@@ -1,9 +1,12 @@
 <div class="header">
-  <div class="logo">
+  <!-- com o menu recolhido o logo encolhe pro "K" mini, alinhado à coluna dos ícones -->
+  <div class="logo" [class.mini]="menu.collapsed()">
     <img
+      class="logo-full"
       [src]="theme.isDark() ? 'assets/logos/logo-dark.png' : 'assets/logos/logo.png'"
       alt="Logo"
     />
+    <img class="logo-mini" src="assets/logos/logo-mini.png" alt="" aria-hidden="true" />
   </div>
 
   <app-search></app-search>

@@ -13,16 +13,69 @@
   border-bottom: 1px solid var(--border);
 }
 
+$logo-ease: cubic-bezier(0.65, 0, 0.35, 1); // mesma curva do menu lateral
+$logo-duration: 0.35s;
+$mini-size: 38px;
+
+// O logo completo e o mini ficam empilhados; a largura do .logo anima junto
+// com o menu e o overflow corta o "anbular" enquanto ele some.
 .logo {
+  position: relative;
   flex-shrink: 0;
+  width: 182px; // 200 do logo - 18 do recuo
+  overflow: hidden;
+
+  transition:
+    width $logo-duration $logo-ease,
+    margin-left $logo-duration $logo-ease;
 }
 
-.logo img {
+.logo-full {
   display: block;
   width: 200px;
   height: auto;
   object-fit: contain;
   margin-left: -18px;
+
+  transition:
+    opacity 0.2s ease,
+    transform $logo-duration $logo-ease;
+}
+
+.logo-mini {
+  position: absolute;
+  top: 50%;
+  left: 0;
+
+  width: $mini-size;
+  height: $mini-size;
+
+  opacity: 0;
+  transform: translateY(-50%) scale(0.5) rotate(-20deg);
+
+  // a mola no fim dá um "pop" quando o K aparece
+  transition:
+    opacity 0.2s ease,
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+// só fora do celular, onde o menu não recolhe
+@media (min-width: 769px) {
+  .logo.mini {
+    width: $mini-size;
+    // centraliza o K na coluna de 76px do menu: 76 / 2 - 38 / 2 - 30 do padding
+    margin-left: -11px;
+
+    .logo-full {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+
+    .logo-mini {
+      opacity: 1;
+      transform: translateY(-50%) scale(1) rotate(0);
+    }
+  }
 }
 
 h3 {
@@ -105,9 +158,20 @@ h3 {
     padding: 0 20px;
   }
 
-  .logo img {
+  .logo {
+    width: 148px;
+  }
+
+  .logo-full {
     width: 160px;
     margin-left: -12px;
+  }
+}
+
+// tablet: o padding do header é 20, então o recuo pra alinhar com o menu muda
+@media (min-width: 769px) and (max-width: 1024px) {
+  .logo.mini {
+    margin-left: -1px;
   }
 }
 
@@ -122,7 +186,11 @@ h3 {
     margin-right: auto;
   }
 
-  .logo img {
+  .logo {
+    width: 122px;
+  }
+
+  .logo-full {
     width: 130px;
     margin-left: -8px;
   }
@@ -142,5 +210,13 @@ h3 {
     span {
       display: none;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .logo-full,
+  .logo-mini {
+    transition: none;
   }
 }
