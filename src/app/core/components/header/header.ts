@@ -7,9 +7,10 @@ import { ThemeService } from '../../../shared/services/theme.service';
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
 import { Search } from '../search/search';
+import { Notifications } from '../notifications/notifications';
 
 @Component({
-  imports: [Search],
+  imports: [Search, Notifications],
   selector: 'app-header',
   styleUrl: './header.scss',
   templateUrl: './header.html',
