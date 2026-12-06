@@ -27,6 +27,7 @@ $border: #e5e5e5;
 
   width: 100%;
   max-width: 480px;
+  max-height: 100%; // celular deitado / teclado aberto: o modal não passa da tela...
 
   background-color: #ffffff;
   border: 1px solid $border;
@@ -120,6 +121,10 @@ $border: #e5e5e5;
   flex-direction: column;
   gap: 18px;
   padding: 22px 24px;
+
+  // ...e o corpo rola, mantendo header e botões sempre visíveis
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .field {
@@ -338,7 +343,19 @@ textarea {
   }
 }
 
+// evita o zoom automático do iPhone ao focar o campo (fonte < 16px)
+@media (pointer: coarse) {
+  input,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 480px) {
+  .modal-background {
+    padding: 12px;
+  }
+
   .modal-header,
   .modal-body,
   .modal-footer {

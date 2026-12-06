@@ -410,6 +410,14 @@ mark {
   }
 }
 
+// o Safari do iPhone dá zoom na página quando focamos um input com fonte < 16px.
+// (pointer: coarse) = tela de toque (dedo), independente da largura.
+@media (pointer: coarse) {
+  input {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dropdown {
     animation: none;

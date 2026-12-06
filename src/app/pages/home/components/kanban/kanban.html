@@ -23,7 +23,7 @@
   }
 </div>
 
-<div class="cards" cdkDropListGroup>
+<div class="cards" cdkDropListGroup cdkScrollable>
 
   <!-- Backlog -->
   <div class="card" cdkDropList (cdkDropListDropped)="drop($event, 'backlog')">
@@ -54,6 +54,7 @@
       <app-task
         [task]="task"
         cdkDrag
+        [cdkDragStartDelay]="dragStartDelay"
         [cdkDragData]="task"
         (pointerdown)="onTaskPointerDown()"
         (cdkDragStarted)="onTaskDragStarted()"
@@ -96,6 +97,7 @@
       <app-task
         [task]="task"
         cdkDrag
+        [cdkDragStartDelay]="dragStartDelay"
         [cdkDragData]="task"
         (pointerdown)="onTaskPointerDown()"
         (cdkDragStarted)="onTaskDragStarted()"
@@ -138,6 +140,7 @@
       <app-task
         [task]="task"
         cdkDrag
+        [cdkDragStartDelay]="dragStartDelay"
         [cdkDragData]="task"
         (pointerdown)="onTaskPointerDown()"
         (cdkDragStarted)="onTaskDragStarted()"
@@ -180,6 +183,7 @@
       <app-task
         [task]="task"
         cdkDrag
+        [cdkDragStartDelay]="dragStartDelay"
         [cdkDragData]="task"
         (pointerdown)="onTaskPointerDown()"
         (cdkDragStarted)="onTaskDragStarted()"

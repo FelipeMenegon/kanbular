@@ -1,3 +1,13 @@
+// o host do componente precisa participar do flex do .layout pra
+// ocupar o espaço que sobra ao lado (ou acima) do menu
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0; // deixa o kanban encolher; quem rola é o .cards
+  min-height: 0;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -59,13 +69,24 @@
 
 .cards {
   display: flex;
-  padding-inline: 0.3vh;
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+  padding: 0 20px 20px;
+
+  // se as colunas não couberem, rolam na horizontal aqui dentro
+  // em vez de sumir pra fora da tela
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .card {
-  margin-inline: 16px;
-  width: 36vh;
-  height: 70vh;
+  // antes: width: 36vh / height: 70vh. "vh" é a ALTURA da tela, então a largura
+  // da coluna mudava conforme a altura da janela, e não a largura.
+  // Agora: cresce até 380px, nunca fica menor que 280px, e a altura vem
+  // do .cards (align-items: stretch, o padrão do flex).
+  flex: 1 0 280px;
+  max-width: 380px;
   background-color: rgb(223, 223, 223);
   border-radius: 10px;
   box-sizing: border-box;
@@ -238,4 +259,40 @@ a {
 
 .sort-menu button:hover {
   background-color: #f2f2f2;
+}
+
+/* ---------- responsivo ---------- */
+
+@media (max-width: 768px) {
+  .header {
+    margin: 12px 16px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  .cards {
+    gap: 12px;
+    padding: 0 16px 12px;
+
+    // ao soltar o dedo, a rolagem "encaixa" no início da coluna mais próxima
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+  }
+
+  // uma coluna por tela, deixando um pedaço da próxima aparecendo
+  // pra pessoa perceber que dá pra deslizar pro lado
+  .card {
+    flex: 0 0 calc(100% - 40px);
+    max-width: none;
+    scroll-snap-align: start;
+  }
+}
+
+// enquanto arrasta uma task, o CDK rola as colunas sozinho quando ela chega
+// perto da borda; o snap brigaria com essa rolagem, então desliga.
+// (a classe is-dragging é colocada no <body> pelo kanban.ts)
+:host-context(body.is-dragging) .cards {
+  scroll-snap-type: none;
 }

@@ -1,39 +1,115 @@
+$purple: rgb(111, 16, 235);
+$border: #e0dede;
+
+:host {
+  display: block;
+  flex-shrink: 0; // o kanban do lado nunca deve espremer o menu
+}
+
+/* ---------- desktop: sidebar completa ---------- */
+
 .menu-bar {
-  margin: 0;
-  height: 100vh;
   width: 300px;
+  height: 100%; // altura vem do .layout (antes era 100vh e passava da tela por causa do header)
   background-color: white;
-  border-right: 1px solid #e0dede;
-  box-sizing: border-box;
+  border-right: 1px solid $border;
 }
 
 .menu-itens {
   padding-top: 20px;
+  list-style: none;
 }
 
-ul {
-  margin: 0;
-  font-size: 18px;
-  padding-inline: 30px;
-  padding-block: 12px;
+li {
   display: flex;
   align-items: center;
   gap: 12px;
+
+  padding-block: 12px;
+  padding-inline: 30px;
+
+  font-size: 18px;
   border-left: 4px solid transparent;
-  box-sizing: border-box;
+  cursor: pointer;
   transition: all 0.2s ease-in-out;
 }
 
-span {
+// (hover: hover) = só em dispositivos com mouse. No touch o :hover "gruda"
+// depois do toque e o item fica destacado até tocar em outro lugar.
+@media (hover: hover) {
+  li:hover {
+    background-color: rgb(247, 247, 247);
+    border-left-color: $purple;
+    border-start-end-radius: 10px;
+    border-end-end-radius: 10px;
+  }
+}
+
+.material-symbols-outlined {
   font-size: 26px;
   font-weight: lighter;
 }
 
-ul:hover {
-  cursor: pointer;
-  background-color: rgb(247, 247, 247);
-  border-end-end-radius: 10px;
-  border-start-end-radius: 10px;
-  border-left: 4px solid rgb(111, 16, 235);
+/* ---------- tablet: só os ícones ---------- */
 
+// faixa entre 769 e 1024px: fora dela este bloco não vale
+@media (min-width: 769px) and (max-width: 1024px) {
+  .menu-bar {
+    width: 76px;
+  }
+
+  li {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  // esconde o texto visualmente mas mantém pra leitores de tela
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- celular: barra de navegação no rodapé ---------- */
+
+@media (max-width: 768px) {
+  .menu-bar {
+    width: 100%;
+    height: auto;
+    border-right: none;
+    border-top: 1px solid $border;
+  }
+
+  .menu-itens {
+    display: flex;
+    padding: 0;
+  }
+
+  li {
+    flex: 1; // os 3 itens dividem a largura igualmente
+    flex-direction: column;
+    gap: 2px;
+
+    padding: 8px 4px;
+
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+    border-left: none;
+  }
+
+  @media (hover: hover) {
+    li:hover {
+      border-left: none;
+      border-radius: 0;
+    }
+  }
+
+  .material-symbols-outlined {
+    font-size: 24px;
+  }
 }

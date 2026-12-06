@@ -19,6 +19,11 @@ export class Kanban {
 
   showSortMenu = signal<string | null>(null);
 
+  // no touch, o dedo precisa ficar parado 250ms em cima da task pra começar a arrastar.
+  // Se mexer antes disso é tratado como rolagem normal (das colunas ou da página).
+  // Sem isso, deslizar o dedo pra trocar de coluna arrastaria a task junto.
+  readonly dragStartDelay = { touch: 250, mouse: 0 };
+
   sortOrders = signal<Record<Task['status'], 'newest' | 'oldest' | 'manual'>>({
     backlog: 'newest',
     todo: 'newest',

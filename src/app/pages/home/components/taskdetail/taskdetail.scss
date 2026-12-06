@@ -29,6 +29,7 @@ $side-bg: #fafafa;
   width: 100%;
   max-width: 820px;
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px); // dvh: desconta a barra do navegador no celular
 
   background-color: #ffffff;
   border: 1px solid $border;
@@ -505,17 +506,78 @@ $side-bg: #fafafa;
   50% { opacity: 0.35; }
 }
 
+// sem teclado físico, o atalho "Ctrl ↵" no botão não faz sentido
+@media (hover: none) {
+  .button-primary kbd {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .description-input {
+    font-size: 16px; // evita o zoom automático do iPhone ao focar
+  }
+}
+
 @media (max-width: 680px) {
+  // vira um "bottom sheet": painel grudado no rodapé, padrão de apps mobile
+  .detail-background {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .detail {
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    animation: sheetUp 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .detail-topbar {
+    padding-left: 18px;
+  }
+
+  // as duas colunas (conteúdo | propriedades) viram uma só, empilhadas
   .detail-content {
     grid-template-columns: 1fr;
   }
 
+  .detail-main {
+    padding: 18px 20px 22px;
+  }
+
   .detail-side {
+    padding: 20px;
     border-left: none;
     border-top: 1px solid $border;
   }
 
+  .description-input {
+    min-height: 110px;
+  }
+
   .detail-footer {
     flex-wrap: wrap;
+    padding: 10px 18px;
+  }
+
+  // botões dividem a largura toda: alvo de toque maior
+  .footer-actions {
+    width: 100%;
+
+    button {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
   }
 }

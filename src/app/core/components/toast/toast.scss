@@ -136,11 +136,17 @@ $border: #e5e5e5;
   to { transform: scaleX(0); }
 }
 
+// no celular o menu fica no rodapé: sobe o toast pra não cobrir a navegação
+@media (max-width: 768px) {
+  .toast-stack {
+    bottom: 76px;
+  }
+}
+
 @media (max-width: 480px) {
   .toast-stack {
     left: 12px;
     right: 12px;
-    bottom: 12px;
   }
 
   .toast {
