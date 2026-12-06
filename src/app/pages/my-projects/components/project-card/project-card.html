@@ -24,11 +24,12 @@
     [attr.aria-label]="'Favoritar ' + project().name"
     (click)="favoriteToggled.emit()"
   >
-    @if (project().favorite) {
-      <i class="material-icons" aria-hidden="true">star</i>
-    } @else {
-      <span class="material-symbols-outlined" aria-hidden="true">star</span>
-    }
+    <!-- estrela própria, com pontas arredondadas (a da fonte é muito pontuda) -->
+    <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon
+        points="12,4.1 14.35,9.36 20.08,9.97 15.8,13.84 17,19.48 12,16.6 7,19.48 8.2,13.84 3.92,9.97 9.65,9.36"
+      />
+    </svg>
   </button>
 
   <button
