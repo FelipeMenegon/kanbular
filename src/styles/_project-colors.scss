@@ -37,7 +37,7 @@ $project-colors: (
   // fundo levemente tingido com a cor + borda tracejada; o texto segue o tema
   &[data-style='dashed'] {
     color: var(--text);
-    background: color-mix(in srgb, var(--project-solid) 10%, var(--surface));
+    background: color-mix(in srgb, var(--project-solid) 24%, var(--surface));
     border: 2px dashed var(--project-solid);
   }
 }
