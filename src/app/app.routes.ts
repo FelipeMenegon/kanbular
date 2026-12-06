@@ -6,7 +6,7 @@ export const routes: Routes = [
   {
     path: 'my-projects',
     loadComponent: () => import('./pages/my-projects/my-projects').then((m) => m.MyProjects),
-    title: 'Meus Projetos · Kanbular',
+    title: 'Meus Projetos | Kanbular',
   },
   { path: '**', redirectTo: '' },
 ];
