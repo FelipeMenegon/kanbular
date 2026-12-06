@@ -37,6 +37,30 @@
           }
         }
       }
+    },
+    {
+      // garante o Postgres rodando (não faz nada se o container já estiver de pé)
+      "label": "db: up",
+      "type": "shell",
+      "command": "docker compose up -d",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "presentation": {
+        "reveal": "silent"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "api: build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/backend/Kanbular.Api/Kanbular.Api.csproj"],
+      "dependsOn": "db: up",
+      "presentation": {
+        "reveal": "silent"
+      },
+      "problemMatcher": "$msCompile"
     }
   ]
 }
