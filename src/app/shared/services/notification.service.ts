@@ -1,8 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Activity, ActivityUser } from '../models/activity';
+import { ACTIVITY_TYPES, Activity, ActivityType, ActivityUser } from '../models/activity';
 
 const ENABLED_KEY = 'kanbular-notifications';
 const READ_KEY = 'kanbular-notifications-read';
+const MUTED_KEY = 'kanbular-notifications-muted';
 
 // Rascunho sem login: "você" é fixo e a outra pessoa do quadro é de exemplo.
 // Quando tiver autenticação, o usuário atual vem da sessão e as atividades
@@ -109,10 +110,13 @@ export class NotificationService {
   // ids já lidos (no backend isso vira um campo por usuário)
   private readonly readIds = signal(new Set<number>(this.readList()));
 
+  // tipos de atividade desligados em Configurações > Notificações
+  readonly mutedTypes = signal<ReadonlySet<ActivityType>>(new Set(this.readMuted()));
+
   // só o que outra pessoa fez, do mais novo pro mais antigo
   readonly items = computed(() =>
     this.activities()
-      .filter((a) => a.actor.id !== this.currentUser.id)
+      .filter((a) => a.actor.id !== this.currentUser.id && !this.mutedTypes().has(a.type))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
 
@@ -127,6 +131,12 @@ export class NotificationService {
   setEnabled(enabled: boolean) {
     this.enabled.set(enabled);
     this.write(ENABLED_KEY, String(enabled));
+  }
+
+  setMutedTypes(types: Iterable<ActivityType>) {
+    const muted = new Set(types);
+    this.mutedTypes.set(muted);
+    this.write(MUTED_KEY, JSON.stringify([...muted]));
   }
 
   markRead(activity: Activity) {
@@ -147,6 +157,15 @@ export class NotificationService {
     try {
       const ids: unknown = JSON.parse(this.read(READ_KEY) ?? '[]');
       return Array.isArray(ids) ? ids.filter((id) => typeof id === 'number') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private readMuted(): ActivityType[] {
+    try {
+      const types: unknown = JSON.parse(this.read(MUTED_KEY) ?? '[]');
+      return Array.isArray(types) ? ACTIVITY_TYPES.filter((t) => types.includes(t)) : [];
     } catch {
       return [];
     }

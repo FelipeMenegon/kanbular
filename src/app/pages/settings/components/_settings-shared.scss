@@ -1,0 +1,190 @@
+// Estrutura comum das abas de Configurações: coluna de cartões à esquerda e,
+// quando tem, a prévia à direita (grudada no topo enquanto a página rola).
+// Os controles (switch, segmentado, input) estão em styles/_controls.scss.
+
+:host {
+  display: block;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+  gap: 24px;
+  align-items: start;
+
+  // aba sem prévia: uma coluna de largura confortável pra ler
+  &.single {
+    grid-template-columns: minmax(0, 820px);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.aside {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.aside-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}
+
+.aside-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ---------- cartão ---------- */
+
+.card {
+  min-width: 0;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px 0;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 15px;
+    font-weight: 600;
+
+    .material-symbols-outlined {
+      font-size: 20px;
+      color: var(--accent-text);
+    }
+  }
+
+  p {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.card-body {
+  padding: 16px 20px 20px;
+}
+
+/* ---------- linhas (título + descrição à esquerda, controle à direita) ---------- */
+
+.rows {
+  padding: 6px 20px 8px;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+
+  & + .row {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.row-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+// aviso discreto (dados locais, prévia, etc.)
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+
+  background-color: var(--surface-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--accent-text);
+  }
+}
+
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // em uma coluna a prévia vem primeiro, pra ver o efeito sem rolar
+  .aside {
+    position: static;
+    order: -1;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 768px) {
+  .card-head {
+    padding: 16px 16px 0;
+  }
+
+  .card-body {
+    padding: 14px 16px 16px;
+  }
+
+  .rows {
+    padding: 4px 16px 6px;
+  }
+}

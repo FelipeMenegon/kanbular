@@ -1,0 +1,211 @@
+@let account = draft.account();
+@let errors = draft.accountErrors();
+
+<div class="split">
+  <div class="stack">
+    <!-- perfil -->
+    <section class="card" aria-labelledby="profile-title">
+      <div class="card-head">
+        <div>
+          <h2 id="profile-title">
+            <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+            Perfil
+          </h2>
+          <p>Como você aparece no cabeçalho e nas atividades dos quadros.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="photo-row">
+          <app-avatar [account]="account" [size]="72" [class.busy]="loadingPhoto()"></app-avatar>
+
+          <div class="photo-side">
+            <div class="photo-actions">
+              <button type="button" class="ui-button" [disabled]="loadingPhoto()" (click)="photoInput.click()">
+                <span class="material-symbols-outlined" aria-hidden="true">upload</span>
+                {{ account.photo ? 'Trocar foto' : 'Enviar foto' }}
+              </button>
+              @if (account.photo) {
+                <button type="button" class="ui-button ghost" (click)="set('photo', null)">Remover</button>
+              }
+              <input
+                #photoInput
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                hidden
+                (change)="onPhoto(photoInput)"
+              />
+            </div>
+            @if (photoError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            } @else {
+              <p class="field-hint">PNG, JPG ou WebP até 5 MB. A foto é recortada em quadrado.</p>
+            }
+          </div>
+        </div>
+
+        <!-- sem foto, o avatar mostra as iniciais nesta cor -->
+        <fieldset class="colors" [disabled]="!!account.photo">
+          <legend class="field-label">Cor do avatar</legend>
+          <div class="swatches">
+            @for (color of colors; track color.value) {
+              <label class="swatch-option" [title]="color.label">
+                <input
+                  type="radio"
+                  name="avatar-color"
+                  class="ui-sr-only"
+                  [value]="color.value"
+                  [checked]="account.color === color.value"
+                  (change)="set('color', color.value)"
+                />
+                <span class="swatch project-cover" [attr.data-color]="color.value" aria-hidden="true"></span>
+                <span class="ui-sr-only">{{ color.label }}</span>
+              </label>
+            }
+          </div>
+          @if (account.photo) {
+            <p class="field-hint">Usada quando não tem foto.</p>
+          }
+        </fieldset>
+
+        <div class="fields">
+          <div class="field">
+            <label class="field-label" for="account-name">Nome</label>
+            <input
+              id="account-name"
+              class="ui-input"
+              type="text"
+              autocomplete="name"
+              placeholder="Como quer ser chamado"
+              [value]="account.name"
+              [attr.aria-invalid]="touched().name && !!errors.name"
+              [attr.aria-describedby]="errors.name ? 'account-name-error' : null"
+              (input)="set('name', $any($event.target).value)"
+              (blur)="touch('name')"
+            />
+            @if (touched().name && errors.name) {
+              <p class="field-error" id="account-name-error">{{ errors.name }}</p>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="account-role">Cargo <span class="optional">(opcional)</span></label>
+            <input
+              id="account-role"
+              class="ui-input"
+              type="text"
+              autocomplete="organization-title"
+              placeholder="Ex.: Desenvolvedora front-end"
+              [value]="account.role"
+              (input)="set('role', $any($event.target).value)"
+            />
+          </div>
+
+          <div class="field wide">
+            <label class="field-label" for="account-email">E-mail</label>
+            <input
+              id="account-email"
+              class="ui-input"
+              type="email"
+              autocomplete="email"
+              placeholder="voce@empresa.com"
+              [value]="account.email"
+              [attr.aria-invalid]="touched().email && !!errors.email"
+              [attr.aria-describedby]="errors.email ? 'account-email-error' : 'account-email-hint'"
+              (input)="set('email', $any($event.target).value)"
+              (blur)="touch('email')"
+            />
+            @if (touched().email && errors.email) {
+              <p class="field-error" id="account-email-error">{{ errors.email }}</p>
+            } @else {
+              <p class="field-hint" id="account-email-hint">Vai ser usado pra entrar quando o Kanbular tiver login.</p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- dados -->
+    <section class="card" aria-labelledby="data-title">
+      <div class="card-head">
+        <div>
+          <h2 id="data-title">
+            <span class="material-symbols-outlined" aria-hidden="true">database</span>
+            Suas preferências
+          </h2>
+          <p>Leve aparência, menu e notificações pra outro navegador, ou volte ao padrão.</p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title">Exportar</span>
+            <span class="row-hint">Baixa um arquivo .json com as configurações desta página.</span>
+          </span>
+          <button type="button" class="ui-button" (click)="exportSettings()">
+            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+            Exportar
+          </button>
+        </li>
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title">Importar</span>
+            <span class="row-hint">Carrega um arquivo exportado. Nada muda até você salvar.</span>
+          </span>
+          <button type="button" class="ui-button" (click)="importInput.click()">
+            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+            Importar
+          </button>
+          <input #importInput type="file" accept="application/json,.json" hidden (change)="importSettings(importInput)" />
+        </li>
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title">Restaurar padrões</span>
+            <span class="row-hint">Tema do sistema, roxo, menu aberto e notificações desligadas. Seu perfil fica.</span>
+          </span>
+          <button type="button" class="ui-button danger" (click)="restoreDefaults()">
+            <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+            Restaurar
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <p class="note">
+      <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+      <span>Enquanto o Kanbular não tem login, seu perfil e suas preferências ficam salvos só neste navegador.</span>
+    </p>
+  </div>
+
+  <!-- como os outros te veem -->
+  <aside class="aside" aria-label="Prévia do perfil">
+    <p class="aside-label">
+      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+      Prévia
+    </p>
+
+    <div class="profile-card">
+      <div class="profile-cover project-cover" [attr.data-color]="account.color"></div>
+      <app-avatar class="profile-avatar" [account]="account" [size]="76"></app-avatar>
+      <p class="profile-name">{{ account.name.trim() || 'Seu nome' }}</p>
+      <p class="profile-role">{{ account.role.trim() || 'Seu cargo' }}</p>
+      @if (account.email.trim()) {
+        <p class="profile-email">
+          <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+          {{ account.email.trim() }}
+        </p>
+      }
+    </div>
+
+    <!-- uma linha de atividade, como no sino -->
+    <div class="activity" aria-hidden="true">
+      <app-avatar [account]="account" [size]="30"></app-avatar>
+      <p>
+        <strong>{{ account.name.trim() || 'Você' }}</strong> moveu
+        <strong>Tela de login</strong> para <span class="pill">Concluído</span>
+        <small>agora</small>
+      </p>
+    </div>
+  </aside>
+</div>

@@ -13,11 +13,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { MENU_ITEMS } from '../../../shared/models/menu';
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
-
-// quantos projetos cabem em cada grupo de atalhos do menu
-const MAX_SHORTCUTS = 5;
 
 // distância entre a ponta do cursor e a dica que o acompanha
 const TIP_OFFSET_X = 16;
@@ -42,7 +40,7 @@ interface CursorTip {
 })
 export class MenuBar {
   private window = inject(DOCUMENT).defaultView;
-  private menu = inject(MenuService);
+  readonly menu = inject(MenuService);
   private router = inject(Router);
 
   readonly projects = inject(ProjectService);
@@ -62,16 +60,32 @@ export class MenuBar {
   // separado do conteúdo: ao sumir, o texto fica enquanto a dica esmaece
   readonly tipVisible = signal(false);
 
-  // atalhos pros projetos: favoritos e, abaixo, os recentes que não são favoritos
-  // (pra não repetir). Grupo vazio não aparece.
-  readonly sections = computed(() =>
-    [
-      { id: 'favorites', title: 'Favoritos', items: this.projects.favorites() },
-      { id: 'recent', title: 'Recentes', items: this.projects.sorted().filter((p) => !p.favorite) },
-    ]
-      .map((section) => ({ ...section, items: section.items.slice(0, MAX_SHORTCUTS) }))
-      .filter((section) => section.items.length > 0),
+  // páginas do menu, na ordem e com a visibilidade escolhidas nas configurações
+  readonly items = computed(() =>
+    this.menu
+      .layout()
+      .items.filter((item) => item.visible)
+      .map((item) => MENU_ITEMS[item.id]),
   );
+
+  // atalhos pros projetos: favoritos e, abaixo, os recentes que não são favoritos
+  // (pra não repetir). Grupo vazio ou desligado nas configurações não aparece.
+  readonly sections = computed(() => {
+    const { showFavorites, showRecent, shortcuts } = this.menu.layout();
+    const sections = [];
+
+    if (showFavorites) {
+      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
+    }
+    if (showRecent) {
+      const recent = this.projects.sorted().filter((p) => !showFavorites || !p.favorite);
+      sections.push({ id: 'recent', title: 'Recentes', items: recent });
+    }
+
+    return sections
+      .map((section) => ({ ...section, items: section.items.slice(0, shortcuts) }))
+      .filter((section) => section.items.length > 0);
+  });
 
   // o projeto ativo só fica destacado quando o quadro ("/") está aberto
   readonly onBoard = toSignal(

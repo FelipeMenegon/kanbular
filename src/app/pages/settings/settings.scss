@@ -1,0 +1,308 @@
+// ocupa o espaço ao lado do menu e rola por dentro, como as outras páginas
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+// centralizada, como Estatísticas
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 22px 32px;
+}
+
+/* ---------- título (mesmo das outras páginas) ---------- */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+}
+
+.page-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 46px;
+  height: 46px;
+
+  font-size: 26px;
+  color: var(--text-on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--menu-indicator));
+  border-radius: 12px;
+  box-shadow: 0 6px 16px var(--accent-ring);
+}
+
+/* ---------- abas ---------- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+
+  height: 42px;
+  padding: 0 12px;
+
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+
+  border-radius: 8px 8px 0 0;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 19px;
+    font-variation-settings:
+      'wght' 300,
+      'opsz' 20;
+  }
+
+  // traço da aba atual, na linha de baixo
+  &::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -1px;
+
+    height: 2px;
+    background-color: var(--menu-indicator);
+    border-radius: 2px 2px 0 0;
+
+    opacity: 0;
+    transform: scaleX(0.4);
+    transition:
+      opacity 0.2s,
+      transform 0.25s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  &:hover {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -2px;
+  }
+
+  &.active {
+    font-weight: 600;
+    color: var(--accent-text);
+
+    .material-symbols-outlined {
+      font-variation-settings:
+        'wght' 400,
+        'opsz' 20;
+    }
+
+    &::after {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+// aba com alteração pendente
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  background-color: var(--medium);
+  border-radius: 50%;
+}
+
+/* ---------- barra de salvar ---------- */
+
+// grudada no pé da área que rola, por cima do conteúdo
+.save-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: 0 22px 18px;
+
+  pointer-events: none;
+
+  &.entering {
+    animation: dock-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  &.leaving {
+    animation: dock-in 0.18s ease-in reverse;
+  }
+}
+
+.save-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+  max-width: 720px;
+  padding: 10px 10px 10px 14px;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-toast);
+  pointer-events: auto;
+
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+
+  &.alert {
+    background-color: color-mix(in srgb, var(--high-bg) 60%, var(--surface));
+    border-color: var(--high);
+
+    .save-icon {
+      color: var(--high);
+      background-color: var(--high-bg);
+    }
+  }
+
+  &.shake-a {
+    animation: shake-a 0.45s;
+  }
+
+  &.shake-b {
+    animation: shake-b 0.45s;
+  }
+}
+
+.save-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 34px;
+  height: 34px;
+
+  font-size: 20px;
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+  border-radius: 10px;
+}
+
+.save-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+
+  font-size: 13px;
+  line-height: 1.35;
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--text-muted);
+  }
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+// duas animações iguais com nomes diferentes: alternar a classe reinicia
+@keyframes shake-a {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes shake-b {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* ---------- responsivo ---------- */
+
+@media (max-width: 768px) {
+  .page {
+    gap: 16px;
+    padding: 12px 16px 24px;
+  }
+
+  .page-heading h1 {
+    font-size: 22px;
+  }
+
+  .save-dock {
+    padding: 0 10px 10px;
+  }
+
+  // no celular sobra só o ícone + os botões
+  .save-text span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-dock.entering,
+  .save-dock.leaving,
+  .save-bar {
+    animation: none !important;
+  }
+}

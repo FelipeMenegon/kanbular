@@ -1,0 +1,86 @@
+@use 'sass:color';
+@use 'sass:map';
+
+// Cor de destaque escolhida em Configurações > Aparência (ThemeService.accent).
+//
+// O roxo é o padrão e já está em _theme.scss. As outras cores trocam só as
+// variáveis de destaque; o resto do tema (superfícies, texto, gráficos) fica.
+// O atributo data-accent fica no mesmo elemento que o data-theme (o <html>, ou
+// a prévia da página Configurações), por isso o par [data-theme][data-accent].
+//
+// Todas as cores "accent" passam de 4.5:1 com texto branco em cima, e as
+// "text" passam de 4.5:1 sobre a superfície do tema (AA).
+
+$accents: (
+  'blue': (
+    light: (accent: #1f5fcf, hover: #194fae, strong: #0f3a80, indicator: #2a6ee6),
+    dark: (accent: #2563eb, hover: #1d4ed8, text: #8ab4ff, strong: #cfe0ff, indicator: #6b9cff, mid: rgb(90, 150, 255)),
+  ),
+  'teal': (
+    light: (accent: #0f766e, hover: #0d635c, strong: #0a4a45, indicator: #14897f),
+    dark: (accent: #0f766e, hover: #115e59, text: #5eead4, strong: #ccfbf1, indicator: #2dd4bf, mid: rgb(45, 212, 191)),
+  ),
+  'green': (
+    light: (accent: #15803d, hover: #116b33, strong: #0c4a24, indicator: #1a9447),
+    dark: (accent: #15803d, hover: #166534, text: #6fd69b, strong: #d1fae5, indicator: #4ade80, mid: rgb(74, 222, 128)),
+  ),
+  'orange': (
+    light: (accent: #c2410c, hover: #a6380a, strong: #7c2d12, indicator: #d9530f),
+    dark: (accent: #c2410c, hover: #9a3412, text: #ffa268, strong: #ffe2cc, indicator: #fb923c, mid: rgb(251, 146, 60)),
+  ),
+  'pink': (
+    light: (accent: #be185d, hover: #a3154f, strong: #831843, indicator: #d61f6b),
+    dark: (accent: #be185d, hover: #9d174d, text: #ff8fc0, strong: #ffd6e8, indicator: #f472b6, mid: rgb(244, 114, 182)),
+  ),
+);
+
+@each $name, $modes in $accents {
+  $light: map.get($modes, light);
+  $dark: map.get($modes, dark);
+
+  [data-accent='#{$name}'] {
+    $a: map.get($light, accent);
+
+    --accent: #{$a};
+    --accent-hover: #{map.get($light, hover)};
+    --accent-text: #{$a};
+    --accent-strong-text: #{map.get($light, strong)};
+    --accent-soft: #{rgba($a, 0.08)};
+    --accent-tint: #{color.mix($a, #ffffff, 8%)};
+    --accent-tint-hover: #{color.mix($a, #ffffff, 12%)};
+    --accent-border: #{color.mix($a, #ffffff, 20%)};
+    --accent-ring: #{rgba($a, 0.14)};
+    --accent-mark: #{rgba($a, 0.18)};
+    --menu-indicator: #{map.get($light, indicator)};
+    --border-hover: #{color.mix($a, #dddddd, 32%)};
+  }
+
+  [data-theme='dark'][data-accent='#{$name}'] {
+    $m: map.get($dark, mid);
+
+    --accent: #{map.get($dark, accent)};
+    --accent-hover: #{map.get($dark, hover)};
+    --accent-text: #{map.get($dark, text)};
+    --accent-strong-text: #{map.get($dark, strong)};
+    --accent-soft: #{rgba($m, 0.14)};
+    --accent-tint: #{rgba($m, 0.18)};
+    --accent-tint-hover: #{rgba($m, 0.28)};
+    --accent-border: #{rgba($m, 0.35)};
+    --accent-ring: #{rgba($m, 0.28)};
+    --accent-mark: #{rgba($m, 0.35)};
+    --menu-indicator: #{map.get($dark, indicator)};
+    --border-hover: #4d4d4d;
+  }
+}
+
+// Configurações > Aparência > "Reduzir animações": o app fica sem transições,
+// como já acontece com prefers-reduced-motion no sistema.
+[data-reduce-motion],
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

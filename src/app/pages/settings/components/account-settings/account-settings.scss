@@ -1,0 +1,229 @@
+@use '../settings-shared' as *;
+
+/* ---------- foto ---------- */
+
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+app-avatar.busy {
+  opacity: 0.5;
+}
+
+.photo-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- cor ---------- */
+
+.colors {
+  margin-top: 20px;
+  border: none;
+
+  &:disabled .swatches {
+    opacity: 0.5;
+  }
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.swatch-option {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:has(input:checked) {
+    border-color: var(--text);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  &:has(input:disabled) {
+    cursor: not-allowed;
+  }
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+/* ---------- campos ---------- */
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+
+  &.wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.field-label {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.field-hint,
+.field-error {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.field-error {
+  color: var(--high);
+}
+
+/* ---------- prévia do perfil ---------- */
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding-bottom: 22px;
+
+  text-align: center;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-cover {
+  align-self: stretch;
+  height: 76px;
+}
+
+// metade do avatar por cima da capa, com borda da cor do cartão
+.profile-avatar {
+  margin-top: -38px;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+.profile-name {
+  max-width: 90%;
+  margin-top: 12px;
+  overflow: hidden;
+
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.profile-role {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.profile-email {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 90%;
+  margin-top: 12px;
+  padding: 4px 10px;
+
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  background-color: var(--chip);
+  border-radius: 999px;
+
+  .material-symbols-outlined {
+    font-size: 15px;
+  }
+}
+
+.activity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  small {
+    display: block;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+}
+
+.pill {
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--done);
+  background-color: var(--done-bg);
+  border-radius: 999px;
+}
+
+@media (max-width: 560px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photo-row {
+    align-items: flex-start;
+  }
+}

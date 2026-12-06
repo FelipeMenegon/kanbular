@@ -2,37 +2,23 @@
   <div class="menu-scroll">
     <p class="section-label" aria-hidden="true"><span>Menu</span></p>
 
+    <!-- ordem e visibilidade vêm de Configurações > Menu lateral -->
     <ul class="menu-itens">
-      <li
-        class="nav-item"
-        data-tip="Meus Projetos"
-        role="link"
-        tabindex="0"
-        routerLink="/my-projects"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        (keydown.enter)="goTo('/my-projects')"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
-        <span class="label">Meus Projetos</span>
-      </li>
-      <li
-        class="nav-item"
-        data-tip="Estatísticas"
-        role="link"
-        tabindex="0"
-        routerLink="/statistics"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        (keydown.enter)="goTo('/statistics')"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
-        <span class="label">Estatísticas</span>
-      </li>
-      <li class="nav-item" data-tip="Configurações">
-        <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-        <span class="label">Configurações</span>
-      </li>
+      @for (item of items(); track item.id) {
+        <li
+          class="nav-item"
+          role="link"
+          tabindex="0"
+          [attr.data-tip]="item.label"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (keydown.enter)="goTo(item.route)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+          <span class="label">{{ item.label }}</span>
+        </li>
+      }
     </ul>
 
     <!-- atalhos pros projetos: favoritos e, abaixo, os recentes -->
@@ -85,7 +71,9 @@
       </span>
       <span class="toggle-text" aria-hidden="true">
         <span class="toggle-title">Recolher menu</span>
-        <span class="toggle-hint">Atalho <kbd>[</kbd></span>
+        @if (menu.layout().showShortcutHint) {
+          <span class="toggle-hint">Atalho <kbd>[</kbd></span>
+        }
       </span>
     </button>
   </div>

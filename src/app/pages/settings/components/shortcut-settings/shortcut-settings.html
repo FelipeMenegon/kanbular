@@ -1,0 +1,44 @@
+<div class="split single">
+  <div class="stack">
+    @for (group of groups; track group.title) {
+      <section class="card" [attr.aria-labelledby]="'shortcuts-' + $index">
+        <div class="card-head">
+          <div>
+            <h2 [id]="'shortcuts-' + $index">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ group.icon }}</span>
+              {{ group.title }}
+            </h2>
+          </div>
+        </div>
+
+        <dl class="rows">
+          @for (shortcut of group.items; track shortcut.action) {
+            <div class="row">
+              <dt class="row-title">{{ shortcut.action }}</dt>
+              <dd class="combos">
+                @for (combo of shortcut.keys; track $index) {
+                  @if (!$first) {
+                    <span class="or">ou</span>
+                  }
+                  <span class="combo">
+                    @for (key of combo; track key) {
+                      @if (!$first) {
+                        <span class="plus" aria-hidden="true">+</span>
+                      }
+                      <kbd class="ui-kbd">{{ key }}</kbd>
+                    }
+                  </span>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
+    <p class="note">
+      <span class="material-symbols-outlined" aria-hidden="true">keyboard</span>
+      <span>Os atalhos de uma tecla só (como / e [) não funcionam enquanto você digita num campo.</span>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+@use '../settings-shared' as *;
+
+.row-title {
+  font-weight: 450;
+}
+
+.combos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.plus,
+.or {
+  font-size: 12px;
+  color: var(--text-faint);
+}

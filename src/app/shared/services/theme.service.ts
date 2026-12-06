@@ -10,9 +10,17 @@ import {
 
 export type Theme = 'light' | 'dark';
 
-// mesma chave lida pelo script inline do index.html, que aplica o tema
+// "system" segue o tema do sistema operacional
+export type ThemePreference = Theme | 'system';
+
+export const ACCENT_COLORS = ['purple', 'blue', 'teal', 'green', 'orange', 'pink'] as const;
+export type AccentColor = (typeof ACCENT_COLORS)[number];
+
+// mesmas chaves lidas pelo script inline do index.html, que aplica o tema
 // antes do Angular carregar (evita piscar branco ao abrir no modo escuro)
 const STORAGE_KEY = 'kanbular-theme';
+const ACCENT_KEY = 'kanbular-accent';
+const MOTION_KEY = 'kanbular-reduce-motion';
 
 const LOGOS = ['assets/logos/logo.png', 'assets/logos/logo-dark.png'];
 
@@ -31,18 +39,42 @@ export class ThemeService {
   // identifica a transição mais recente, caso a pessoa clique várias vezes seguidas
   private transitionId = 0;
 
-  theme = signal<Theme>(this.savedTheme() ?? this.systemTheme());
+  readonly preference = signal<ThemePreference>(this.savedTheme() ?? 'system');
 
-  isDark = computed(() => this.theme() === 'dark');
+  // tema do sistema, atualizado quando a pessoa troca no sistema operacional
+  readonly systemTheme = signal<Theme>(this.readSystemTheme());
+
+  readonly theme = computed<Theme>(() => {
+    const preference = this.preference();
+    return preference === 'system' ? this.systemTheme() : preference;
+  });
+
+  readonly isDark = computed(() => this.theme() === 'dark');
+
+  // cor dos destaques (botões, item ativo do menu, foco)
+  readonly accent = signal<AccentColor>(this.savedAccent());
+
+  // desliga transições e animações do app todo (inclusive a bolha do tema)
+  readonly reducedMotion = signal(this.read(MOTION_KEY) === 'true');
 
   constructor() {
+    const root = this.document.documentElement;
+
     effect(() => {
-      this.document.documentElement.dataset['theme'] = this.theme();
+      root.dataset['theme'] = this.theme();
     });
 
-    // enquanto a pessoa não escolheu um tema, acompanha o do sistema
+    effect(() => {
+      root.dataset['accent'] = this.accent();
+    });
+
+    effect(() => {
+      if (this.reducedMotion()) root.dataset['reduceMotion'] = '';
+      else delete root.dataset['reduceMotion'];
+    });
+
     this.systemDark?.addEventListener('change', () => {
-      if (!this.savedTheme()) this.theme.set(this.systemTheme());
+      this.systemTheme.set(this.readSystemTheme());
     });
 
     // deixa os dois logos em cache: na transição a tela nova é "fotografada"
@@ -54,21 +86,43 @@ export class ThemeService {
 
   // origin: o botão clicado; a bolinha do tema novo nasce do centro dele
   toggle(origin?: Element | null) {
-    const next: Theme = this.isDark() ? 'light' : 'dark';
-    this.save(next);
+    this.setPreference(this.isDark() ? 'light' : 'dark', origin);
+  }
 
-    const reduceMotion = this.window?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (typeof this.document.startViewTransition !== 'function' || reduceMotion) {
-      this.theme.set(next);
+  setPreference(preference: ThemePreference, origin?: Element | null) {
+    if (preference === 'system') this.remove(STORAGE_KEY);
+    else this.write(STORAGE_KEY, preference);
+
+    const next = preference === 'system' ? this.systemTheme() : preference;
+    const reduceMotion =
+      this.reducedMotion() ||
+      this.window?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (
+      next === this.theme() ||
+      typeof this.document.startViewTransition !== 'function' ||
+      reduceMotion
+    ) {
+      this.preference.set(preference);
       return;
     }
 
-    this.growBubble(next, origin);
+    this.growBubble(preference, next, origin);
+  }
+
+  setAccent(accent: AccentColor) {
+    this.accent.set(accent);
+    this.write(ACCENT_KEY, accent);
+  }
+
+  setReducedMotion(reduced: boolean) {
+    this.reducedMotion.set(reduced);
+    this.write(MOTION_KEY, String(reduced));
   }
 
   // Troca o tema com a View Transitions API: o navegador guarda uma imagem da
   // tela atual e mostra a nova por cima, recortada num círculo que cresce.
-  private growBubble(next: Theme, origin?: Element | null) {
+  private growBubble(preference: ThemePreference, next: Theme, origin?: Element | null) {
     const id = ++this.transitionId;
     const root = this.document.documentElement;
     const { x, y } = this.centerOf(origin);
@@ -80,7 +134,7 @@ export class ThemeService {
 
     const transition = this.document.startViewTransition(() => {
       root.dataset['themeTransition'] = next;
-      this.theme.set(next);
+      this.preference.set(preference);
       root.dataset['theme'] = next;
       // renderiza já (logo, ícone) pra a tela nova sair completa na captura
       this.appRef.tick();
@@ -118,24 +172,41 @@ export class ThemeService {
     return { x: (this.window?.innerWidth ?? 0) / 2, y: (this.window?.innerHeight ?? 0) / 2 };
   }
 
-  private save(theme: Theme) {
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // storage bloqueado (aba anônima, etc.): o tema só não fica salvo
-    }
+  private savedTheme(): Theme | null {
+    const saved = this.read(STORAGE_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : null;
   }
 
-  private savedTheme(): Theme | null {
+  private savedAccent(): AccentColor {
+    const saved = this.read(ACCENT_KEY);
+    return ACCENT_COLORS.find((color) => color === saved) ?? 'purple';
+  }
+
+  private readSystemTheme(): Theme {
+    return this.systemDark?.matches ? 'dark' : 'light';
+  }
+
+  private read(key: string) {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved === 'light' || saved === 'dark' ? saved : null;
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   }
 
-  private systemTheme(): Theme {
-    return this.systemDark?.matches ? 'dark' : 'light';
+  private write(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // storage bloqueado (aba anônima, etc.): só não fica salvo
+    }
+  }
+
+  private remove(key: string) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // storage bloqueado: nada a remover
+    }
   }
 }

@@ -1,0 +1,218 @@
+@let menu = draft.menu();
+
+<div class="split">
+  <div class="stack">
+    <!-- comportamento -->
+    <section class="card" aria-labelledby="menu-behavior-title">
+      <div class="card-head">
+        <div>
+          <h2 id="menu-behavior-title">
+            <span class="material-symbols-outlined" aria-hidden="true">side_navigation</span>
+            Comportamento
+          </h2>
+          <p>No celular o menu vira a barra do rodapé e não recolhe.</p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="menu-state-label">Estado do menu</span>
+            <span class="row-hint">Recolhido mostra só os ícones. Também dá pra trocar com a tecla [.</span>
+          </span>
+          <div class="ui-segmented" role="group" aria-labelledby="menu-state-label">
+            <button
+              type="button"
+              [class.selected]="!menu.collapsed"
+              [attr.aria-pressed]="!menu.collapsed"
+              (click)="setCollapsed(false)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">left_panel_open</span>
+              Aberto
+            </button>
+            <button
+              type="button"
+              [class.selected]="menu.collapsed"
+              [attr.aria-pressed]="menu.collapsed"
+              (click)="setCollapsed(true)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">left_panel_close</span>
+              Recolhido
+            </button>
+          </div>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="hint-label">Mostrar dica do atalho</span>
+            <span class="row-hint" id="hint-hint">"Atalho [" embaixo do botão de recolher o menu.</span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="hint-label"
+              aria-describedby="hint-hint"
+              [checked]="menu.layout.showShortcutHint"
+              (change)="setLayout({ showShortcutHint: $any($event.target).checked })"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <!-- itens -->
+    <section class="card" aria-labelledby="menu-items-title">
+      <div class="card-head">
+        <div>
+          <h2 id="menu-items-title">
+            <span class="material-symbols-outlined" aria-hidden="true">reorder</span>
+            Itens do menu
+          </h2>
+          <p>Arraste pela alça ou use as setas pra mudar a ordem. Desligue o que não usa.</p>
+        </div>
+      </div>
+
+      <ol
+        class="items"
+        cdkDropList
+        cdkDropListLockAxis="y"
+        aria-labelledby="menu-items-title"
+        (cdkDropListDropped)="drop($event)"
+      >
+        @for (item of items(); track item.id; let i = $index, first = $first, last = $last) {
+          <li class="item" cdkDrag [class.hidden-item]="!item.visible">
+            <span class="handle material-symbols-outlined" cdkDragHandle aria-hidden="true">drag_indicator</span>
+            <span class="item-icon material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+            <span class="item-label">
+              {{ item.label }}
+              @if (item.locked) {
+                <span class="badge" title="Sempre aparece, pra você conseguir voltar aqui">Fixo</span>
+              }
+            </span>
+
+            <span class="item-actions">
+              <button
+                type="button"
+                class="arrow"
+                [disabled]="first"
+                [attr.aria-label]="'Subir ' + item.label"
+                (click)="move(i, i - 1)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+              </button>
+              <button
+                type="button"
+                class="arrow"
+                [disabled]="last"
+                [attr.aria-label]="'Descer ' + item.label"
+                (click)="move(i, i + 1)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
+              </button>
+
+              <label class="ui-switch" [title]="item.locked ? 'Sempre visível' : ''">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [attr.aria-label]="'Mostrar ' + item.label"
+                  [checked]="item.visible"
+                  [disabled]="item.locked"
+                  (change)="setVisible(item.id, $any($event.target).checked)"
+                />
+                <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+              </label>
+            </span>
+
+            <!-- lugar vazio enquanto arrasta -->
+            <div class="item-placeholder" *cdkDragPlaceholder></div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <!-- atalhos de projetos -->
+    <section class="card" aria-labelledby="menu-projects-title">
+      <div class="card-head">
+        <div>
+          <h2 id="menu-projects-title">
+            <span class="material-symbols-outlined" aria-hidden="true">bookmarks</span>
+            Atalhos de projetos
+          </h2>
+          <p>Grupos de projetos embaixo das páginas, pra abrir um quadro com um clique.</p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="fav-label">Favoritos</span>
+            <span class="row-hint">Projetos marcados com estrela.</span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="fav-label"
+              [checked]="menu.layout.showFavorites"
+              (change)="setLayout({ showFavorites: $any($event.target).checked })"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="recent-label">Recentes</span>
+            <span class="row-hint">Os últimos projetos criados.</span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="recent-label"
+              [checked]="menu.layout.showRecent"
+              (change)="setLayout({ showRecent: $any($event.target).checked })"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="count-label">Projetos por grupo</span>
+            <span class="row-hint">Quantos aparecem em cada grupo.</span>
+          </span>
+          <div class="ui-segmented" role="group" aria-labelledby="count-label">
+            @for (count of shortcutOptions; track count) {
+              <button
+                type="button"
+                [class.selected]="menu.layout.shortcuts === count"
+                [attr.aria-pressed]="menu.layout.shortcuts === count"
+                [disabled]="!menu.layout.showFavorites && !menu.layout.showRecent"
+                (click)="setLayout({ shortcuts: count })"
+              >
+                {{ count }}
+              </button>
+            }
+          </div>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <aside class="aside" aria-label="Prévia">
+    <p class="aside-label">
+      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+      Prévia
+    </p>
+    <app-preview
+      [theme]="draft.previewTheme()"
+      [accent]="draft.appearance().accent"
+      [menu]="menu"
+      [account]="draft.account()"
+    ></app-preview>
+    <p class="aside-hint">O menu da prévia já segue a ordem, os itens e os atalhos que você escolher.</p>
+  </aside>
+</div>
