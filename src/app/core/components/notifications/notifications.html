@@ -1,0 +1,147 @@
+<button
+  type="button"
+  class="bell"
+  [class.active]="open()"
+  [attr.aria-label]="
+    notifications.unreadCount()
+      ? 'Notificações, ' + notifications.unreadCount() + ' novas'
+      : 'Notificações'
+  "
+  title="Notificações"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  aria-controls="notifications-panel"
+  (click)="toggle()"
+>
+  <span class="material-symbols-outlined" aria-hidden="true">{{
+    notifications.enabled() ? 'notifications' : 'notifications_off'
+  }}</span>
+  @if (notifications.unreadCount()) {
+    <span class="badge" aria-hidden="true">{{
+      notifications.unreadCount() > 9 ? '9+' : notifications.unreadCount()
+    }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div class="panel" id="notifications-panel" role="dialog" aria-label="Notificações">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h2>Notificações</h2>
+        <span class="draft" title="Dados de exemplo até o app ter login">Prévia</span>
+      </div>
+
+      <label class="switch" [title]="notifications.enabled() ? 'Desativar' : 'Ativar'">
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="notifications.enabled()"
+          (change)="notifications.setEnabled($any($event.target).checked)"
+        />
+        <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+        <span class="sr-only">Receber notificações</span>
+      </label>
+    </div>
+
+    @if (!notifications.enabled()) {
+      <div class="off">
+        <span class="off-icon material-symbols-outlined" aria-hidden="true">notifications_active</span>
+        <h3>Fique por dentro do quadro</h3>
+        <p>
+          Ative para ver aqui quando outra pessoa criar, mover, editar ou comentar tarefas nos
+          projetos que você participa.
+        </p>
+        <button type="button" class="enable" (click)="notifications.setEnabled(true)">
+          Ativar notificações
+        </button>
+      </div>
+    } @else if (!groups().length) {
+      <div class="off">
+        <span class="off-icon material-symbols-outlined" aria-hidden="true">inbox</span>
+        <h3>Tudo tranquilo por aqui</h3>
+        <p>Quando alguém mexer nos seus quadros, aparece aqui.</p>
+      </div>
+    } @else {
+      <div class="toolbar">
+        <span>{{ notifications.unreadCount() ? notifications.unreadCount() + ' novas' : 'Nenhuma nova' }}</span>
+        @if (notifications.unreadCount()) {
+          <button type="button" class="link" (click)="notifications.markAllRead()">
+            Marcar todas como lidas
+          </button>
+        }
+      </div>
+
+      <div class="list">
+        @for (group of groups(); track group.label) {
+          <div class="group-label">{{ group.label }}</div>
+
+          <ol class="timeline">
+            @for (item of group.items; track item.id) {
+              <li>
+                <button
+                  type="button"
+                  class="item"
+                  [class.unread]="notifications.isUnread(item)"
+                  (click)="notifications.markRead(item)"
+                >
+                  <span class="avatar" aria-hidden="true">
+                    {{ initials(item.actor.name) }}
+                    <span class="action-icon material-symbols-outlined" [attr.data-type]="item.type">{{
+                      icons[item.type]
+                    }}</span>
+                  </span>
+
+                  <span class="body">
+                    <span class="text">
+                      <strong>{{ firstName(item.actor.name) }}</strong>
+                      {{ verbs[item.type] }}
+                      <strong class="task">{{ item.task.title }}</strong>
+                    </span>
+
+                    @switch (item.type) {
+                      @case ('moved') {
+                        <span class="detail">
+                          <span class="status" [attr.data-status]="item.from">{{
+                            statusLabels[item.from!]
+                          }}</span>
+                          <span class="arrow material-symbols-outlined" aria-label="para">east</span>
+                          <span class="status" [attr.data-status]="item.to">{{
+                            statusLabels[item.to!]
+                          }}</span>
+                        </span>
+                      }
+                      @case ('priority') {
+                        <span class="detail">
+                          <span class="priority" [attr.data-priority]="item.priority">
+                            <span class="dot" aria-hidden="true"></span>
+                            {{ priorityLabels[item.priority!] }}
+                          </span>
+                        </span>
+                      }
+                      @case ('commented') {
+                        <span class="quote">{{ item.excerpt }}</span>
+                      }
+                    }
+
+                    <span class="meta">
+                      <span class="project" [attr.data-color]="item.project.color">
+                        <span class="project-dot" aria-hidden="true"></span>
+                        {{ item.project.name }}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <time [attr.datetime]="item.createdAt">{{ timeAgo(item.createdAt) }}</time>
+                    </span>
+                  </span>
+
+                  @if (notifications.isUnread(item)) {
+                    <span class="unread-dot" aria-label="Nova"></span>
+                  }
+                </button>
+              </li>
+            }
+          </ol>
+        }
+      </div>
+    }
+  </div>
+}
