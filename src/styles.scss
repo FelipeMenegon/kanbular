@@ -20,6 +20,22 @@ html, body {
 body {
   color: var(--text);
   background-color: var(--bg);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable]:not([contenteditable='false']),
+[contenteditable]:not([contenteditable='false']) * {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 
