@@ -5,8 +5,8 @@ import { filter, map } from 'rxjs';
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
 
-// quantos projetos cabem no atalho do menu
-const MAX_SHORTCUTS = 6;
+// quantos projetos cabem em cada grupo de atalhos do menu
+const MAX_SHORTCUTS = 5;
 
 @Component({
   imports: [RouterLink, RouterLinkActive],
@@ -27,10 +27,15 @@ export class MenuBar {
 
   readonly collapsed = this.menu.collapsed;
 
-  readonly hasFavorites = computed(() => this.projects.favorites().length > 0);
-
-  readonly shortcuts = computed(() =>
-    (this.hasFavorites() ? this.projects.favorites() : this.projects.sorted()).slice(0, MAX_SHORTCUTS),
+  // atalhos pros projetos: favoritos e, abaixo, os recentes que não são favoritos
+  // (pra não repetir). Grupo vazio não aparece.
+  readonly sections = computed(() =>
+    [
+      { id: 'favorites', title: 'Favoritos', items: this.projects.favorites() },
+      { id: 'recent', title: 'Recentes', items: this.projects.sorted().filter((p) => !p.favorite) },
+    ]
+      .map((section) => ({ ...section, items: section.items.slice(0, MAX_SHORTCUTS) }))
+      .filter((section) => section.items.length > 0),
   );
 
   // o projeto ativo só fica destacado quando o quadro ("/") está aberto
