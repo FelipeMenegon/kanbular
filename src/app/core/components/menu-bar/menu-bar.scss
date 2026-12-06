@@ -325,29 +325,24 @@ $item-padding-collapsed: 13.5px;
   color: var(--text-faint);
 
   kbd {
-    @extend %kbd;
+    display: inline-grid;
+    place-items: center;
+
+    min-width: 16px;
+    height: 16px;
+    margin-left: 2px;
+    padding: 0 4px;
+
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
   }
-}
-
-// tecla de atalho: usada no botão de recolher e na dica do cursor
-%kbd {
-  display: inline-grid;
-  place-items: center;
-
-  min-width: 16px;
-  height: 16px;
-  margin-left: 2px;
-  padding: 0 4px;
-
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--text-muted);
-
-  background-color: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-bottom-width: 2px;
-  border-radius: 4px;
 }
 
 /* ---------- dica que segue o cursor (menu recolhido) ---------- */
@@ -399,11 +394,6 @@ $item-padding-collapsed: 13.5px;
     max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  // mesmo atalho do botão de recolher
-  kbd {
-    @extend %kbd;
   }
 }
 

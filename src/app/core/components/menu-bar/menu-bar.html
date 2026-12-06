@@ -69,8 +69,6 @@
       class="collapse-toggle"
       [attr.aria-expanded]="!collapsed()"
       [attr.aria-label]="collapsed() ? 'Abrir menu' : 'Recolher menu'"
-      data-tip="Abrir menu"
-      data-tip-hint="["
       (click)="toggle()"
     >
       <span class="toggle-orb" aria-hidden="true">
@@ -100,9 +98,6 @@
         <span class="tip-mark"></span>
       }
       <span class="tip-label">{{ tip.label }}</span>
-      @if (tip.hint) {
-        <kbd>{{ tip.hint }}</kbd>
-      }
     </div>
   }
 </div>
