@@ -6,7 +6,16 @@ import {
   CdkDropList,
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
-import { Component, computed, inject } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  Injector,
+  viewChildren,
+} from '@angular/core';
 import { MENU_ITEMS, MenuItemId, MenuLayout, SHORTCUT_OPTIONS } from '../../../../shared/models/menu';
 import { SettingsDraft } from '../../settings-draft';
 import { AppPreview } from '../app-preview/app-preview';
@@ -20,7 +29,12 @@ import { AppPreview } from '../app-preview/app-preview';
 export class MenuSettings {
   readonly draft = inject(SettingsDraft);
 
+  private injector = inject(Injector);
+  private document = inject(DOCUMENT);
+
   readonly shortcutOptions = SHORTCUT_OPTIONS;
+
+  private readonly rows = viewChildren<ElementRef<HTMLElement>>('row');
 
   // itens do rascunho com nome e ícone, na ordem escolhida
   readonly items = computed(() =>
@@ -45,7 +59,57 @@ export class MenuSettings {
     this.move(event.previousIndex, event.currentIndex);
   }
 
-  // botões de subir/descer, pra quem usa teclado
+  // botões de subir/descer, pra quem usa teclado: os itens deslizam até o novo lugar
+  step(from: number, to: number) {
+    const before = this.positions();
+    this.move(from, to);
+    afterNextRender(() => this.slide(before, this.draft.menu().layout.items[to]?.id), {
+      injector: this.injector,
+    });
+  }
+
+  private positions() {
+    return new Map(
+      this.rows().map(({ nativeElement: el }) => [
+        el.dataset['id'],
+        el.getBoundingClientRect().top,
+      ]),
+    );
+  }
+
+  // FLIP: cada item começa onde estava e anima até a posição nova
+  private slide(before: Map<string | undefined, number>, movedId?: string) {
+    if (this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    for (const { nativeElement: el } of this.rows()) {
+      const id = el.dataset['id'];
+      const delta = (before.get(id) ?? 0) - el.getBoundingClientRect().top;
+      if (!delta) continue;
+
+      const moved = id === movedId;
+      const shadow = moved ? getComputedStyle(el).getPropertyValue('--shadow-dropdown') : '';
+      el.animate(
+        moved
+          ? [
+              { transform: `translateY(${delta}px) scale(1)`, boxShadow: 'none' },
+              {
+                transform: `translateY(${delta / 2}px) scale(1.02)`,
+                boxShadow: shadow,
+                offset: 0.5,
+              },
+              { transform: 'none', boxShadow: 'none' },
+            ]
+          : [{ transform: `translateY(${delta}px)` }, { transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+      );
+      // o item que o usuário moveu passa por cima dos outros
+      if (moved) {
+        el.style.zIndex = '1';
+        setTimeout(() => (el.style.zIndex = ''), 280);
+      }
+    }
+  }
+
   move(from: number, to: number) {
     const items = [...this.draft.menu().layout.items];
     if (to < 0 || to >= items.length || from === to) return;
