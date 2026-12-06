@@ -1,0 +1,218 @@
+$mobile: 768px;
+
+:host {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* ---------- avatar ---------- */
+
+.trigger {
+  display: grid;
+  padding: 0;
+
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+
+  &:hover,
+  &.active {
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-text);
+  }
+}
+
+/* ---------- painel ---------- */
+
+.panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -8px;
+  z-index: 200;
+
+  width: 280px;
+  padding: 6px;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-dropdown);
+
+  animation: drop-in 0.16s ease-out;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 10px 10px 12px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong,
+  span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding-top: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+    color: var(--text-muted);
+    transition: color 0.15s;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--surface-hover);
+
+    .material-symbols-outlined {
+      color: var(--accent-text);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -2px;
+  }
+
+  &.danger {
+    color: var(--high);
+
+    .material-symbols-outlined {
+      color: var(--high);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--high-bg);
+    }
+  }
+
+  // sem login ainda: dá pra focar (leitor de tela anuncia), mas não faz nada
+  &[aria-disabled='true'] {
+    cursor: default;
+
+    .label,
+    .material-symbols-outlined {
+      opacity: 0.55;
+    }
+
+    &:hover {
+      background-color: transparent;
+
+      .material-symbols-outlined {
+        color: var(--text-muted);
+      }
+    }
+
+    &.danger:hover .material-symbols-outlined {
+      color: var(--high);
+    }
+  }
+}
+
+.label {
+  flex: 1;
+}
+
+.soon {
+  padding: 2px 7px;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  background-color: var(--accent-tint);
+  border-radius: 6px;
+}
+
+/* ---------- responsivo ---------- */
+
+@media (max-width: $mobile) {
+  .trigger app-avatar {
+    --size: 34px !important;
+  }
+
+  :host {
+    position: static;
+  }
+
+  .panel {
+    top: 100%;
+    right: 8px;
+    max-width: calc(100vw - 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

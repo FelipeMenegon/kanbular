@@ -1,0 +1,69 @@
+<button
+  type="button"
+  #trigger
+  class="trigger"
+  [class.active]="open()"
+  [attr.aria-label]="'Sua conta' + (account.account().name ? ': ' + account.account().name : '')"
+  [title]="account.account().name || 'Sua conta'"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  aria-controls="account-menu"
+  (click)="toggle()"
+>
+  <app-avatar [account]="account.account()" [size]="40"></app-avatar>
+</button>
+
+@if (open()) {
+  <div
+    #panel
+    class="panel"
+    id="account-menu"
+    role="menu"
+    aria-label="Sua conta"
+    (keydown)="onMenuKeydown($event)"
+  >
+    <div class="profile">
+      <app-avatar [account]="account.account()" [size]="44"></app-avatar>
+      <div class="who">
+        <strong>{{ account.account().name || 'Sua conta' }}</strong>
+        <span>{{ account.account().email || account.account().role || 'Complete seu perfil' }}</span>
+      </div>
+    </div>
+
+    <div class="group" role="group">
+      <button type="button" role="menuitem" class="item" aria-disabled="true">
+        <span class="material-symbols-outlined" aria-hidden="true">switch_account</span>
+        <span class="label">Trocar conta</span>
+        <span class="soon">Em breve</span>
+      </button>
+      <button type="button" role="menuitem" class="item" aria-disabled="true">
+        <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+        <span class="label">Gerenciar conta</span>
+        <span class="soon">Em breve</span>
+      </button>
+    </div>
+
+    <div class="group" role="group">
+      <a role="menuitem" class="item" routerLink="/settings/account" (click)="close()">
+        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+        <span class="label">Perfil</span>
+      </a>
+      <a role="menuitem" class="item" routerLink="/settings/appearance" (click)="close()">
+        <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        <span class="label">Configurações</span>
+      </a>
+      <a role="menuitem" class="item" routerLink="/settings/shortcuts" (click)="close()">
+        <span class="material-symbols-outlined" aria-hidden="true">help</span>
+        <span class="label">Ajuda</span>
+      </a>
+    </div>
+
+    <div class="group" role="group">
+      <button type="button" role="menuitem" class="item danger" aria-disabled="true">
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+        <span class="label">Sair</span>
+        <span class="soon">Em breve</span>
+      </button>
+    </div>
+  </div>
+}
