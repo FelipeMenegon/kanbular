@@ -49,8 +49,13 @@
     }
   }
 
-  &.busy app-avatar {
-    opacity: 0.5;
+  // carregando: a camada escura fica com um spinner
+  &.busy {
+    cursor: progress;
+
+    .photo-overlay {
+      opacity: 1;
+    }
   }
 }
 
@@ -69,6 +74,16 @@
 
   .material-symbols-outlined {
     font-size: 28px;
+  }
+
+  .spin {
+    animation: photo-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes photo-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -90,39 +105,32 @@
   border-radius: 50%;
 }
 
+// a cor do avatar fica ao lado da foto
 .photo-side {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 12px;
   min-width: 0;
 }
 
-.photo-title {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.photo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.upload-button,
 .remove-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 
-  height: 40px;
-  padding: 0 16px 0 12px;
+  height: 32px;
+  padding: 0 12px 0 9px;
 
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  color: var(--text-muted);
 
-  border-radius: 10px;
+  background-color: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
   cursor: pointer;
   transition:
     background-color 0.15s,
@@ -131,50 +139,33 @@
     box-shadow 0.15s;
 
   .material-symbols-outlined {
-    font-size: 20px;
+    font-size: 18px;
   }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--accent-ring);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.upload-button {
-  color: var(--text-on-accent);
-  background-color: var(--accent);
-  border: none;
-
-  &:hover:not(:disabled) {
-    background-color: var(--accent-hover);
-  }
-}
-
-.remove-button {
-  color: var(--text-muted);
-  background-color: transparent;
-  border: 1px solid var(--border-strong);
 
   &:hover {
     color: var(--high);
     background-color: var(--high-bg);
     border-color: var(--high);
   }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
 }
 
 /* ---------- cor ---------- */
 
 .colors {
-  margin-top: 20px;
+  min-width: 0;
   border: none;
 
   &:disabled .swatches {
     opacity: 0.5;
+  }
+
+  .field-hint {
+    margin-top: 6px;
   }
 }
 
