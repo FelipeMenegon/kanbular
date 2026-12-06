@@ -4,7 +4,7 @@
             <h3>{{ task.title }}</h3>
             <p>{{ task.createdAt | date:'short' }}</p>
         </div>
-        <p>{{ task.description }}</p>
+        <p>{{ description }}</p>
         <span [class]="task.priority">
             {{ priorityLabels[task.priority] }}
         </span>

@@ -1,0 +1,112 @@
+// sem encapsulamento (ver o componente): tudo fica preso ao seletor do editor
+
+app-description-editor {
+  position: relative;
+  display: block;
+
+  white-space: pre-wrap; // espaços e quebras como foram digitados
+  overflow-wrap: anywhere;
+  cursor: text;
+
+  // placeholder, como o do textarea
+  &.is-empty::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    color: var(--text-faint);
+    pointer-events: none;
+  }
+
+  .desc-image {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 6px 0;
+
+    cursor: default;
+    user-select: none;
+
+    img {
+      display: block;
+      max-width: 100%;
+      max-height: 320px;
+
+      border: 1px solid var(--border);
+      border-radius: 8px;
+
+      transition: opacity 0.2s;
+    }
+
+    &.is-uploading img {
+      opacity: 0.45;
+    }
+
+    // enquanto sobe: um spinner por cima da imagem
+    &.is-uploading::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--accent-text);
+      border-radius: 50%;
+
+      animation: desc-image-spin 0.7s linear infinite;
+    }
+  }
+
+  // só aparece passando o mouse na imagem
+  .desc-image-remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+
+    color: #fff;
+    background-color: rgba(0, 0, 0, 0.55);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+
+    opacity: 0;
+    transition: opacity 0.15s, background-color 0.15s;
+
+    span {
+      font-size: 16px;
+    }
+
+    &:hover {
+      background-color: var(--high);
+    }
+  }
+
+  .desc-image:hover .desc-image-remove {
+    opacity: 1;
+  }
+
+  .desc-image.is-uploading .desc-image-remove {
+    display: none;
+  }
+}
+
+// no celular não tem hover: o botão fica sempre visível
+@media (hover: none) {
+  app-description-editor .desc-image-remove {
+    opacity: 1;
+  }
+}
+
+@keyframes desc-image-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

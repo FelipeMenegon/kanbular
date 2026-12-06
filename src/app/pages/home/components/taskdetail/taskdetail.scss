@@ -126,7 +126,8 @@ $side-bg: var(--surface-muted);
 .editable {
   position: relative;
 
-  textarea {
+  textarea,
+  app-description-editor {
     display: block;
     width: 100%;
     padding: 6px 34px 6px 10px;
@@ -225,6 +226,58 @@ $side-bg: var(--surface-muted);
   font-size: 14px;
   line-height: 1.6;
 }
+
+/* Anexos (o visual do botão está em styles/_buttons.scss) */
+
+// mesma largura e posição da caixa da descrição, que é puxada 10px pra
+// esquerda pra o texto ficar alinhado com o título
+.attachments-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  width: 100%;
+  margin: 8px 0 0 -10px;
+}
+
+.attachments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.attachment-uploading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  height: 52px;
+  padding: 0 12px;
+
+  font-size: 13px;
+  color: $text-muted;
+
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+}
+
+.spinner {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+
+  border: 2px solid var(--border-strong);
+  border-top-color: $purple;
+  border-radius: 50%;
+
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
 
 /* Propriedades */
 

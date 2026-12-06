@@ -2,6 +2,7 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { TaskService } from '../../../shared/services/task.service';
 import { Task } from '../../../shared/models/task';
 import { highlight } from '../../../shared/utils/search';
+import { plainDescription } from '../../../shared/utils/description';
 
 const MAX_RESULTS = 6;
 
@@ -48,7 +49,7 @@ export class Search {
       .map((task) => ({
         task,
         title: highlight(task.title, query),
-        description: highlight(task.description ?? '', query, 70),
+        description: highlight(plainDescription(task.description), query, 70),
       }));
   });
 
