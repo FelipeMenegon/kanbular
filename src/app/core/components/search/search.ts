@@ -79,12 +79,9 @@ export class Search {
       case 'Enter': {
         event.preventDefault();
         const active = this.results()[this.activeIndex()];
-        if (active) {
-          this.select(active.task);
-        } else {
-          // Enter sem item selecionado: mantém o filtro no quadro e fecha a lista
-          this.open.set(false);
-        }
+        // Enter sem item selecionado abre o primeiro resultado
+        const target = active ?? this.results()[0];
+        if (target) this.select(target.task);
         break;
       }
 

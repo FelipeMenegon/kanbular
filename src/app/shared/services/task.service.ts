@@ -27,11 +27,12 @@ export class TaskService {
   // só a chamada mais recente do loadTasks() pode esconder o loader
   private loadId = 0;
 
-  // termo digitado no search do header; filtra o quadro inteiro
+  // termo digitado no search do header; usado só nos resultados do dropdown
   searchQuery = signal('');
 
   isSearching = computed(() => this.searchQuery().trim().length > 0);
 
+  // tasks que batem com a busca (não filtra o quadro)
   filteredTasks = computed(() => {
     const query = this.searchQuery();
     return this.tasks().filter((task) => matchesTask(task, query));

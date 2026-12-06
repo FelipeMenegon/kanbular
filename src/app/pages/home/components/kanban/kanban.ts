@@ -33,7 +33,7 @@ export class Kanban {
 
   sortedTasks(status: Task['status']) {
     return this.sortTasks(
-      this.taskService.filteredTasks().filter((task) => task.status === status),
+      this.taskService.tasks().filter((task) => task.status === status),
       this.sortOrders()[status],
     );
   }
