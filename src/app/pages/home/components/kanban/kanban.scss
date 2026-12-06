@@ -83,10 +83,10 @@
 .card {
   // antes: width: 36vh / height: 70vh. "vh" é a ALTURA da tela, então a largura
   // da coluna mudava conforme a altura da janela, e não a largura.
-  // Agora: cresce até 380px, nunca fica menor que 280px, e a altura vem
+  // Agora: as colunas dividem igualmente todo o espaço disponível (flex-grow: 1),
+  // nunca ficam menores que 280px (aí o .cards rola pro lado), e a altura vem
   // do .cards (align-items: stretch, o padrão do flex).
   flex: 1 0 280px;
-  max-width: 380px;
   background-color: rgb(223, 223, 223);
   border-radius: 10px;
   box-sizing: border-box;
@@ -285,7 +285,6 @@ a {
   // pra pessoa perceber que dá pra deslizar pro lado
   .card {
     flex: 0 0 calc(100% - 40px);
-    max-width: none;
     scroll-snap-align: start;
   }
 }
