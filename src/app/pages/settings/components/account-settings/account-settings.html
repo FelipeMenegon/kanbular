@@ -11,22 +11,46 @@
             <span class="material-symbols-outlined" aria-hidden="true">badge</span>
             Perfil
           </h2>
-          <p>Como você aparece no cabeçalho e nas atividades dos quadros.</p>
         </div>
       </div>
 
       <div class="card-body">
         <div class="photo-row">
-          <app-avatar [account]="account" [size]="72" [class.busy]="loadingPhoto()"></app-avatar>
+          <!-- clicar na foto também abre o seletor de arquivo -->
+          <button
+            type="button"
+            class="photo-button"
+            [class.busy]="loadingPhoto()"
+            [disabled]="loadingPhoto()"
+            [attr.aria-label]="account.photo ? 'Trocar foto' : 'Enviar foto'"
+            (click)="photoInput.click()"
+          >
+            <app-avatar [account]="account" [size]="96"></app-avatar>
+            <span class="photo-overlay" aria-hidden="true">
+              <span class="material-symbols-outlined">photo_camera</span>
+            </span>
+            <span class="photo-badge material-symbols-outlined" aria-hidden="true">photo_camera</span>
+          </button>
 
           <div class="photo-side">
+            <p class="photo-title">Foto de perfil</p>
             <div class="photo-actions">
-              <button type="button" class="ui-button" [disabled]="loadingPhoto()" (click)="photoInput.click()">
-                <span class="material-symbols-outlined" aria-hidden="true">upload</span>
+              <button
+                type="button"
+                class="upload-button"
+                [disabled]="loadingPhoto()"
+                (click)="photoInput.click()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">{{
+                  loadingPhoto() ? 'progress_activity' : 'add_photo_alternate'
+                }}</span>
                 {{ account.photo ? 'Trocar foto' : 'Enviar foto' }}
               </button>
               @if (account.photo) {
-                <button type="button" class="ui-button ghost" (click)="set('photo', null)">Remover</button>
+                <button type="button" class="remove-button" (click)="set('photo', null)">
+                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                  Remover
+                </button>
               }
               <input
                 #photoInput
@@ -38,8 +62,6 @@
             </div>
             @if (photoError(); as error) {
               <p class="field-error" role="alert">{{ error }}</p>
-            } @else {
-              <p class="field-hint">PNG, JPG ou WebP até 5 MB. A foto é recortada em quadrado.</p>
             }
           </div>
         </div>
@@ -133,7 +155,6 @@
             <span class="material-symbols-outlined" aria-hidden="true">database</span>
             Suas preferências
           </h2>
-          <p>Leve aparência, menu e notificações pra outro navegador, ou volte ao padrão.</p>
         </div>
       </div>
 

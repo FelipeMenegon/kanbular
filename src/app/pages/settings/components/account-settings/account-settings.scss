@@ -5,24 +5,166 @@
 .photo-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 22px;
 }
 
-app-avatar.busy {
-  opacity: 0.5;
+// a própria foto é um botão: escurece com uma câmera no hover
+.photo-button {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  padding: 0;
+
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+
+  // anel em volta, da cor de destaque
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px dashed var(--accent-border);
+    border-radius: 50%;
+    transition: border-color 0.2s;
+  }
+
+  &:hover:not(:disabled) {
+    &::before {
+      border-color: var(--accent-text);
+    }
+
+    .photo-overlay {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::before {
+      border-style: solid;
+      border-color: var(--accent-text);
+    }
+  }
+
+  &.busy app-avatar {
+    opacity: 0.5;
+  }
+}
+
+.photo-overlay {
+  position: absolute;
+  inset: 0;
+
+  display: grid;
+  place-items: center;
+
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.45);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  .material-symbols-outlined {
+    font-size: 28px;
+  }
+}
+
+// selo com a câmera no canto, sempre visível
+.photo-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+
+  font-size: 16px;
+  color: var(--text-on-accent);
+  background-color: var(--accent);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
 }
 
 .photo-side {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+}
+
+.photo-title {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .photo-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+}
+
+.upload-button,
+.remove-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  height: 40px;
+  padding: 0 16px 0 12px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.upload-button {
+  color: var(--text-on-accent);
+  background-color: var(--accent);
+  border: none;
+
+  &:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+}
+
+.remove-button {
+  color: var(--text-muted);
+  background-color: transparent;
+  border: 1px solid var(--border-strong);
+
+  &:hover {
+    color: var(--high);
+    background-color: var(--high-bg);
+    border-color: var(--high);
+  }
 }
 
 /* ---------- cor ---------- */
