@@ -1,11 +1,11 @@
-$purple: rgb(100, 13, 214);
-$purple-hover: rgb(86, 10, 186);
-$purple-soft: rgba(100, 13, 214, 0.08);
-$text: #333333;
-$text-muted: #777777;
-$text-faint: #a1a1aa;
-$border: #e5e5e5;
-$side-bg: #fafafa;
+$purple: var(--accent-text);
+$purple-hover: var(--accent-hover);
+$purple-soft: var(--accent-soft);
+$text: var(--text);
+$text-muted: var(--text-muted);
+$text-faint: var(--text-faint);
+$border: var(--border);
+$side-bg: var(--surface-muted);
 
 .detail-background {
   position: fixed;
@@ -17,7 +17,7 @@ $side-bg: #fafafa;
   justify-content: center;
   padding: 20px;
 
-  background-color: rgba(20, 16, 28, 0.45);
+  background-color: var(--overlay);
   backdrop-filter: blur(4px);
   animation: fadeIn 0.18s ease-out;
 }
@@ -31,12 +31,10 @@ $side-bg: #fafafa;
   max-height: calc(100vh - 40px);
   max-height: calc(100dvh - 40px); // dvh: desconta a barra do navegador no celular
 
-  background-color: #ffffff;
+  background-color: var(--surface);
   border: 1px solid $border;
   border-radius: 14px;
-  box-shadow:
-    0 24px 64px rgba(20, 16, 28, 0.18),
-    0 2px 8px rgba(20, 16, 28, 0.06);
+  box-shadow: var(--shadow-modal);
 
   overflow: hidden;
   animation: slideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -64,7 +62,7 @@ $side-bg: #fafafa;
   padding: 3px 8px;
   font-weight: 600;
   color: $text;
-  background-color: #f2f2f2;
+  background-color: var(--surface-hover);
   border-radius: 6px;
 }
 
@@ -93,7 +91,7 @@ $side-bg: #fafafa;
 
   &:hover {
     color: $text;
-    background-color: #f2f2f2;
+    background-color: var(--surface-hover);
   }
 }
 
@@ -150,13 +148,13 @@ $side-bg: #fafafa;
     }
 
     &:hover {
-      background-color: #f6f6f6;
+      background-color: var(--surface-hover);
     }
 
     &:focus {
-      background-color: #ffffff;
+      background-color: var(--surface);
       border-color: $purple;
-      box-shadow: 0 0 0 3px rgba(100, 13, 214, 0.12);
+      box-shadow: 0 0 0 3px var(--accent-ring);
     }
   }
 
@@ -198,7 +196,7 @@ $side-bg: #fafafa;
 
 .field-error {
   font-size: 12px;
-  color: #c0392b;
+  color: var(--high);
 }
 
 .section {
@@ -280,14 +278,14 @@ $side-bg: #fafafa;
   }
 
   &:hover {
-    background-color: #efefef;
+    background-color: var(--surface-hover);
   }
 
   &.selected {
     font-weight: 600;
     color: $purple;
-    background-color: #ffffff;
-    border-color: #ddd3ec;
+    background-color: var(--surface);
+    border-color: var(--accent-border);
   }
 
   &:focus-visible {
@@ -304,7 +302,7 @@ $side-bg: #fafafa;
 
 .priority-chip {
   --chip-color: #{$text-muted};
-  --chip-bg: #f5f5f5;
+  --chip-bg: var(--chip);
 
   height: 30px;
   font-family: inherit;
@@ -312,8 +310,8 @@ $side-bg: #fafafa;
   font-weight: 600;
   color: $text-muted;
 
-  background-color: #ffffff;
-  border: 1px solid #dddddd;
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
@@ -329,18 +327,18 @@ $side-bg: #fafafa;
   }
 
   &.low {
-    --chip-color: #39845a;
-    --chip-bg: #e4f4e9;
+    --chip-color: var(--low);
+    --chip-bg: var(--low-bg);
   }
 
   &.medium {
-    --chip-color: #b7791f;
-    --chip-bg: #fef3c7;
+    --chip-color: var(--medium);
+    --chip-bg: var(--medium-bg);
   }
 
   &.high {
-    --chip-color: #c0392b;
-    --chip-bg: #fdecea;
+    --chip-color: var(--high);
+    --chip-bg: var(--high-bg);
   }
 
   &:focus-visible {
@@ -453,8 +451,8 @@ $side-bg: #fafafa;
 }
 
 .button-primary {
-  color: #ffffff;
-  background-color: $purple;
+  color: var(--text-on-accent);
+  background-color: var(--accent);
   border: none;
 
   kbd {
@@ -477,11 +475,11 @@ $side-bg: #fafafa;
 
 .button-secondary {
   color: $text;
-  background-color: #ffffff;
-  border: 1px solid #dddddd;
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
 
   &:hover {
-    background-color: #f2f2f2;
+    background-color: var(--surface-hover);
   }
 }
 

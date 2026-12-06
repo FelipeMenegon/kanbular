@@ -1,5 +1,5 @@
-$purple: rgb(111, 16, 235);
-$border: #e0dede;
+$purple: var(--menu-indicator);
+$border: var(--border);
 
 :host {
   display: block;
@@ -11,7 +11,8 @@ $border: #e0dede;
 .menu-bar {
   width: 300px;
   height: 100%; // altura vem do .layout (antes era 100vh e passava da tela por causa do header)
-  background-color: white;
+  color: var(--text);
+  background-color: var(--surface);
   border-right: 1px solid $border;
 }
 
@@ -38,7 +39,7 @@ li {
 // depois do toque e o item fica destacado até tocar em outro lugar.
 @media (hover: hover) {
   li:hover {
-    background-color: rgb(247, 247, 247);
+    background-color: var(--menu-hover);
     border-left-color: $purple;
     border-start-end-radius: 10px;
     border-end-end-radius: 10px;

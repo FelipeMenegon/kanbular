@@ -1,0 +1,134 @@
+// Cores do app em variáveis CSS. Os componentes usam só var(--...), então
+// trocar de tema é trocar o atributo data-theme no <html> (ver ThemeService).
+//
+// O tema claro é o visual original. O escuro é preto/cinza neutro; o roxo
+// aparece só nos destaques da marca (botões, seleção, foco), como no claro.
+
+:root {
+  color-scheme: light;
+
+  // superfícies
+  --bg: #ffffff;
+  --surface: #ffffff; // header, menu, cards, modais, dropdowns
+  --surface-muted: #fafafa; // rodapé de modal, painel lateral, inputs
+  --surface-hover: #f2f2f2;
+  --surface-sunken: rgb(231, 231, 231); // campo de busca
+  --column: rgb(223, 223, 223);
+  --card: #ffffff; // task dentro da coluna
+  --column-dragging: #d7d7d7;
+  --column-button-hover: #c7c7c794;
+  --chip: #f2f2f2; // breadcrumb, badge neutro
+
+  // bordas
+  --border: #e5e5e5;
+  --border-strong: #dddddd;
+  --border-hover: #c9b5d3;
+
+  // texto
+  --text: #333333;
+  --text-muted: #777777;
+  --text-faint: #a1a1aa;
+  --text-on-accent: #ffffff;
+
+  // marca
+  --accent: rgb(100, 13, 214);
+  --accent-hover: rgb(86, 10, 186);
+  --accent-text: rgb(100, 13, 214); // roxo usado como cor de texto/ícone
+  --accent-strong-text: #4a148c;
+  --accent-soft: rgba(100, 13, 214, 0.08);
+  --accent-tint: #f3edfc;
+  --accent-tint-hover: #ede3fb;
+  --accent-border: #e2d4f8;
+  --accent-ring: rgba(100, 13, 214, 0.12);
+  --accent-mark: rgba(100, 13, 214, 0.16);
+  --menu-indicator: rgb(111, 16, 235);
+  --menu-hover: rgb(247, 247, 247);
+
+  // prioridades
+  --high: #c0392b;
+  --high-bg: #fdecea;
+  --medium: #b7791f;
+  --medium-bg: #fef3c7;
+  --low: #39845a;
+  --low-bg: #e4f4e9;
+
+  // status
+  --todo: #1d5fb8;
+  --todo-bg: #e4effc;
+  --doing: #a35f00;
+  --doing-bg: #fdf0dc;
+  --done: #237a4b;
+  --done-bg: #e1f4e9;
+
+  // sombras e camadas
+  --overlay: rgba(20, 16, 28, 0.45);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-menu: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --shadow-toast: 0 12px 32px rgba(20, 16, 28, 0.14), 0 2px 6px rgba(20, 16, 28, 0.06);
+  --shadow-modal: 0 24px 64px rgba(20, 16, 28, 0.18), 0 2px 8px rgba(20, 16, 28, 0.06);
+  --hover-overlay: rgba(0, 0, 0, 0.06);
+
+  --avatar: rgb(78, 77, 77);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --surface: #0f0f0f;
+  --surface-muted: #0b0b0b;
+  --surface-hover: #1c1c1c;
+  --surface-sunken: #171717;
+  --column: #111111;
+  --card: #1c1c1c;
+  --column-dragging: #161616;
+  --column-button-hover: rgba(255, 255, 255, 0.08);
+  --chip: #222222;
+
+  --border: #242424;
+  --border-strong: #333333;
+  --border-hover: #4d4d4d;
+
+  --text: #ededed;
+  --text-muted: #a3a3a3;
+  --text-faint: #6b6b6b;
+  --text-on-accent: #ffffff;
+
+  --accent: #7426e8;
+  --accent-hover: #6418d6;
+  --accent-text: #b693ff;
+  --accent-strong-text: #d6c4ff;
+  --accent-soft: rgba(140, 82, 255, 0.14);
+  --accent-tint: rgba(140, 82, 255, 0.18);
+  --accent-tint-hover: rgba(140, 82, 255, 0.28);
+  --accent-border: rgba(140, 82, 255, 0.35);
+  --accent-ring: rgba(140, 82, 255, 0.28);
+  --accent-mark: rgba(140, 82, 255, 0.35);
+  --menu-indicator: #9b6bff;
+  --menu-hover: #1a1a1a;
+
+  --high: #ff7b6e;
+  --high-bg: rgba(255, 99, 82, 0.15);
+  --medium: #f2b544;
+  --medium-bg: rgba(242, 181, 68, 0.14);
+  --low: #5fcf8e;
+  --low-bg: rgba(95, 207, 142, 0.14);
+
+  --todo: #84b4ff;
+  --todo-bg: rgba(90, 150, 255, 0.16);
+  --doing: #f2b544;
+  --doing-bg: rgba(242, 181, 68, 0.14);
+  --done: #5fcf8e;
+  --done-bg: rgba(95, 207, 142, 0.14);
+
+  --overlay: rgba(0, 0, 0, 0.7);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-menu: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-dropdown: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --hover-overlay: rgba(255, 255, 255, 0.08);
+
+  --avatar: #3a3a3a;
+}

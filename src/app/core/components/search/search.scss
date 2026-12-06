@@ -1,4 +1,4 @@
-$purple: rgb(100, 13, 214);
+$purple: var(--accent-text);
 $mobile: 768px;
 
 :host {
@@ -26,7 +26,7 @@ $mobile: 768px;
   position: absolute;
   left: 12px;
   font-size: 22px;
-  color: #888;
+  color: var(--text-muted);
   pointer-events: none;
   transition: color 0.2s;
 }
@@ -37,9 +37,9 @@ input {
   padding: 0 64px 0 42px;
 
   font-size: 14px;
-  color: #333;
-  background-color: rgb(231, 231, 231);
-  border: 1px solid #ddd;
+  color: var(--text);
+  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   outline: none;
 
@@ -49,17 +49,17 @@ input {
     box-shadow 0.2s;
 
   &::placeholder {
-    color: #888;
+    color: var(--text-muted);
   }
 
   &:hover {
-    border-color: #ccc;
+    border-color: var(--border-hover);
   }
 
   &:focus {
-    background-color: white;
+    background-color: var(--surface);
     border-color: $purple;
-    box-shadow: 0 0 0 3px rgba(100, 13, 214, 0.15);
+    box-shadow: 0 0 0 3px var(--accent-ring);
   }
 }
 
@@ -79,9 +79,9 @@ kbd {
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
-  color: #777;
-  background-color: white;
-  border: 1px solid #d5d5d5;
+  color: var(--text-muted);
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
   border-radius: 5px;
 }
@@ -94,7 +94,7 @@ kbd {
   justify-content: center;
 
   padding: 0;
-  color: #666;
+  color: var(--text-muted);
   background: transparent;
   border: none;
   border-radius: 50%;
@@ -103,7 +103,7 @@ kbd {
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: rgba(0, 0, 0, 0.06);
+    background-color: var(--hover-overlay);
   }
 
   &:focus-visible {
@@ -137,8 +137,8 @@ kbd {
   right: 8px;
   width: 8px;
   height: 8px;
-  background-color: $purple;
-  border: 2px solid white;
+  background-color: var(--accent);
+  border: 2px solid var(--surface);
   border-radius: 50%;
 }
 
@@ -155,10 +155,10 @@ kbd {
   padding: 6px;
   overflow-y: auto;
 
-  background-color: white;
-  border: 1px solid #e5e5e5;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-dropdown);
 
   animation: drop-in 0.14s ease-out;
 }
@@ -176,7 +176,7 @@ kbd {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--text-faint);
 }
 
 .result {
@@ -194,7 +194,7 @@ kbd {
   cursor: pointer;
 
   &.active {
-    background-color: #f3edfc;
+    background-color: var(--accent-tint);
   }
 }
 
@@ -205,15 +205,15 @@ kbd {
   border-radius: 50%;
 
   &.high {
-    background-color: #c0392b;
+    background-color: var(--high);
   }
 
   &.medium {
-    background-color: #e0a020;
+    background-color: var(--medium);
   }
 
   &.low {
-    background-color: #3aa76d;
+    background-color: var(--low);
   }
 }
 
@@ -235,17 +235,17 @@ kbd {
 .result-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text);
 }
 
 .result-desc {
   font-size: 12px;
-  color: #888;
+  color: var(--text-muted);
 }
 
 mark {
   color: inherit;
-  background-color: rgba(100, 13, 214, 0.16);
+  background-color: var(--accent-mark);
   border-radius: 3px;
 }
 
@@ -256,23 +256,23 @@ mark {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-  color: #555;
-  background-color: #eee;
+  color: var(--text-muted);
+  background-color: var(--chip);
   border-radius: 6px;
 
   &[data-status='todo'] {
-    color: #1d5fb8;
-    background-color: #e4effc;
+    color: var(--todo);
+    background-color: var(--todo-bg);
   }
 
   &[data-status='in-progress'] {
-    color: #a35f00;
-    background-color: #fdf0dc;
+    color: var(--doing);
+    background-color: var(--doing-bg);
   }
 
   &[data-status='done'] {
-    color: #237a4b;
-    background-color: #e1f4e9;
+    color: var(--done);
+    background-color: var(--done-bg);
   }
 }
 
@@ -286,8 +286,8 @@ mark {
   padding: 8px 10px 4px;
 
   font-size: 12px;
-  color: #999;
-  border-top: 1px solid #f0f0f0;
+  color: var(--text-faint);
+  border-top: 1px solid var(--border);
 
   .hints {
     display: flex;
@@ -312,15 +312,15 @@ mark {
 
   font-size: 14px;
   text-align: center;
-  color: #888;
+  color: var(--text-muted);
 
   span {
     font-size: 32px;
-    color: #bbb;
+    color: var(--text-faint);
   }
 
   strong {
-    color: #555;
+    color: var(--text);
     word-break: break-word;
   }
 }
@@ -377,7 +377,7 @@ mark {
       gap: 6px;
       padding: 0 12px;
 
-      background-color: white;
+      background-color: var(--surface);
     }
 
     .back {

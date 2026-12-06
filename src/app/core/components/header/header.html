@@ -1,9 +1,24 @@
 <div class="header">
   <div class="logo">
-    <img src="assets/logos/logo.png" alt="Logo" />
+    <img
+      [src]="theme.isDark() ? 'assets/logos/logo-dark.png' : 'assets/logos/logo.png'"
+      alt="Logo"
+    />
   </div>
 
   <app-search></app-search>
+
+  <button
+    type="button"
+    class="theme-toggle"
+    [attr.aria-label]="theme.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro'"
+    [title]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
+    (click)="theme.toggle()"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">{{
+      theme.isDark() ? 'light_mode' : 'dark_mode'
+    }}</span>
+  </button>
 
   <div class="avatar"></div>
 

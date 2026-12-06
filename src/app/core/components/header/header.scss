@@ -8,9 +8,9 @@
   height: 80px;
   padding: 0 30px;
 
-  background-color: white;
+  background-color: var(--surface);
   box-sizing: border-box;
-  border-bottom: 1px solid #e0dede;
+  border-bottom: 1px solid var(--border);
 }
 
 .logo {
@@ -29,12 +29,44 @@ h3 {
   margin: 0;
 }
 
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 40px;
+  height: 40px;
+  padding: 0;
+
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+
+  span {
+    font-size: 22px;
+  }
+
+  &:hover {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 1px;
+  }
+}
+
 .avatar {
   width: 40px;
   height: 40px;
   flex-shrink: 0;
 
-  background-color: rgb(78, 77, 77);
+  background-color: var(--avatar);
   border-radius: 50px;
 }
 
@@ -51,8 +83,8 @@ h3 {
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  color: white;
-  background-color: rgb(100, 13, 214);
+  color: var(--text-on-accent);
+  background-color: var(--accent);
 
   border: none;
   border-radius: 10px;
@@ -63,7 +95,7 @@ h3 {
   }
 
   &:hover {
-    background-color: rgb(86, 10, 186);
+    background-color: var(--accent-hover);
   }
 }
 
