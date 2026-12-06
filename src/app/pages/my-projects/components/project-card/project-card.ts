@@ -8,7 +8,9 @@ import { Project } from '../../../../shared/models/project';
   styleUrl: './project-card.scss',
   templateUrl: './project-card.html',
   host: {
+    class: 'project-cover',
     '[attr.data-color]': 'project().color',
+    '[attr.data-style]': 'project().style',
     '[class.confirming]': 'confirming()',
     '(keydown.escape)': 'confirming.set(false)',
   },
