@@ -20,8 +20,8 @@
       role="combobox"
       autocomplete="off"
       spellcheck="false"
-      placeholder="Procurar tarefas..."
-      aria-label="Procurar tarefas"
+      [placeholder]="allProjects() ? 'Procurar em todos os projetos...' : 'Procurar tarefas...'"
+      [attr.aria-label]="allProjects() ? 'Procurar tarefas em todos os projetos' : 'Procurar tarefas'"
       aria-controls="search-results"
       aria-autocomplete="list"
       [attr.aria-expanded]="showDropdown()"
@@ -30,7 +30,7 @@
       "
       [value]="query()"
       (input)="onInput($event)"
-      (focus)="open.set(true)"
+      (focus)="onFocus()"
       (keydown)="onKeydown($event)"
     />
 
@@ -48,6 +48,9 @@
       @if (results().length) {
         <div class="dropdown-header">
           {{ total() }} {{ total() === 1 ? 'tarefa encontrada' : 'tarefas encontradas' }}
+          @if (allProjects()) {
+            em todos os projetos
+          }
         </div>
 
         @for (result of results(); track result.task.id; let i = $index) {
@@ -77,6 +80,12 @@
                   }
                 </span>
               }
+              @if (result.project; as project) {
+                <span class="result-project" [attr.data-color]="project.color">
+                  <span class="project-dot" aria-hidden="true"></span>
+                  <span class="project-name">{{ project.name }}</span>
+                </span>
+              }
             </span>
 
             <span class="status-badge" [attr.data-status]="result.task.status">
@@ -87,7 +96,7 @@
 
         <div class="dropdown-footer">
           @if (total() > results().length) {
-            <span>+{{ total() - results().length }} no quadro</span>
+            <span>+{{ total() - results().length }} {{ allProjects() ? 'nos projetos' : 'no quadro' }}</span>
           }
           <span class="hints">
             <kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> abrir <kbd>esc</kbd> fechar
