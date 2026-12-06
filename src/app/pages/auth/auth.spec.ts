@@ -25,7 +25,7 @@ function setup() {
     [...el.querySelectorAll('.step')]
       .find((card) => card.textContent?.includes(title))!
       .className.split(' ')
-      .find((name) => name !== 'step');
+      .find((name) => name !== 'step' && name !== 'nudge');
 
   return { fixture, el, type, laneOf };
 }

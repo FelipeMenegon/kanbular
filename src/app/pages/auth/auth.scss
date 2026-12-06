@@ -46,7 +46,7 @@
   max-width: 520px;
 
   h2 {
-    margin: 14px 0 10px;
+    margin: 0 0 10px;
     font-size: clamp(28px, 3vw, 38px);
     font-weight: 700;
     line-height: 1.1;
@@ -63,25 +63,6 @@
   strong {
     font-weight: 600;
     color: var(--text);
-  }
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px 0 8px;
-
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-strong-text);
-  background-color: var(--accent-tint);
-  border: 1px solid var(--accent-border);
-  border-radius: 999px;
-
-  .material-symbols-outlined {
-    font-size: 16px;
   }
 }
 

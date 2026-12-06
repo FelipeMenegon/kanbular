@@ -1,24 +1,56 @@
 <!-- decorativo pra leitor de tela: o formulário anuncia a etapa atual por texto -->
-<div class="board" aria-hidden="true">
+<div class="board" [class.finished]="finished()" aria-hidden="true">
   @for (column of columns; track column.lane; let i = $index) {
-    <div class="column">
+    <div class="column" [class]="column.lane">
       <div class="column-header">
-        <span class="dot" [class]="column.lane"></span>
+        <span class="dot"></span>
         <span class="column-label">{{ column.label }}</span>
-        <span class="count">{{ counts()[i] }}</span>
+        <!-- recriado quando o número muda, pra dar o pulinho -->
+        @for (count of [counts()[i]]; track count) {
+          <span class="count" [animate.enter]="dealt() ? 'bump' : ''">{{ count }}</span>
+        }
       </div>
     </div>
   }
 
-  @for (card of cards(); track card.id) {
-    <div class="step" [class]="card.lane" [style.--col]="card.column" [style.--row]="card.row">
-      <span class="step-icon material-symbols-outlined">{{
-        card.lane === 'done' ? 'check' : card.lane === 'failed' ? 'close' : card.icon
-      }}</span>
-      <span class="step-text">
-        <span class="step-title">{{ card.title }}</span>
-        <span class="step-tag">{{ card.tag }}</span>
-      </span>
+  @for (card of cards(); track card.id; let i = $index) {
+    <div
+      class="step"
+      [class]="card.lane"
+      [class.nudge]="card.id === 'credentials' && waiting()"
+      [style.--col]="card.column"
+      [style.--row]="card.row"
+      [style.--order]="i"
+      [style.--stagger]="card.stagger"
+    >
+      <!-- a face do card é recriada a cada troca de coluna: é ela que levanta,
+           inclina e assenta enquanto o card desliza -->
+      @for (lane of [card.lane]; track lane) {
+        <div class="face" [animate.enter]="dealt() ? 'lift' : 'deal'">
+          <span class="step-icon material-symbols-outlined">{{
+            lane === 'done' ? 'check' : lane === 'failed' ? 'close' : card.icon
+          }}</span>
+          <span class="step-text">
+            <span class="step-title">{{ card.title }}</span>
+            <span class="step-tag">{{ card.tag }}</span>
+          </span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (finished()) {
+    <div class="confetti">
+      @for (bit of confetti; track $index) {
+        <i
+          [class.round]="bit.round"
+          [style.--x.px]="bit.x"
+          [style.--y.px]="bit.y"
+          [style.--spin.deg]="bit.spin"
+          [style.--delay.ms]="bit.delay"
+          [style.background-color]="bit.color"
+        ></i>
+      }
     </div>
   }
 </div>

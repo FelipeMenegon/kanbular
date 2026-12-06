@@ -7,6 +7,10 @@ import { AuthMode, AuthModel, PASSWORD_MIN } from '../../auth-form.model';
 
 // tempo mínimo de cada etapa no quadro ao lado, pra dar pra ver os cards andando
 const STEP_DELAY_MS = 450;
+// depois do último card chegar em Concluído: o quadro comemora antes de sair
+const CELEBRATE_MS = 1500;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const STATUS: Record<string, string> = {
   verify: 'Conectando ao servidor…',
@@ -78,6 +82,7 @@ export class AuthForm {
         // a senha não fica no estado do app depois de usada
         form.password().value.set('');
         form.confirm().value.set('');
+        if (delay) await wait(CELEBRATE_MS);
         await this.router.navigateByUrl('/my-projects');
       } catch (error) {
         this.error.set(

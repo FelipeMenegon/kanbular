@@ -1,6 +1,11 @@
 // As quatro colunas são o fundo; os cards ficam por cima, em posição absoluta,
 // e andam com transform: --col escolhe a coluna e --row a altura dentro dela.
 // Assim a troca de coluna anima sozinha, sem tirar o card do DOM.
+//
+// Cada card tem duas camadas: .step só desliza até o lugar novo; .face (o que
+// se vê) é recriada a cada troca de coluna e faz o "levanta, inclina e
+// assenta" do arrastar. As animações da face usam translate/rotate/scale
+// soltos, que somam com o transform de posição em vez de brigar com ele.
 :host {
   display: block;
 }
@@ -11,6 +16,7 @@
   --head: 42px;
   --card-h: 56px;
   --row-gap: 8px;
+  --col-w: calc((100% - 3 * var(--gap)) / 4);
 
   position: relative;
   display: grid;
@@ -19,9 +25,35 @@
   height: calc(var(--head) + 5 * var(--card-h) + 4 * var(--row-gap) + var(--pad));
 }
 
+// ---------- colunas ----------
+
 .column {
+  --tone: var(--text-faint);
+  --tone-bg: var(--chip);
+
   background-color: var(--column);
   border-radius: 12px;
+
+  // as colunas também chegam na mesa, uma depois da outra
+  animation: column-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  &.todo {
+    --tone: var(--todo);
+    --tone-bg: var(--todo-bg);
+    animation-delay: 60ms;
+  }
+
+  &.in-progress {
+    --tone: var(--doing);
+    --tone-bg: var(--doing-bg);
+    animation-delay: 120ms;
+  }
+
+  &.done {
+    --tone: var(--done);
+    --tone-bg: var(--done-bg);
+    animation-delay: 180ms;
+  }
 }
 
 .column-header {
@@ -48,58 +80,42 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--text-faint);
-
-  &.todo {
-    background-color: var(--todo);
-  }
-
-  &.in-progress {
-    background-color: var(--doing);
-  }
-
-  &.done {
-    background-color: var(--done);
-  }
+  background-color: var(--tone);
 }
 
 .count {
+  display: inline-block;
   margin-left: auto;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+
+  &.bump {
+    animation: bump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }
 
+// ---------- cards ----------
+
 .step {
+  --tone: var(--text-muted);
+  --tone-bg: var(--chip);
+
   position: absolute;
   top: var(--head);
   left: var(--pad);
 
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow: hidden;
-
-  width: calc((100% - 3 * var(--gap)) / 4 - 2 * var(--pad));
+  width: calc(var(--col-w) - 2 * var(--pad));
   height: var(--card-h);
-  padding: 0 8px;
-
-  background-color: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow-sm);
 
   transform: translate(
     calc(var(--col) * (100% + 2 * var(--pad) + var(--gap))),
     calc(var(--row) * (var(--card-h) + var(--row-gap)))
   );
-  // a mola no fim imita o card "assentando" na coluna, como no arrastar do quadro
-  transition:
-    transform 0.6s cubic-bezier(0.34, 1.3, 0.64, 1),
-    border-color 0.3s;
-
-  --tone: var(--text-muted);
-  --tone-bg: var(--chip);
+  // a mola no fim imita o card "assentando" na coluna; quando vários mudam
+  // juntos, cada um espera a vez (--stagger)
+  transition: transform 0.65s cubic-bezier(0.34, 1.3, 0.64, 1);
+  transition-delay: calc(var(--stagger, 0) * 90ms);
 
   &.todo {
     --tone: var(--todo);
@@ -109,19 +125,6 @@
   &.in-progress {
     --tone: var(--doing);
     --tone-bg: var(--doing-bg);
-
-    // barrinha de progresso correndo embaixo do card
-    &::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 40%;
-      height: 3px;
-      background-color: var(--tone);
-      border-radius: 3px;
-      animation: working 1.1s ease-in-out infinite;
-    }
   }
 
   &.done {
@@ -132,9 +135,88 @@
   &.failed {
     --tone: var(--high);
     --tone-bg: var(--high-bg);
-    border-color: var(--high);
-    animation: shake 0.4s ease;
+    animation: shake 0.45s ease 0.3s;
   }
+
+  // anel que pulsa em volta do card da pessoa enquanto ela não começa
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  &.nudge::before {
+    animation: ping 2.6s ease-out 1.4s infinite;
+  }
+}
+
+.face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+
+  height: 100%;
+  padding: 0 8px;
+
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    translate 0.2s ease,
+    box-shadow 0.2s ease;
+
+  .failed & {
+    border-color: var(--high);
+  }
+
+  // barrinha de progresso correndo embaixo do card em andamento
+  .in-progress &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 40%;
+    height: 3px;
+    background-color: var(--tone);
+    border-radius: 3px;
+    animation: working 1.1s ease-in-out infinite;
+  }
+
+  // brilho que atravessa o card quando ele chega em Concluído
+  .done &.lift::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--done) 22%, transparent) 50%,
+      transparent 70%
+    );
+    translate: -100% 0;
+    animation: shine 0.7s ease-out calc(var(--stagger, 0) * 90ms + 0.35s) both;
+  }
+
+  // entrada da página: os cards caem na mesa um a um, como cartas na mão
+  &.deal {
+    animation: deal 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) calc(var(--order) * 90ms + 250ms) both;
+  }
+
+  // troca de coluna: sobe, inclina pro lado que vai e assenta com a mola
+  &.lift {
+    animation: lift 0.65s ease calc(var(--stagger, 0) * 90ms) both;
+  }
+}
+
+.step:hover .face {
+  translate: 0 -2px;
+  box-shadow: var(--shadow-menu);
 }
 
 .step-icon {
@@ -150,9 +232,16 @@
   color: var(--tone);
   background-color: var(--tone-bg);
   border-radius: 8px;
-  transition:
-    color 0.3s,
-    background-color 0.3s;
+
+  // o check de concluído "carimba" o card
+  .done .lift & {
+    animation: stamp 0.45s cubic-bezier(0.34, 1.8, 0.64, 1) calc(var(--stagger, 0) * 90ms + 0.3s)
+      both;
+  }
+
+  .in-progress & {
+    animation: breathe 1.4s ease-in-out infinite;
+  }
 }
 
 .step-text {
@@ -182,6 +271,148 @@
   color: var(--text-muted);
 }
 
+// ---------- final: tudo em Concluído ----------
+
+.finished {
+  // a coluna Concluído acende...
+  .column.done {
+    animation: glow 1.4s ease 0.45s;
+  }
+
+  // ...e os cards dão um pulinho em onda, de cima pra baixo
+  .step.done {
+    animation: hop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) calc(var(--row) * 80ms + 0.55s) both;
+  }
+}
+
+// o confete sai do contador da coluna Concluído
+.confetti {
+  position: absolute;
+  top: calc(var(--head) / 2);
+  left: calc(3 * (var(--col-w) + var(--gap)) + var(--col-w) - 18px);
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    width: 7px;
+    height: 4px;
+    border-radius: 1px;
+    opacity: 0;
+    animation: burst 1.3s cubic-bezier(0.2, 0.7, 0.4, 1) calc(var(--delay) + 0.5s) both;
+
+    &.round {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+  }
+}
+
+// ---------- keyframes ----------
+
+@keyframes column-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: 0 -28px;
+    rotate: -8deg;
+    scale: 0.9;
+  }
+}
+
+@keyframes lift {
+  0% {
+    scale: 1;
+    rotate: 0deg;
+  }
+  30% {
+    scale: 1.07;
+    rotate: 3deg;
+    box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.35);
+  }
+  70% {
+    scale: 1.02;
+    rotate: -1deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes shine {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes stamp {
+  from {
+    scale: 0.3;
+    rotate: -30deg;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    scale: 1.12;
+  }
+}
+
+@keyframes bump {
+  from {
+    scale: 1.8;
+    color: var(--tone);
+  }
+}
+
+@keyframes ping {
+  0% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 0 var(--tone);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 9px var(--tone);
+  }
+}
+
+@keyframes glow {
+  30% {
+    background-color: var(--done-bg);
+    box-shadow: inset 0 0 0 2px var(--done);
+  }
+}
+
+@keyframes hop {
+  40% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(calc(var(--spin) / 2)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.3), calc(var(--y) + 150px)) rotate(var(--spin))
+      scale(0.8);
+  }
+}
+
 @keyframes working {
   from {
     transform: translateX(-100%);
@@ -192,13 +423,17 @@
 }
 
 @keyframes shake {
-  25% {
-    margin-left: -4px;
+  20%,
+  60% {
+    translate: -5px 0;
   }
-  75% {
-    margin-left: 4px;
+  40%,
+  80% {
+    translate: 5px 0;
   }
 }
+
+// ---------- telas menores ----------
 
 // telas médias: o card perde o ícone pra sobrar espaço pro título
 @media (max-width: 1180px) and (min-width: 961px), (max-width: 640px) {
@@ -232,7 +467,11 @@
     display: none;
   }
 
-  .step {
+  .confetti {
+    left: calc(3 * (var(--col-w) + var(--gap)) + var(--col-w) / 2);
+  }
+
+  .face {
     padding: 0 6px;
   }
 
@@ -248,12 +487,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .step {
-    transition: none;
-    animation: none;
+  .column,
+  .count,
+  .step,
+  .step::before,
+  .face,
+  .face::before,
+  .face::after,
+  .step-icon {
+    transition: none !important;
+    animation: none !important;
+  }
 
-    &::after {
-      animation: none;
-    }
+  .confetti {
+    display: none;
   }
 }
