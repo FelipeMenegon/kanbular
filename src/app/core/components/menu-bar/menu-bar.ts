@@ -26,7 +26,6 @@ const TIP_MARGIN = 8; // folga mínima até a borda da janela
 // conteúdo da dica: vem dos atributos data-tip* do item sob o cursor
 interface CursorTip {
   label: string;
-  hint: string | null; // atalho de teclado, mostrado num <kbd>
   color: string | null; // cor do projeto, mostrada num quadradinho
   style: string | null;
 }
@@ -115,12 +114,11 @@ export class MenuBar {
       return;
     }
 
-    const { tip, tipHint, tipColor, tipStyle } = target.dataset;
+    const { tip, tipColor, tipStyle } = target.dataset;
     const current = this.tip();
     if (current?.label !== tip || current?.color !== (tipColor ?? null)) {
       this.tip.set({
         label: tip ?? '',
-        hint: tipHint ?? null,
         color: tipColor ?? null,
         style: tipStyle ?? null,
       });
