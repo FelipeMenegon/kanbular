@@ -1,22 +1,26 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_API, SERVER_SIGNING_KEY } from '../config/auth.config';
-import {
-  AuthCryptoError,
-  AuthPurpose,
-  SealedCredentials,
-  ServerHandshake,
-  encapsulate,
-  sealCredentials,
-  verifyHandshake,
-} from '../crypto/pq-envelope';
+import { AUTH_API } from '../config/auth.config';
 
-// Etapas do login, na ordem. A página mostra cada uma como um card no quadro.
-export const AUTH_STEPS = ['verify', 'exchange', 'seal', 'session'] as const;
+// Login no jeito padrão:
+// 1. o navegador manda e-mail e senha pro servidor. Quem protege o caminho é o
+//    HTTPS (os navegadores atuais já usam troca de chaves pós-quântica nele);
+// 2. o servidor compara a senha com o hash guardado no banco (ele nunca guarda
+//    a senha em si);
+// 3. se estiver certa, ele responde com um cookie de sessão HttpOnly, que o
+//    JavaScript não consegue ler. O navegador manda esse cookie sozinho nas
+//    próximas requisições, e é assim que o servidor sabe quem é você.
+
+// Etapas que a página mostra como cards no quadro, na ordem:
+// send: os dados estão indo pro servidor e ele está conferindo a senha
+// session: o servidor aceitou e mandou o cookie; o app abre os quadros
+export const AUTH_STEPS = ['send', 'session'] as const;
 export type AuthStep = (typeof AUTH_STEPS)[number];
 
 export type AuthProgress = AuthStep | 'idle' | 'done';
+
+type AuthPurpose = 'login' | 'register';
 
 export interface LoginCredentials {
   email: string;
@@ -27,12 +31,10 @@ export interface RegisterCredentials extends LoginCredentials {
   name: string;
 }
 
-// Mensagens genéricas de propósito: não dizem se o e-mail existe.
+// Mensagens genéricas de propósito: "e-mail ou senha incorretos" nunca diz
+// qual dos dois errou, pra ninguém descobrir quais e-mails têm conta.
 const MESSAGES = {
-  unavailable: 'O servidor de autenticação não está disponível agora. Nada foi enviado.',
-  untrusted:
-    'Não foi possível confirmar a identidade do servidor. Por segurança, nada foi enviado.',
-  expired: 'A conexão segura expirou. Tente de novo.',
+  unavailable: 'O servidor de login não está disponível agora. Tente de novo daqui a pouco.',
   credentials: 'E-mail ou senha incorretos.',
   register: 'Não foi possível criar a conta com esses dados.',
   throttled: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
@@ -40,10 +42,7 @@ const MESSAGES = {
 };
 
 export class AuthError extends Error {
-  constructor(
-    message: string,
-    readonly step: AuthStep,
-  ) {
+  constructor(message: string) {
     super(message);
     this.name = 'AuthError';
   }
@@ -55,6 +54,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export class AuthService {
   private http = inject(HttpClient);
 
+  // em que etapa o login está (o quadro da página anda conforme isso muda)
   readonly progress = signal<AuthProgress>('idle');
   readonly failedStep = signal<AuthStep | null>(null);
 
@@ -86,65 +86,44 @@ export class AuthService {
 
   private async run(purpose: AuthPurpose, body: Record<string, string>, stepDelay: number) {
     this.failedStep.set(null);
-    let step: AuthStep = 'verify';
-
-    const enter = async (next: AuthStep) => {
-      step = next;
-      this.progress.set(next);
-      if (stepDelay) await wait(stepDelay);
-    };
 
     try {
-      await enter('verify');
-      if (!SERVER_SIGNING_KEY) throw new AuthError(MESSAGES.unavailable, 'verify');
-      const handshake = await firstValueFrom(
-        this.http.get<ServerHandshake>(`${AUTH_API}/handshake`, { withCredentials: true }),
-      );
-      const kemPublicKey = verifyHandshake(handshake, SERVER_SIGNING_KEY);
+      this.progress.set('send');
+      if (stepDelay) await wait(stepDelay);
 
-      await enter('exchange');
-      const encapsulation = encapsulate(kemPublicKey);
-
-      await enter('seal');
-      const sealed = await sealCredentials(handshake.id, encapsulation, purpose, body);
-
-      await enter('session');
-      // a resposta traz só o cookie de sessão HttpOnly; nenhum token pro JS
+      // POST /api/auth/login (ou /register). withCredentials deixa o navegador
+      // guardar o cookie de sessão que vem na resposta.
       await firstValueFrom(
-        this.http.post<void>(`${AUTH_API}/${purpose}`, sealed satisfies SealedCredentials, {
-          withCredentials: true,
-        }),
+        this.http.post<void>(`${AUTH_API}/${purpose}`, body, { withCredentials: true }),
       );
+
+      this.progress.set('session');
+      if (stepDelay) await wait(stepDelay);
 
       this.progress.set('done');
     } catch (error) {
-      const failure = toAuthError(error, step, purpose);
-      this.failedStep.set(failure.step);
-      throw failure;
+      this.failedStep.set('send');
+      throw toAuthError(error, purpose);
     }
   }
 }
 
+// "Ana@Email.com " e "ana@email.com" são o mesmo e-mail
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-function toAuthError(error: unknown, step: AuthStep, purpose: AuthPurpose): AuthError {
-  if (error instanceof AuthError) return error;
-
-  if (error instanceof AuthCryptoError) {
-    if (error.reason === 'missing-server-key') return new AuthError(MESSAGES.unavailable, 'verify');
-    if (error.reason === 'expired-handshake') return new AuthError(MESSAGES.expired, 'verify');
-    return new AuthError(MESSAGES.untrusted, 'verify');
-  }
-
+// transforma o erro técnico (código HTTP) numa mensagem pra pessoa
+function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0 || error.status >= 500) return new AuthError(MESSAGES.unavailable, step);
-    if (error.status === 429) return new AuthError(MESSAGES.throttled, step);
-    if (error.status === 401 || error.status === 400 || error.status === 409) {
-      return new AuthError(purpose === 'login' ? MESSAGES.credentials : MESSAGES.register, step);
+    // 0 = nem chegou no servidor; 5xx = o servidor quebrou
+    if (error.status === 0 || error.status >= 500) return new AuthError(MESSAGES.unavailable);
+    // 429 = "Too Many Requests": o servidor está barrando tentativas demais
+    if (error.status === 429) return new AuthError(MESSAGES.throttled);
+    if (error.status === 400 || error.status === 401 || error.status === 409) {
+      return new AuthError(purpose === 'login' ? MESSAGES.credentials : MESSAGES.register);
     }
   }
 
-  return new AuthError(MESSAGES.unknown, step);
+  return new AuthError(MESSAGES.unknown);
 }

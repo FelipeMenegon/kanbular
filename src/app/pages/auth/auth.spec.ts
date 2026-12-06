@@ -1,14 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { AUTH_API } from '../../shared/config/auth.config';
 import { ThemeService } from '../../shared/services/theme.service';
 import { Auth } from './auth';
 
 function setup() {
   TestBed.configureTestingModule({
     imports: [Auth],
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideRouter([{ path: 'my-projects', children: [] }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
   });
   const fixture = TestBed.createComponent(Auth);
   fixture.detectChanges();
@@ -27,7 +32,16 @@ function setup() {
       .className.split(' ')
       .find((name) => name !== 'step' && name !== 'nudge');
 
-  return { fixture, el, type, laneOf };
+  // preenche o login e clica em Entrar, sem a pausa da animação
+  const submitLogin = () => {
+    TestBed.inject(ThemeService).reducedMotion.set(true);
+    type('#auth-email', ' Ana@Example.com ');
+    type('#auth-password', 'qualquer senha');
+    el.querySelector<HTMLButtonElement>('.submit')!.click();
+    return TestBed.inject(HttpTestingController).expectOne(`${AUTH_API}/login`);
+  };
+
+  return { fixture, el, type, laneOf, submitLogin };
 }
 
 describe('Auth page', () => {
@@ -35,12 +49,12 @@ describe('Auth page', () => {
     const { el, type, laneOf } = setup();
 
     expect(laneOf('Preencher seus dados')).toBe('todo');
-    expect(laneOf('Conectar ao servidor')).toBe('backlog');
+    expect(laneOf('Enviar seus dados')).toBe('backlog');
     type('#auth-email', 'ana@example.com');
     expect(laneOf('Preencher seus dados')).toBe('in-progress');
     type('#auth-password', 'qualquer senha');
     expect(laneOf('Preencher seus dados')).toBe('done');
-    expect(laneOf('Conectar ao servidor')).toBe('todo');
+    expect(laneOf('Enviar seus dados')).toBe('todo');
     expect(el.querySelector('h1')?.textContent).toContain('Entrar no Kanbular');
   });
 
@@ -60,24 +74,54 @@ describe('Auth page', () => {
     expect(errors).toContain('As senhas não são iguais.');
   });
 
-  it('refuses to send anything while the server key is not pinned', async () => {
-    const { fixture, el, type, laneOf } = setup();
-    const http = TestBed.inject(HttpTestingController);
-    TestBed.inject(ThemeService).reducedMotion.set(true); // sem a pausa da animação
+  it('posts the credentials over HTTPS, keeping the session cookie', () => {
+    const { submitLogin } = setup();
+    const request = submitLogin();
 
-    type('#auth-email', 'ana@example.com');
-    type('#auth-password', 'qualquer senha');
-    el.querySelector<HTMLButtonElement>('.submit')!.click();
+    expect(AUTH_API.startsWith('https://')).toBe(true);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.withCredentials).toBe(true);
+    // o e-mail vai sem espaços e em minúsculas
+    expect(request.request.body).toEqual({ email: 'ana@example.com', password: 'qualquer senha' });
+    request.flush(null);
+  });
+
+  it('opens the boards when the server accepts the login', async () => {
+    const { fixture, el, laneOf, submitLogin } = setup();
+
+    submitLogin().flush(null);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    http.verify(); // nenhuma requisição saiu
-    expect(el.querySelector('.form-error')?.textContent).toContain('Nada foi enviado');
-    expect(laneOf('Conectar ao servidor')).toBe('failed');
+    expect(laneOf('Abrir seus quadros')).toBe('done');
+    expect(TestBed.inject(Router).url).toBe('/my-projects');
+    // a senha não fica guardada no formulário depois de usada
+    expect(el.querySelector<HTMLInputElement>('#auth-password')!.value).toBe('');
+  });
+
+  it('shows a friendly error when the server is offline', async () => {
+    const { fixture, el, type, laneOf, submitLogin } = setup();
+
+    submitLogin().error(new ProgressEvent('error'), { status: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.form-error')?.textContent).toContain('não está disponível');
+    expect(laneOf('Enviar seus dados')).toBe('failed');
 
     // voltar a digitar devolve os cards pra A Fazer
     type('#auth-password', 'qualquer senha!');
-    expect(laneOf('Conectar ao servidor')).toBe('todo');
+    expect(laneOf('Enviar seus dados')).toBe('todo');
     expect(el.querySelector('.form-error')).toBeNull();
+  });
+
+  it('does not say whether the e-mail or the password was wrong', async () => {
+    const { fixture, el, submitLogin } = setup();
+
+    submitLogin().flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.form-error')?.textContent).toContain('E-mail ou senha incorretos.');
   });
 });
