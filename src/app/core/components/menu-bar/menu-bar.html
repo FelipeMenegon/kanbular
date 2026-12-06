@@ -13,4 +13,23 @@
       <span class="label">Configurações</span>
     </li>
   </ul>
+
+  <div class="menu-footer">
+    <button
+      type="button"
+      class="collapse-toggle"
+      [attr.aria-expanded]="!collapsed()"
+      [attr.aria-label]="collapsed() ? 'Abrir menu' : 'Recolher menu'"
+      [title]="collapsed() ? 'Abrir menu ( [ )' : 'Recolher menu ( [ )'"
+      (click)="toggle()"
+    >
+      <span class="toggle-orb" aria-hidden="true">
+        <span class="material-symbols-outlined">keyboard_double_arrow_left</span>
+      </span>
+      <span class="toggle-text" aria-hidden="true">
+        <span class="toggle-title">Recolher menu</span>
+        <span class="toggle-hint">Atalho <kbd>[</kbd></span>
+      </span>
+    </button>
+  </div>
 </nav>
