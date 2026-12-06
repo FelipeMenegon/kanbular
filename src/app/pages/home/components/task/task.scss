@@ -10,6 +10,11 @@
   box-sizing: border-box;
   cursor: grab;
 
+  // no celular, segurar o dedo pra arrastar selecionaria o texto / abriria
+  // o menu de "copiar" do iOS. A task inteira é alça de arrasto, então bloqueia.
+  user-select: none;
+  -webkit-touch-callout: none;
+
   display: flex;
   flex-direction: column;
 
@@ -94,5 +99,19 @@
 .task-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 8px;
+
+  // coluna estreita + título comprido: o título quebra linha
+  // e a data fica inteira do lado, sem ser esmagada
+  h3 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
 }

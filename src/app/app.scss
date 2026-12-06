@@ -1,4 +1,24 @@
-.layout{
-    display: flex;
+// O app ocupa exatamente a altura visível da tela e cada área rola por dentro.
+// 100dvh ("dynamic viewport height") desconta a barra de endereço do navegador
+// no celular, coisa que o 100vh não faz. A linha com 100vh é o fallback pra
+// navegadores antigos que não conhecem dvh.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
 }
 
+.layout {
+  display: flex;
+  flex: 1;
+  min-height: 0; // sem isso o flex item não encolhe e o conteúdo vaza pra fora da tela
+}
+
+// No celular o menu vira uma barra no rodapé: column-reverse empilha os filhos
+// de baixo pra cima, então o <app-menu-bar> (primeiro no HTML) vai pro fim.
+@media (max-width: 768px) {
+  .layout {
+    flex-direction: column-reverse;
+  }
+}
