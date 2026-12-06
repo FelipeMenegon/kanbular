@@ -1,0 +1,18 @@
+// Capas dos projetos (página "Meus Projetos"). Qualquer elemento com
+// data-color="..." ganha a variável --project-cover com o gradiente da cor.
+// São iguais nos dois temas: o texto por cima é sempre branco.
+
+$project-covers: (
+  'purple': linear-gradient(135deg, #8b3dff 0%, #5b0fc4 100%),
+  'blue': linear-gradient(135deg, #4f8ff7 0%, #1d4ed8 100%),
+  'teal': linear-gradient(135deg, #22b8a6 0%, #0f766e 100%),
+  'green': linear-gradient(135deg, #3cbf6a 0%, #15803d 100%),
+  'orange': linear-gradient(135deg, #fb923c 0%, #c2410c 100%),
+  'pink': linear-gradient(135deg, #f0569e 0%, #a21d5a 100%),
+);
+
+@each $name, $gradient in $project-covers {
+  [data-color='#{$name}'] {
+    --project-cover: #{$gradient};
+  }
+}

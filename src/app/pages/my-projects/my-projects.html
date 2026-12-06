@@ -1,0 +1,69 @@
+@if (projects.creating()) {
+  <app-new-project-modal></app-new-project-modal>
+}
+
+<div class="page">
+  <div class="page-header">
+    <div class="page-heading">
+      <span class="page-icon material-symbols-outlined" aria-hidden="true">space_dashboard</span>
+      <div>
+        <h1>Meus Projetos</h1>
+        <p>
+          {{ projects.projects().length }}
+          {{ projects.projects().length === 1 ? 'quadro' : 'quadros' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  @if (projects.favorites().length) {
+    <section class="group" aria-labelledby="favorites-title">
+      <h2 id="favorites-title">
+        <span class="material-symbols-outlined" aria-hidden="true">star</span>
+        Favoritos
+      </h2>
+
+      <ul class="board-grid">
+        @for (project of projects.favorites(); track project.id) {
+          <li>
+            <app-project-card
+              [project]="project"
+              [active]="project.id === projects.active()?.id"
+              (opened)="open(project)"
+              (favoriteToggled)="projects.toggleFavorite(project.id)"
+              (removed)="projects.remove(project.id)"
+            ></app-project-card>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="group" aria-labelledby="all-title">
+    <h2 id="all-title">
+      <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+      Todos os projetos
+    </h2>
+
+    <ul class="board-grid">
+      @for (project of projects.sorted(); track project.id) {
+        <li>
+          <app-project-card
+            [project]="project"
+            [active]="project.id === projects.active()?.id"
+            (opened)="open(project)"
+            (favoriteToggled)="projects.toggleFavorite(project.id)"
+            (removed)="projects.remove(project.id)"
+          ></app-project-card>
+        </li>
+      }
+
+      <li>
+        <button type="button" class="board-new" (click)="projects.openCreate()">
+          <span class="board-new-icon material-symbols-outlined" aria-hidden="true">add</span>
+          Criar novo projeto
+        </button>
+      </li>
+    </ul>
+  </section>
+</div>

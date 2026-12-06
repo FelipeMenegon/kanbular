@@ -65,6 +65,20 @@ li {
   }
 }
 
+// página atual (routerLinkActive)
+li.active {
+  color: var(--accent-strong-text);
+  background-color: var(--accent-soft);
+  border-left-color: $purple;
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
+}
+
+li:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
 .material-symbols-outlined {
   font-size: 26px;
   font-weight: lighter;
@@ -278,6 +292,10 @@ li {
       border-left: none;
       border-radius: 0;
     }
+  }
+
+  li.active {
+    border-radius: 0;
   }
 
   .material-symbols-outlined {

@@ -1,8 +1,9 @@
 import { Component, DOCUMENT, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MenuService } from '../../../shared/services/menu.service';
 
 @Component({
-  imports: [],
+  imports: [RouterLink, RouterLinkActive],
   selector: 'app-menu-bar',
   styleUrl: './menu-bar.scss',
   templateUrl: './menu-bar.html',
@@ -14,8 +15,14 @@ import { MenuService } from '../../../shared/services/menu.service';
 export class MenuBar {
   private window = inject(DOCUMENT).defaultView;
   private menu = inject(MenuService);
+  private router = inject(Router);
 
   readonly collapsed = this.menu.collapsed;
+
+  // os itens são <li> com routerLink, que só reage a clique; Enter navega pelo teclado
+  goTo(url: string) {
+    this.router.navigateByUrl(url);
+  }
 
   toggle() {
     this.menu.toggle();

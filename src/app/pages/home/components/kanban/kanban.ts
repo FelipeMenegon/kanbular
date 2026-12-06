@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { TaskComponent } from '../task/task';
 import { TaskService } from '../../../../shared/services/task.service';
+import { ProjectService } from '../../../../shared/services/project.service';
 import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
@@ -16,6 +17,7 @@ import { Task } from '../../../../shared/models/task';
 export class Kanban {
 
   public taskService = inject(TaskService);
+  public projects = inject(ProjectService);
 
   showSortMenu = signal<string | null>(null);
 

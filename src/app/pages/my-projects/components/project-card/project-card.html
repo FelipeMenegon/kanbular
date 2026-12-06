@@ -1,0 +1,54 @@
+<button
+  type="button"
+  class="board-open"
+  [attr.aria-label]="'Abrir projeto ' + project().name"
+  (click)="opened.emit()"
+>
+  <span class="board-name">{{ project().name }}</span>
+
+  @if (active()) {
+    <span class="board-badge">
+      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+      Aberto
+    </span>
+  }
+</button>
+
+<div class="board-actions">
+  <button
+    type="button"
+    class="board-action"
+    title="Excluir projeto"
+    [attr.aria-label]="'Excluir projeto ' + project().name"
+    (click)="confirming.set(true)"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+  </button>
+
+  <button
+    type="button"
+    class="board-action star"
+    [class.on]="project().favorite"
+    [title]="project().favorite ? 'Remover dos favoritos' : 'Favoritar'"
+    [attr.aria-pressed]="project().favorite"
+    [attr.aria-label]="'Favoritar ' + project().name"
+    (click)="favoriteToggled.emit()"
+  >
+    @if (project().favorite) {
+      <i class="material-icons" aria-hidden="true">star</i>
+    } @else {
+      <span class="material-symbols-outlined" aria-hidden="true">star</span>
+    }
+  </button>
+</div>
+
+@if (confirming()) {
+  <div class="board-confirm" role="alertdialog" aria-label="Confirmar exclusão">
+    <p>Excluir <strong>{{ project().name }}</strong>?</p>
+
+    <div class="confirm-buttons">
+      <button type="button" class="confirm-cancel" (click)="confirming.set(false)">Cancelar</button>
+      <button type="button" class="confirm-delete" (click)="removed.emit()">Excluir</button>
+    </div>
+  </div>
+}
