@@ -34,7 +34,7 @@ $avatar: 34px;
     background-color 0.2s,
     color 0.2s;
 
-  span {
+  .material-symbols-outlined {
     font-size: 22px;
   }
 
@@ -52,8 +52,12 @@ $avatar: 34px;
 
 .badge {
   position: absolute;
-  top: 4px;
-  right: 2px;
+  top: 3px;
+  right: 1px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   min-width: 18px;
   height: 18px;
@@ -61,8 +65,8 @@ $avatar: 34px;
 
   font-size: 10px;
   font-weight: 700;
-  line-height: 14px;
-  text-align: center;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--text-on-accent);
   background-color: var(--accent);
   border: 2px solid var(--surface);
