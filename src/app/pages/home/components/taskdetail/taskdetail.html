@@ -50,13 +50,58 @@
           </h3>
 
           <div class="editable editable-description">
-            <textarea
+            <!-- aceita imagem colada com Ctrl+V no meio do texto -->
+            <app-description-editor
               class="description-input"
               name="description"
-              placeholder="Clique para adicionar uma descrição..."
               aria-label="Descrição"
-              [(ngModel)]="description"></textarea>
+              placeholder="Clique para adicionar uma descrição..."
+              [(ngModel)]="description" />
             <span class="material-symbols-outlined edit-hint">edit</span>
+          </div>
+
+          <!-- alinhado com a caixa da descrição (que sobra 10px pra esquerda) -->
+          <div class="attachments-field">
+            @if (attachments().length || uploadingCount()) {
+              <div class="attachments">
+                @for (attachment of attachments(); track attachment.id) {
+                  <app-attachment-chip
+                    [fileName]="attachment.fileName"
+                    [size]="attachment.size"
+                    [previewUrl]="attachmentPreview(attachment)"
+                    [href]="attachmentUrl(attachment)"
+                    (remove)="removeAttachment(attachment)" />
+                }
+                @if (uploadingCount()) {
+                  <div class="attachment-uploading">
+                    <span class="spinner"></span>
+                    Enviando {{ uploadingCount() }} {{ uploadingCount() === 1 ? 'arquivo' : 'arquivos' }}...
+                  </div>
+                }
+              </div>
+            }
+
+            <button
+              type="button"
+              class="attach-button"
+              [disabled]="!canAttach"
+              (click)="fileInput.click()">
+              <span class="attach-icon">
+                <span class="material-symbols-outlined">attach_file</span>
+              </span>
+              <span class="attach-text">
+                <span class="attach-title">Anexar arquivo</span>
+                <span class="attach-hint">PDF, Word, Excel, imagens... até {{ maxFileSizeLabel }}</span>
+              </span>
+              <span class="attach-count">{{ attachments().length }}/{{ maxFiles }}</span>
+            </button>
+            <input
+              #fileInput
+              type="file"
+              multiple
+              hidden
+              [accept]="accept"
+              (change)="onFileSelected(fileInput)">
           </div>
         </section>
       </main>

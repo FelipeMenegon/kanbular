@@ -1,18 +1,43 @@
-import { Component, HostListener, OnInit, inject, input } from '@angular/core';
+import { Component, HostListener, OnInit, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../../../shared/services/task.service';
+import { AttachmentService } from '../../../../shared/services/attachment.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Task } from '../../../../shared/models/task';
+import { Attachment } from '../../../../shared/models/attachment';
+import { AttachmentChip } from '../attachment-chip/attachment-chip';
+import { DescriptionEditor } from '../description-editor/description-editor';
+import {
+  ACCEPT_ATTRIBUTE,
+  MAX_FILES_PER_TASK,
+  MAX_FILE_SIZE,
+  formatSize,
+  isImage,
+  validateFile,
+} from '../../../../shared/utils/attachments';
 
 @Component({
   selector: 'app-taskdetail',
-  imports: [FormsModule],
+  imports: [FormsModule, AttachmentChip, DescriptionEditor],
   templateUrl: './taskdetail.html',
   styleUrl: './taskdetail.scss',
 })
 export class Taskdetail implements OnInit {
   private taskService = inject(TaskService);
+  private attachmentService = inject(AttachmentService);
+  private toast = inject(ToastService);
 
   task = input.required<Task>();
+
+  // anexos são salvos na hora (não esperam o botão Salvar)
+  attachments = signal<Attachment[]>([]);
+  uploadingCount = signal(0);
+
+  readonly accept = ACCEPT_ATTRIBUTE;
+  readonly maxFiles = MAX_FILES_PER_TASK;
+  readonly maxFileSizeLabel = formatSize(MAX_FILE_SIZE);
+
+  private descriptionEditor = viewChild(DescriptionEditor);
 
   title = '';
   description = '';
@@ -34,6 +59,77 @@ export class Taskdetail implements OnInit {
 
   ngOnInit() {
     this.reset();
+    this.loadAttachments();
+  }
+
+  private loadAttachments() {
+    this.attachmentService.list(this.task().id).subscribe({
+      next: (attachments) => this.attachments.set(attachments),
+      error: () => this.toast.error('Não foi possível carregar os anexos'),
+    });
+  }
+
+  attachmentUrl(attachment: Attachment) {
+    return this.attachmentService.url(attachment.id);
+  }
+
+  attachmentPreview(attachment: Attachment) {
+    return isImage(attachment.fileName) ? this.attachmentService.url(attachment.id) : null;
+  }
+
+  get canAttach() {
+    return this.attachments().length + this.uploadingCount() < MAX_FILES_PER_TASK;
+  }
+
+  onFileSelected(input: HTMLInputElement) {
+    this.uploadFiles(Array.from(input.files ?? []));
+    input.value = '';
+  }
+
+  private uploadFiles(files: File[]) {
+    let room = MAX_FILES_PER_TASK - this.attachments().length - this.uploadingCount();
+    const errors: string[] = [];
+
+    for (const file of files) {
+      const error = validateFile(file);
+      if (error) {
+        errors.push(error);
+        continue;
+      }
+      if (room <= 0) {
+        errors.push(`Limite de ${MAX_FILES_PER_TASK} anexos por tarefa`);
+        break;
+      }
+      room--;
+
+      this.uploadingCount.update((n) => n + 1);
+      this.attachmentService.upload(this.task().id, file).subscribe({
+        next: (attachment) => {
+          this.uploadingCount.update((n) => n - 1);
+          this.attachments.update((list) => [...list, attachment]);
+        },
+        error: () => {
+          this.uploadingCount.update((n) => n - 1);
+          this.toast.error(`Não foi possível anexar "${file.name}"`);
+        },
+      });
+    }
+
+    if (errors.length === 1) this.toast.error(errors[0]);
+    else if (errors.length > 1) this.toast.error(`${errors.length} arquivos não foram anexados`);
+  }
+
+  removeAttachment(attachment: Attachment) {
+    if (!confirm(`Remover o anexo "${attachment.fileName}"?`)) return;
+
+    this.attachments.update((list) => list.filter((a) => a.id !== attachment.id));
+    this.attachmentService.delete(attachment.id).subscribe({
+      next: () => this.toast.success('Anexo removido'),
+      error: () => {
+        this.toast.error('Não foi possível remover o anexo');
+        this.loadAttachments();
+      },
+    });
   }
 
   get currentStatus() {
@@ -67,8 +163,9 @@ export class Taskdetail implements OnInit {
     );
   }
 
+  // espera as imagens coladas na descrição terminarem de subir
   get canSave() {
-    return this.isDirty && this.title.trim().length > 0;
+    return this.isDirty && this.title.trim().length > 0 && !this.descriptionEditor()?.uploading();
   }
 
   reset() {

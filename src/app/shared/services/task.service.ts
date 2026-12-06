@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, finalize, forkJoin } from 'rxjs';
+import { Observable, catchError, concatMap, finalize, forkJoin, from, map, of, toArray } from 'rxjs';
 import { Task } from '../models/task';
 import { ToastService } from './toast.service';
+import { AttachmentService } from './attachment.service';
 import { matchesTask } from '../utils/search';
 
 // tempo mínimo do loader na tela: com a API local a resposta chega em poucos ms
@@ -15,6 +16,7 @@ const MIN_LOADING_MS = 1400;
 export class TaskService {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
+  private attachments = inject(AttachmentService);
   private apiUrl = 'http://localhost:5057/api/tasks';
 
   tasks = signal<Task[]>([]);
@@ -154,11 +156,43 @@ export class TaskService {
     });
   }
 
-  // POST /api/tasks
-  createTask(title: string, description: string, priority: 'low' | 'medium' | 'high') {
-    this.http.post<Task>(this.apiUrl, { title, description, priority }).subscribe((task) => {
-      this.tasks.update((tasks) => [...tasks, { ...task, createdAt: new Date(task.createdAt) }]);
+  // POST /api/tasks, depois sobe os anexos (um por vez) pra task criada
+  createTask(
+    title: string,
+    description: string,
+    priority: 'low' | 'medium' | 'high',
+    files: File[] = [],
+  ) {
+    this.http.post<Task>(this.apiUrl, { title, description, priority }).subscribe({
+      next: (task) => {
+        this.tasks.update((tasks) => [...tasks, { ...task, createdAt: new Date(task.createdAt) }]);
+        if (files.length) this.uploadAttachments(task.id, files);
+      },
+      error: () => this.toast.error('Não foi possível criar a tarefa'),
     });
+  }
+
+  private uploadAttachments(taskId: number, files: File[]) {
+    from(files)
+      .pipe(
+        concatMap((file) =>
+          this.attachments.upload(taskId, file).pipe(
+            map(() => null),
+            catchError(() => of(file.name)), // um arquivo com erro não impede os outros
+          ),
+        ),
+        toArray(),
+      )
+      .subscribe((results) => {
+        const failed = results.filter((name): name is string => name !== null);
+        if (!failed.length) return;
+
+        this.toast.error(
+          failed.length === 1
+            ? `Não foi possível anexar "${failed[0]}"`
+            : `Não foi possível anexar ${failed.length} arquivos`,
+        );
+      });
   }
 
   // salva o que mudou no modal de detalhes (campos e/ou coluna) e avisa com um toast só

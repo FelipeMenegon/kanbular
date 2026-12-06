@@ -40,6 +40,7 @@ public class TasksController : ControllerBase
 
         _db.Tasks.Add(task);
         await _db.SaveChangesAsync();
+        await InlineImages.SyncAsync(_db, task);
 
         return task;
     }
@@ -56,6 +57,7 @@ public class TasksController : ControllerBase
         task.Priority = request.Priority;
 
         await _db.SaveChangesAsync();
+        await InlineImages.SyncAsync(_db, task);
 
         return task;
     }

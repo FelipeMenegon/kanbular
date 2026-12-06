@@ -148,7 +148,8 @@ $border: var(--border);
 }
 
 input,
-textarea {
+textarea,
+.description-input {
   width: 100%;
   padding: 10px 12px;
 
@@ -186,6 +187,30 @@ textarea {
   min-height: 96px;
   resize: vertical;
   line-height: 1.5;
+}
+
+// editor da descrição (aceita imagem colada): cresce com o conteúdo até um limite
+.description-input {
+  min-height: 96px;
+  max-height: 320px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+/* Anexos: logo abaixo da descrição */
+
+.attachments-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+
+.attachments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
 }
 
 /* Prioridade: mesmas cores dos chips dos cards */
@@ -344,7 +369,8 @@ textarea {
 // evita o zoom automático do iPhone ao focar o campo (fonte < 16px)
 @media (pointer: coarse) {
   input,
-  textarea {
+  textarea,
+  .description-input {
     font-size: 16px;
   }
 }
