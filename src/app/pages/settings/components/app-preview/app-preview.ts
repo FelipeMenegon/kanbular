@@ -82,8 +82,14 @@ export class AppPreview {
     if (showFavorites) {
       sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
     }
+    const open = this.projects.active();
+    if (open) {
+      sections.push({ id: 'open', title: 'Aberto', items: [open] });
+    }
     if (showRecent) {
-      const recent = this.projects.sorted().filter((p) => !showFavorites || !p.favorite);
+      const recent = this.projects
+        .sorted()
+        .filter((p) => p.id !== open?.id && (!showFavorites || !p.favorite));
       sections.push({ id: 'recent', title: 'Recentes', items: recent });
     }
 

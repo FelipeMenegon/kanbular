@@ -21,7 +21,7 @@
       }
     </ul>
 
-    <!-- atalhos pros projetos: favoritos e, abaixo, os recentes -->
+    <!-- atalhos pros projetos: favoritos, o projeto aberto e, abaixo, os recentes -->
     @for (section of sections(); track section.id) {
       <section class="projects" [attr.aria-labelledby]="'menu-' + section.id + '-title'">
         <p class="section-label" [id]="'menu-' + section.id + '-title'">
