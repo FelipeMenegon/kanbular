@@ -52,9 +52,9 @@ export class Taskdetail implements OnInit {
 
   get createdAgo() {
     const days = Math.floor((Date.now() - new Date(this.task().createdAt).getTime()) / 86_400_000);
-    if (days <= 0) return 'hoje';
-    if (days === 1) return 'ontem';
-    return `há ${days} dias`;
+    if (days <= 0) return 'Hoje';
+    if (days === 1) return 'Ontem';
+    return `Há ${days} dias`;
   }
 
   get isDirty() {
