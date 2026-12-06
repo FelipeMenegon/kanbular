@@ -15,6 +15,29 @@
       "request": "launch",
       "preLaunchTask": "npm: test",
       "url": "http://localhost:9876/debug.html"
+    },
+    {
+      // sobe o Postgres (docker), compila e roda a API com o depurador
+      "name": "API (.NET)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "api: build",
+      "program": "${workspaceFolder}/backend/Kanbular.Api/bin/Debug/net10.0/Kanbular.Api.dll",
+      "cwd": "${workspaceFolder}/backend/Kanbular.Api",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5057"
+      },
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    }
+  ],
+  "compounds": [
+    {
+      // F5 com esse selecionado: API + front juntos; parar um para os dois
+      "name": "Kanbular (Front + API)",
+      "configurations": ["API (.NET)", "ng serve"],
+      "stopAll": true
     }
   ]
 }
