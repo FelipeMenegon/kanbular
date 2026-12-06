@@ -373,6 +373,22 @@
   }
 }
 
+// no lugar da barra quando não há nada pra dividir
+.split-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+
+  font-size: 13px;
+  color: var(--text-muted);
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--done);
+  }
+}
+
 .empty-page {
   display: flex;
   flex-direction: column;

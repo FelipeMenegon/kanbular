@@ -182,10 +182,17 @@
             </div>
             <div>
               <h3>Prioridade das abertas</h3>
-              <app-segment-bar
-                [segments]="prioritySegments()"
-                ariaLabel="Tarefas abertas por prioridade"
-              ></app-segment-bar>
+              @if (stats().open) {
+                <app-segment-bar
+                  [segments]="prioritySegments()"
+                  ariaLabel="Tarefas abertas por prioridade"
+                ></app-segment-bar>
+              } @else {
+                <p class="split-empty">
+                  <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                  Nenhuma tarefa aberta
+                </p>
+              }
             </div>
           </div>
         </app-chart-card>
