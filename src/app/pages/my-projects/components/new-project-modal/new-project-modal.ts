@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { PROJECT_COLORS, ProjectColor } from '../../../../shared/models/project';
+import { PROJECT_COLORS, PROJECT_STYLES, ProjectColor, ProjectStyle } from '../../../../shared/models/project';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 
@@ -19,10 +19,12 @@ export class NewProjectModal implements AfterViewInit {
   private nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
 
   readonly colors = PROJECT_COLORS;
+  readonly styles = PROJECT_STYLES;
   readonly maxLength = MAX_NAME_LENGTH;
 
   readonly name = signal('');
   readonly color = signal<ProjectColor>('purple');
+  readonly style = signal<ProjectStyle>('gradient');
 
   ngAfterViewInit() {
     this.nameInput().nativeElement.focus();
@@ -37,7 +39,7 @@ export class NewProjectModal implements AfterViewInit {
       return;
     }
 
-    this.projects.create(name, this.color());
+    this.projects.create(name, this.color(), this.style());
     this.toast.success('Projeto criado');
     this.close();
   }

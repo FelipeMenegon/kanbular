@@ -1,13 +1,11 @@
-// a capa vem de --project-cover, definida pelo data-color do host
-// (ver styles/_project-colors.scss)
+// fundo, texto e borda vêm da classe global .project-cover, conforme o
+// data-color e o data-style do host (ver styles/_project-colors.scss)
 :host {
   position: relative;
   display: block;
   height: 112px;
 
   overflow: hidden;
-  color: #ffffff;
-  background: var(--project-cover);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
 
@@ -245,5 +243,41 @@
   :host,
   .board-action {
     transition: none;
+  }
+}
+
+/* ---------- estilo "Tracejado": fundo claro, então os detalhes usam a cor do tema ---------- */
+
+:host([data-style='dashed']) {
+  .board-name {
+    text-shadow: none;
+  }
+
+  .board-badge {
+    color: var(--project-solid);
+    background-color: color-mix(in srgb, var(--project-solid) 14%, transparent);
+  }
+
+  .board-action {
+    color: var(--text-muted);
+
+    &:hover {
+      color: var(--text);
+      background-color: var(--hover-overlay);
+    }
+
+    &:focus-visible {
+      outline-color: var(--project-solid);
+    }
+
+    &.star.on {
+      color: var(--medium);
+    }
+  }
+}
+
+@media (hover: hover) {
+  :host([data-style='dashed']:hover)::before {
+    background-color: color-mix(in srgb, var(--project-solid) 6%, transparent);
   }
 }

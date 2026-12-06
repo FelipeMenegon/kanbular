@@ -118,7 +118,8 @@
   overflow-y: auto;
 }
 
-// mini quadro com a cor e o nome escolhidos
+// mini quadro com a cor, o estilo e o nome escolhidos
+// (cor de fundo/texto/borda vêm do .project-cover global)
 .preview {
   display: flex;
   flex-direction: column;
@@ -128,10 +129,12 @@
   height: 120px;
   padding: 14px 16px;
 
-  color: #ffffff;
-  background: var(--project-cover);
   border-radius: 12px;
   transition: background 0.25s ease;
+}
+
+.preview[data-style='dashed'] .preview-name {
+  text-shadow: none;
 }
 
 .preview-name {
@@ -163,6 +166,81 @@
       height: 24px;
     }
   }
+}
+
+// no tracejado o fundo é claro: as colunas usam a própria cor
+.preview[data-style='dashed'] .preview-columns span {
+  background-color: color-mix(in srgb, var(--project-solid) 22%, transparent);
+}
+
+/* Estilo */
+
+.styles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 7px; // o legend não respeita o gap do fieldset
+}
+
+.style-option {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 8px 8px 10px;
+
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s;
+
+  // o radio fica invisível por cima da opção (continua acessível pelo teclado)
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+
+  &:has(input:checked) {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-text);
+
+    .style-label {
+      color: var(--accent-strong-text);
+    }
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+.style-thumb {
+  width: 100%;
+  height: 40px;
+  border-radius: 7px;
+  transition: background 0.25s ease;
+}
+
+.style-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 0.2s;
 }
 
 .field {
@@ -234,8 +312,6 @@ input[type='text'] {
   width: 44px;
   height: 32px;
 
-  color: #ffffff;
-  background: var(--project-cover);
   border-radius: 8px;
   cursor: pointer;
 
@@ -264,6 +340,11 @@ input[type='text'] {
 
   &:hover {
     transform: translateY(-1px);
+  }
+
+  // fundo claro no tracejado: o check usa a própria cor
+  &[data-style='dashed'] {
+    color: var(--project-solid);
   }
 
   &:has(input:checked) {

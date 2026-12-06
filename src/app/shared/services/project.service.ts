@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Project, ProjectColor } from '../models/project';
+import { Project, ProjectColor, ProjectStyle } from '../models/project';
 
 const STORAGE_KEY = 'kanbular-projects';
 const ACTIVE_KEY = 'kanbular-active-project';
@@ -37,11 +37,12 @@ export class ProjectService {
     this.creating.set(false);
   }
 
-  create(name: string, color: ProjectColor): Project {
+  create(name: string, color: ProjectColor, style: ProjectStyle): Project {
     const project: Project = {
       id: this.newId(),
       name: name.trim(),
       color,
+      style,
       favorite: false,
       createdAt: new Date().toISOString(),
     };
@@ -85,7 +86,10 @@ export class ProjectService {
   private load(): Project[] {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as Project[];
+      // projetos salvos antes de existir o estilo ficam com o degradê
+      if (saved) {
+        return (JSON.parse(saved) as Project[]).map((p) => ({ ...p, style: p.style ?? 'gradient' }));
+      }
     } catch {
       // JSON inválido ou storage bloqueado: começa do projeto padrão
     }
@@ -96,6 +100,7 @@ export class ProjectService {
         id: 'area-central',
         name: 'Área Central',
         color: 'purple',
+        style: 'gradient',
         favorite: true,
         createdAt: new Date().toISOString(),
       },
