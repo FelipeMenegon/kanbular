@@ -9,13 +9,15 @@
 // .project-cover + data-style="..." aplica o estilo escolhido. É usado no card
 // da grade, na prévia e nas bolinhas de cor do modal de novo projeto.
 
+// (início do degradê, fim do degradê, cor sólida). Tons mais suaves, com
+// pouca saturação, mas ainda escuros o bastante pro texto branco.
 $project-colors: (
-  'purple': (#8b3dff, #5b0fc4, #6d1fe0),
-  'blue': (#4f8ff7, #1d4ed8, #2f6fe8),
-  'teal': (#22b8a6, #0f766e, #14958a),
-  'green': (#3cbf6a, #15803d, #1f9a4c),
-  'orange': (#fb923c, #c2410c, #e0601a),
-  'pink': (#f0569e, #a21d5a, #d63a80),
+  'purple': (#9a78d8, #6b4fa8, #7f62bf),
+  'blue': (#7398d8, #4a68a6, #5a7cbd),
+  'teal': (#62aba3, #3f7d77, #4d918a),
+  'green': (#73ad84, #48805a, #59946b),
+  'orange': (#e0a070, #b06e45, #c48055),
+  'pink': (#d483a6, #a0587c, #b86b8f),
 );
 
 @each $name, $shades in $project-colors {
