@@ -21,10 +21,10 @@
       <span class="p-logo">
         <img
           class="logo-full"
-          [src]="theme() === 'dark' ? 'assets/logos/logo-dark.png' : 'assets/logos/logo.png'"
+          [src]="logo()"
           alt=""
         />
-        <img class="logo-mini" src="assets/logos/logo-mini.png" alt="" />
+        <img class="logo-mini" [src]="logoMini()" alt="" />
       </span>
       <span class="p-search">
         <span class="material-symbols-outlined">search</span>

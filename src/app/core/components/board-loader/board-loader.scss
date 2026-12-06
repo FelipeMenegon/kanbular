@@ -150,10 +150,16 @@ $k-arm-down-angle: -41deg;
   width: $tile;
   height: $tile;
 
-  background: linear-gradient(145deg, #7426ff 0%, #5800f5 55%, #4b00d8 100%);
+  // --logo segue a cor de destaque, igual ao selo do logo no header
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--logo), #ffffff 12%) 0%,
+    color-mix(in srgb, var(--logo), #000000 4%) 55%,
+    color-mix(in srgb, var(--logo), #000000 15%) 100%
+  );
   border-radius: $radius;
   box-shadow:
-    0 20px 40px -14px rgba(88, 0, 245, 0.6),
+    0 20px 40px -14px color-mix(in srgb, var(--logo) 60%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
   animation: tilePop $cycle $ease infinite;

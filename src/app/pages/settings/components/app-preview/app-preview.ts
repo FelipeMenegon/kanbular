@@ -3,7 +3,7 @@ import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { MENU_ITEMS } from '../../../../shared/models/menu';
 import { Account } from '../../../../shared/services/account.service';
 import { ProjectService } from '../../../../shared/services/project.service';
-import { AccentColor, Theme } from '../../../../shared/services/theme.service';
+import { AccentColor, Theme, logoSrc } from '../../../../shared/services/theme.service';
 import { MenuDraft } from '../../settings-draft';
 
 const ACCENT_NAMES: Record<AccentColor, string> = {
@@ -64,6 +64,9 @@ export class AppPreview {
   readonly columns = COLUMNS;
 
   readonly collapsed = computed(() => this.menu().collapsed);
+
+  readonly logo = computed(() => logoSrc('full', this.theme(), this.accent()));
+  readonly logoMini = computed(() => logoSrc('mini', this.theme(), this.accent()));
 
   readonly items = computed(() =>
     this.menu()
