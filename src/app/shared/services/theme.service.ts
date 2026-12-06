@@ -22,7 +22,14 @@ const STORAGE_KEY = 'kanbular-theme';
 const ACCENT_KEY = 'kanbular-accent';
 const MOTION_KEY = 'kanbular-reduce-motion';
 
-const LOGOS = ['assets/logos/logo.png', 'assets/logos/logo-dark.png'];
+// Logos com o selo do "K" na cor de destaque. O roxo é o arquivo original;
+// as outras cores são cópias com só o selo recolorido (logo-blue.png etc.).
+export type LogoVariant = 'full' | 'mini';
+
+export function logoSrc(variant: LogoVariant, theme: Theme, accent: AccentColor) {
+  const base = variant === 'mini' ? 'logo-mini' : theme === 'dark' ? 'logo-dark' : 'logo';
+  return `assets/logos/${base}${accent === 'purple' ? '' : '-' + accent}.png`;
+}
 
 const BUBBLE_DURATION = 650;
 const BUBBLE_EASING = 'cubic-bezier(0.65, 0, 0.35, 1)';
@@ -54,6 +61,9 @@ export class ThemeService {
   // cor dos destaques (botões, item ativo do menu, foco)
   readonly accent = signal<AccentColor>(this.savedAccent());
 
+  readonly logo = computed(() => logoSrc('full', this.theme(), this.accent()));
+  readonly logoMini = computed(() => logoSrc('mini', this.theme(), this.accent()));
+
   // desliga transições e animações do app todo (inclusive a bolha do tema)
   readonly reducedMotion = signal(this.read(MOTION_KEY) === 'true');
 
@@ -77,11 +87,15 @@ export class ThemeService {
       this.systemTheme.set(this.readSystemTheme());
     });
 
-    // deixa os dois logos em cache: na transição a tela nova é "fotografada"
-    // na hora, e um logo ainda carregando apareceria em branco
-    if (this.window?.Image) {
-      for (const src of LOGOS) new this.window.Image().src = src;
-    }
+    // deixa os logos claro e escuro da cor atual em cache: na transição de tema
+    // a tela nova é "fotografada" na hora, e um logo ainda carregando sairia em branco
+    effect(() => {
+      const accent = this.accent();
+      if (!this.window?.Image) return;
+      for (const theme of ['light', 'dark'] as const) {
+        new this.window.Image().src = logoSrc('full', theme, accent);
+      }
+    });
   }
 
   // origin: o botão clicado; a bolinha do tema novo nasce do centro dele
