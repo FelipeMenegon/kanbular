@@ -10,6 +10,11 @@ const leaveSettings: CanDeactivateFn<{ canLeave(): boolean }> = (page, _route, _
 export const routes: Routes = [
   { path: '', component: Kanban, title: 'Kanbular' },
   {
+    path: 'login',
+    loadComponent: () => import('./pages/auth/auth').then((m) => m.Auth),
+    title: 'Entrar | Kanbular',
+  },
+  {
     path: 'my-projects',
     loadComponent: () => import('./pages/my-projects/my-projects').then((m) => m.MyProjects),
     title: 'Meus Projetos | Kanbular',

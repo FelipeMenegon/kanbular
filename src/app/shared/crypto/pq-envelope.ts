@@ -56,10 +56,7 @@ export interface SealedCredentials {
 }
 
 export type AuthCryptoFailure =
-  | 'missing-server-key'
-  | 'malformed-handshake'
-  | 'expired-handshake'
-  | 'bad-signature';
+  'missing-server-key' | 'malformed-handshake' | 'expired-handshake' | 'bad-signature';
 
 export class AuthCryptoError extends Error {
   constructor(readonly reason: AuthCryptoFailure) {
@@ -157,9 +154,14 @@ export function verifyHandshake(
 
   let valid = false;
   try {
-    valid = ml_dsa65.verify(signature, handshakeTranscript(id, expiresAt, kemPublicKey), serverKey, {
-      context: encoder.encode(HANDSHAKE_CONTEXT),
-    });
+    valid = ml_dsa65.verify(
+      signature,
+      handshakeTranscript(id, expiresAt, kemPublicKey),
+      serverKey,
+      {
+        context: encoder.encode(HANDSHAKE_CONTEXT),
+      },
+    );
   } catch {
     valid = false;
   }
@@ -168,14 +170,25 @@ export function verifyHandshake(
   return kemPublicKey;
 }
 
-// Cifra as credenciais pra chave ML-KEM do handshake (já verificada).
+// <ArrayBuffer>: o Web Crypto não aceita bytes sobre SharedArrayBuffer
+export interface Encapsulation {
+  cipherText: Uint8Array<ArrayBuffer>;
+  sharedSecret: Uint8Array<ArrayBuffer>;
+}
+
+// ML-KEM-768: gera um segredo que só o dono da chave do handshake recupera.
+export function encapsulate(kemPublicKey: Uint8Array): Encapsulation {
+  // o noble sempre cria os bytes sobre um ArrayBuffer comum; só a tipagem é genérica
+  return ml_kem768.encapsulate(kemPublicKey) as Encapsulation;
+}
+
+// Cifra as credenciais com o segredo encapsulado. Apaga o segredo no fim.
 export async function sealCredentials(
   handshakeId: string,
-  kemPublicKey: Uint8Array,
+  { cipherText, sharedSecret }: Encapsulation,
   purpose: AuthPurpose,
   credentials: Record<string, string>,
 ): Promise<SealedCredentials> {
-  const { cipherText, sharedSecret } = ml_kem768.encapsulate(kemPublicKey);
   const plaintext = encoder.encode(JSON.stringify(credentials));
 
   try {

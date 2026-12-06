@@ -1,14 +1,18 @@
-<app-header></app-header>
-
-<div class="layout">
-  <app-menu-bar></app-menu-bar>
-  <!-- "/" mostra o quadro (kanban) e "/my-projects" a lista de projetos -->
+@if (bare()) {
+  <!-- login: tela cheia, sem o layout do app -->
   <router-outlet />
+} @else {
+  <app-header></app-header>
 
-</div>
+  <div class="layout">
+    <app-menu-bar></app-menu-bar>
+    <!-- "/" mostra o quadro (kanban) e "/my-projects" a lista de projetos -->
+    <router-outlet />
+  </div>
 
-@if (taskService.isLoading()) {
-  <app-board-loader animate.leave="leaving"></app-board-loader>
+  @if (taskService.isLoading()) {
+    <app-board-loader animate.leave="leaving"></app-board-loader>
+  }
 }
 
 <app-toast></app-toast>

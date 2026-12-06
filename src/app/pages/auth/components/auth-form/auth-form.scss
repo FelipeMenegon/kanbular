@@ -1,0 +1,288 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+}
+
+.card {
+  padding: 28px 28px 22px;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-modal);
+}
+
+.card-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip,
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 8px;
+
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+.chip {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  color: var(--text-muted);
+  background-color: var(--chip);
+}
+
+.priority {
+  color: var(--high);
+  background-color: var(--high-bg);
+
+  .material-symbols-outlined {
+    font-size: 15px;
+  }
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.lead {
+  margin: 6px 0 20px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.mode {
+  display: flex;
+  margin-bottom: 20px;
+
+  button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 6px 0 12px;
+
+  color: var(--text-muted);
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  > .material-symbols-outlined {
+    font-size: 20px;
+  }
+
+  &:focus-within {
+    border-color: var(--accent-text);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &:has([aria-invalid='true']) {
+    border-color: var(--high);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+
+    font-size: 15px;
+    color: var(--text);
+    background: none;
+    border: none;
+    outline: none;
+  }
+}
+
+.reveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+  }
+
+  span {
+    font-size: 20px;
+  }
+}
+
+.field-error,
+.hint {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.field-error {
+  color: var(--high);
+}
+
+.hint {
+  color: var(--text-muted);
+}
+
+// tamanho da senha até o mínimo, nas cores das colunas: a fazer -> feito
+.meter {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  background-color: var(--surface-sunken);
+  border-radius: 4px;
+
+  span {
+    display: block;
+    height: 100%;
+    background-color: var(--doing);
+    border-radius: 4px;
+    transition:
+      width 0.25s ease,
+      background-color 0.25s;
+
+    &.ok {
+      background-color: var(--done);
+    }
+  }
+}
+
+.form-error {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--high);
+  background-color: var(--high-bg);
+  border-radius: 10px;
+
+  span {
+    font-size: 18px;
+  }
+}
+
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  margin-top: 4px;
+
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-on-accent);
+  background-color: var(--accent);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: progress;
+  }
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.status {
+  min-height: 18px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.note {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--accent-text);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
