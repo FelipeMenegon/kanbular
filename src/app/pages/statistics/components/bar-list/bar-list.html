@@ -1,0 +1,41 @@
+<ul class="list" [attr.aria-label]="ariaLabel()">
+  @for (row of rows(); track row.id) {
+    <li>
+      @if (interactive()) {
+        <button type="button" class="row" (click)="picked.emit(row)">
+          <ng-container *ngTemplateOutlet="content; context: { $implicit: row }"></ng-container>
+          <span class="material-symbols-outlined open" aria-hidden="true">arrow_outward</span>
+        </button>
+      } @else {
+        <div class="row">
+          <ng-container *ngTemplateOutlet="content; context: { $implicit: row }"></ng-container>
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<ng-template #content let-row>
+  <span class="name">
+    @if (row.swatch) {
+      <span
+        class="swatch project-cover"
+        [attr.data-color]="row.swatch.color"
+        [attr.data-style]="row.swatch.style"
+        aria-hidden="true"
+      ></span>
+    }
+    <span class="name-text">
+      <span class="label">{{ row.label }}</span>
+      @if (row.detail) {
+        <span class="detail">{{ row.detail }}</span>
+      }
+    </span>
+  </span>
+
+  <span class="track" aria-hidden="true">
+    <span class="fill" [style.width.%]="row.share" [style.background]="row.color"></span>
+  </span>
+
+  <span class="value">{{ row.valueLabel }}</span>
+</ng-template>

@@ -1,0 +1,491 @@
+import { Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Project } from '../../shared/models/project';
+import { ProjectService } from '../../shared/services/project.service';
+import { StatisticsService } from '../../shared/services/statistics.service';
+import { TaskService } from '../../shared/services/task.service';
+import { BarList, BarListItem } from './components/bar-list/bar-list';
+import { ChartCard, ChartTable } from './components/chart-card/chart-card';
+import { ChartSeries, LegendItem } from './components/chart-utils';
+import { ColumnChart } from './components/column-chart/column-chart';
+import { FlowChart } from './components/flow-chart/flow-chart';
+import { Segment, SegmentBar } from './components/segment-bar/segment-bar';
+import { buildDemoData } from './demo-data';
+import {
+  Granularity,
+  PRIORITY_LABELS,
+  RangeMonths,
+  STATUS_LABELS,
+  Status,
+  WEEKDAY_LABELS,
+  WEEKDAY_NAMES,
+  computeStats,
+  formatAge,
+  formatDayMonth,
+  formatDuration,
+  formatInteger,
+  formatNumber,
+} from './stats';
+
+// cor de cada coluna nos gráficos (as mesmas em todos)
+const STATUS_COLORS: Record<Status, string> = {
+  backlog: 'var(--chart-backlog)',
+  todo: 'var(--chart-todo)',
+  'in-progress': 'var(--chart-doing)',
+  done: 'var(--chart-done)',
+};
+
+// texto em cima de cada cor, nos blocos da barra segmentada
+const STATUS_INKS: Record<Status, string> = {
+  backlog: 'var(--chart-on-backlog)',
+  todo: '#ffffff',
+  'in-progress': '#1a1a1a',
+  done: '#ffffff',
+};
+
+const AGING_LIMIT = 6;
+
+export const RANGE_OPTIONS: { value: RangeMonths; label: string }[] = [
+  { value: 1, label: '1 mês' },
+  { value: 3, label: '3 meses' },
+  { value: 6, label: '6 meses' },
+  { value: 12, label: '12 meses' },
+];
+
+export const GRANULARITY_OPTIONS: { value: Granularity; label: string }[] = [
+  { value: 'week', label: 'Semana' },
+  { value: 'month', label: 'Mês' },
+];
+
+interface Kpi {
+  label: string;
+  value: string;
+  caption: string;
+  icon: string;
+  delta: { text: string; tone: 'good' | 'bad' | 'neutral'; icon: string } | null;
+}
+
+// Página "Estatísticas": como as tarefas entram, saem e andam pelo quadro.
+@Component({
+  imports: [ChartCard, ColumnChart, FlowChart, BarList, SegmentBar],
+  selector: 'app-statistics',
+  templateUrl: './statistics.html',
+  styleUrl: './statistics.scss',
+})
+export class Statistics {
+  private api = inject(StatisticsService);
+  private taskService = inject(TaskService);
+  private router = inject(Router);
+  readonly projects = inject(ProjectService);
+
+  readonly rangeOptions = RANGE_OPTIONS;
+  readonly granularityOptions = GRANULARITY_OPTIONS;
+
+  // ---- filtros (valem pra página toda) ----
+  readonly projectId = signal<number | null>(null);
+  readonly months = signal<RangeMonths>(6);
+  readonly granularity = signal<Granularity>('month');
+
+  // dados de exemplo: só em desenvolvimento
+  readonly canUseDemo = isDevMode();
+  readonly demo = signal(false);
+
+  private readonly now = signal(new Date());
+
+  readonly loading = this.api.loading;
+  readonly loaded = this.api.loaded;
+
+  private readonly demoData = computed(() => (this.demo() ? buildDemoData(this.now()) : null));
+
+  readonly projectList = computed<Project[]>(
+    () => this.demoData()?.projects ?? this.projects.sorted(),
+  );
+
+  readonly stats = computed(() => {
+    const demo = this.demoData();
+    return computeStats({
+      tasks: demo?.tasks ?? this.api.tasks(),
+      events: demo?.events ?? this.api.events(),
+      now: this.now(),
+      months: this.months(),
+      granularity: this.granularity(),
+      projectId: this.projectId(),
+    });
+  });
+
+  readonly hasTasks = computed(() => this.stats().total > 0);
+
+  constructor() {
+    this.api.load();
+  }
+
+  // ---- textos ----
+
+  readonly unit = computed(() => (this.granularity() === 'week' ? 'semana' : 'mês'));
+
+  readonly scopeText = computed(() => {
+    const id = this.projectId();
+    const project = id === null ? null : this.projectList().find((p) => p.id === id);
+    const range = RANGE_OPTIONS.find((r) => r.value === this.months())?.label ?? '';
+    return `${project?.name ?? 'Todos os projetos'} · desde ${formatDayMonth(this.stats().periodStart)} (${range})`;
+  });
+
+  // ---- KPIs ----
+
+  readonly kpis = computed<Kpi[]>(() => {
+    const s = this.stats();
+    const unit = this.unit();
+
+    return [
+      {
+        label: 'Entraram',
+        icon: 'login',
+        value: formatInteger(s.createdTotal),
+        caption: `média de ${formatNumber(s.avgCreated)} por ${unit}`,
+        delta: this.delta(s.createdTotal, s.previousCreated, 'neutral'),
+      },
+      {
+        label: 'Concluídas',
+        icon: 'task_alt',
+        value: formatInteger(s.completedTotal),
+        caption: `média de ${formatNumber(s.avgCompleted)} por ${unit}`,
+        delta: this.delta(s.completedTotal, s.previousCompleted, 'up-is-good'),
+      },
+      {
+        label: 'Em andamento agora',
+        icon: 'pending',
+        value: formatInteger(s.inProgress),
+        caption: `${formatInteger(s.open)} ${s.open === 1 ? 'tarefa aberta' : 'tarefas abertas'} no total`,
+        delta: null,
+      },
+      {
+        label: 'Tempo até concluir',
+        icon: 'timer',
+        value: formatDuration(s.leadTime.median),
+        caption: s.leadTime.count
+          ? `metade fica pronta nesse tempo · 85% em até ${formatDuration(s.leadTime.p85)}`
+          : 'conclua tarefas para medir',
+        delta: null,
+      },
+    ];
+  });
+
+  private delta(current: number, previous: number, mode: 'neutral' | 'up-is-good'): Kpi['delta'] {
+    if (!previous) return null;
+    const change = (current - previous) / previous;
+    const percent = Math.round(change * 100);
+    if (percent === 0)
+      return { text: 'igual ao período anterior', tone: 'neutral', icon: 'trending_flat' };
+
+    const up = percent > 0;
+    return {
+      text: `${up ? '+' : ''}${percent}% vs período anterior`,
+      tone: mode === 'neutral' ? 'neutral' : up ? 'good' : 'bad',
+      icon: up ? 'trending_up' : 'trending_down',
+    };
+  }
+
+  // ---- entrada × saída ----
+
+  readonly bucketLabels = computed(() => this.stats().buckets.map((b) => b.label));
+  readonly bucketTitles = computed(() => this.stats().buckets.map((b) => b.title));
+  readonly bucketPartial = computed(() => this.stats().buckets.map((b) => b.partial));
+
+  readonly flowSeries = computed<ChartSeries[]>(() => [
+    { key: 'in', name: 'Entraram', color: 'var(--chart-in)', values: this.stats().created },
+    { key: 'out', name: 'Concluídas', color: 'var(--chart-done)', values: this.stats().completed },
+  ]);
+
+  readonly flowLegend: LegendItem[] = [
+    { name: 'Entraram', color: 'var(--chart-in)', kind: 'bar' },
+    { name: 'Concluídas', color: 'var(--chart-done)', kind: 'bar' },
+  ];
+
+  readonly averages = computed(() => ({
+    in: `${formatNumber(this.stats().avgCreated)} por ${this.unit()}`,
+    out: `${formatNumber(this.stats().avgCompleted)} por ${this.unit()}`,
+  }));
+
+  // quanto o quadro cresceu (ou diminuiu) no período
+  readonly balance = computed(() => {
+    const diff = this.stats().createdTotal - this.stats().completedTotal;
+    return {
+      value: `${diff > 0 ? '+' : ''}${formatInteger(diff)}`,
+      text:
+        diff > 0
+          ? 'entraram mais tarefas do que saíram'
+          : diff < 0
+            ? 'saíram mais tarefas do que entraram'
+            : 'entrou o mesmo tanto que saiu',
+    };
+  });
+
+  readonly flowTable = computed<ChartTable>(() => {
+    const s = this.stats();
+    return {
+      head: ['Período', 'Entraram', 'Concluídas', 'Saldo'],
+      rows: s.buckets.map((b, i) => [
+        b.title + (b.partial ? ' (em andamento)' : ''),
+        formatInteger(s.created[i]),
+        formatInteger(s.completed[i]),
+        formatInteger(s.created[i] - s.completed[i]),
+      ]),
+    };
+  });
+
+  // ---- concluídas (vazão) ----
+
+  readonly doneSeries = computed<ChartSeries[]>(() => [
+    { key: 'done', name: 'Concluídas', color: 'var(--chart-done)', values: this.stats().completed },
+  ]);
+
+  readonly doneAverage = computed(() => ({
+    value: this.stats().avgCompleted,
+    label: `média ${formatNumber(this.stats().avgCompleted)}`,
+  }));
+
+  readonly doneTable = computed<ChartTable>(() => ({
+    head: ['Período', 'Concluídas'],
+    rows: this.stats().buckets.map((b, i) => [
+      b.title + (b.partial ? ' (em andamento)' : ''),
+      formatInteger(this.stats().completed[i]),
+    ]),
+  }));
+
+  // ---- tempo até concluir ----
+
+  readonly leadSeries = computed<ChartSeries[]>(() => [
+    {
+      key: 'lead',
+      name: 'Tarefas',
+      color: 'var(--chart-in)',
+      values: this.stats().leadTimeBins.map((b) => b.count),
+    },
+  ]);
+  readonly leadLabels = computed(() => this.stats().leadTimeBins.map((b) => b.label));
+  readonly leadTitles = computed(() => this.stats().leadTimeBins.map((b) => b.title));
+
+  readonly leadTable = computed<ChartTable>(() => ({
+    head: ['Tempo', 'Tarefas'],
+    rows: this.stats().leadTimeBins.map((b) => [b.title, formatInteger(b.count)]),
+  }));
+
+  readonly durations = computed(() => {
+    const s = this.stats();
+    return [
+      { label: 'Mediana', value: formatDuration(s.leadTime.median) },
+      { label: '85% em até', value: formatDuration(s.leadTime.p85) },
+      { label: 'Em andamento → concluída', value: formatDuration(s.cycleTime.median) },
+    ];
+  });
+
+  // ---- trabalho em aberto (fluxo acumulado sem as concluídas) ----
+  // As concluídas só crescem e achatariam as outras faixas; a vazão já tem
+  // gráficos próprios. Aqui importa onde o trabalho em aberto se acumula.
+
+  // de baixo pra cima: o que está andando fica apoiado no eixo
+  readonly openSeries = computed<ChartSeries[]>(() => {
+    const flow = this.stats().flow;
+    return (['in-progress', 'todo', 'backlog'] as Status[]).map((status) => ({
+      key: status,
+      name: STATUS_LABELS[status],
+      color: STATUS_COLORS[status],
+      values: flow.series[status],
+    }));
+  });
+
+  // a legenda segue a ordem em que as camadas aparecem (de cima pra baixo)
+  readonly openLegend: LegendItem[] = (['backlog', 'todo', 'in-progress'] as Status[]).map(
+    (status) => ({
+      name: STATUS_LABELS[status],
+      color: STATUS_COLORS[status],
+      kind: 'area',
+    }),
+  );
+
+  readonly hasOpenHistory = computed(() =>
+    this.openSeries().some((s) => s.values.some((v) => v > 0)),
+  );
+
+  readonly openTable = computed<ChartTable>(() => {
+    const flow = this.stats().flow;
+    const statuses: Status[] = ['backlog', 'todo', 'in-progress'];
+    return {
+      head: ['Dia', ...statuses.map((s) => STATUS_LABELS[s]), 'Total'],
+      rows: flow.dates
+        .map((date, i) => {
+          const values = statuses.map((s) => flow.series[s][i]);
+          return [
+            formatDayMonth(date),
+            ...values.map(formatInteger),
+            formatInteger(values.reduce((a, b) => a + b, 0)),
+          ];
+        })
+        .reverse(),
+    };
+  });
+
+  // ---- tarefas paradas ----
+
+  readonly agingItems = computed<BarListItem[]>(() =>
+    this.stats()
+      .aging.slice(0, AGING_LIMIT)
+      .map((item) => ({
+        id: item.task.id,
+        label: item.task.title,
+        value: item.ageMs,
+        valueLabel: formatAge(item.ageMs),
+        color: STATUS_COLORS[item.status],
+        detail: `${STATUS_LABELS[item.status]}${this.projectId() === null ? ' · ' + this.projectName(item.task.projectId) : ''}`,
+      })),
+  );
+
+  readonly agingTable = computed<ChartTable>(() => ({
+    head: ['Tarefa', 'Coluna', 'Desde', 'Parada há'],
+    rows: this.stats().aging.map((item) => [
+      item.task.title,
+      STATUS_LABELS[item.status],
+      formatDayMonth(item.since),
+      formatAge(item.ageMs),
+    ]),
+  }));
+
+  openTask(item: BarListItem) {
+    if (this.demo()) return;
+    const task = this.api.tasks().find((t) => t.id === item.id);
+    if (!task) return;
+    this.taskService.openTaskInProject(task);
+    this.router.navigateByUrl('/');
+  }
+
+  // ---- dia da semana ----
+
+  readonly weekdaySeries = computed<ChartSeries[]>(() => [
+    {
+      key: 'weekday',
+      name: 'Concluídas',
+      color: 'var(--chart-done)',
+      values: this.stats().weekday,
+    },
+  ]);
+
+  readonly weekdayLabels = WEEKDAY_LABELS;
+  readonly weekdayTitles = WEEKDAY_NAMES;
+
+  readonly bestWeekday = computed(() => {
+    const values = this.stats().weekday;
+    const max = Math.max(...values);
+    return max > 0 ? WEEKDAY_NAMES[values.indexOf(max)] : null;
+  });
+
+  readonly weekdayTable = computed<ChartTable>(() => ({
+    head: ['Dia', 'Concluídas'],
+    rows: WEEKDAY_NAMES.map((name, i) => [name, formatInteger(this.stats().weekday[i])]),
+  }));
+
+  // ---- situação atual ----
+
+  readonly statusSegments = computed<Segment[]>(() =>
+    (['backlog', 'todo', 'in-progress', 'done'] as Status[]).map((status) => ({
+      key: status,
+      name: STATUS_LABELS[status],
+      value: this.stats().statusNow[status],
+      color: STATUS_COLORS[status],
+      ink: STATUS_INKS[status],
+    })),
+  );
+
+  readonly prioritySegments = computed<Segment[]>(() => {
+    const open = this.stats().priorityOpen;
+    return [
+      {
+        key: 'high',
+        name: PRIORITY_LABELS.high,
+        value: open.high,
+        color: 'var(--high)',
+        ink: 'var(--chart-on-high)',
+      },
+      {
+        key: 'medium',
+        name: PRIORITY_LABELS.medium,
+        value: open.medium,
+        color: 'var(--medium)',
+        ink: '#1a1a1a',
+      },
+      {
+        key: 'low',
+        name: PRIORITY_LABELS.low,
+        value: open.low,
+        color: 'var(--low)',
+        ink: 'var(--chart-on-low)',
+      },
+    ];
+  });
+
+  readonly nowTable = computed<ChartTable>(() => {
+    const s = this.stats();
+    return {
+      head: ['Grupo', 'Tarefas'],
+      rows: [
+        ...(['backlog', 'todo', 'in-progress', 'done'] as Status[]).map((status) => [
+          `Coluna ${STATUS_LABELS[status]}`,
+          formatInteger(s.statusNow[status]),
+        ]),
+        ...(['high', 'medium', 'low'] as const).map((p) => [
+          `Prioridade ${PRIORITY_LABELS[p].toLowerCase()} (abertas)`,
+          formatInteger(s.priorityOpen[p]),
+        ]),
+      ],
+    };
+  });
+
+  // ---- por projeto (só com "Todos os projetos") ----
+
+  readonly showPerProject = computed(
+    () => this.projectId() === null && this.stats().perProject.length > 1,
+  );
+
+  readonly projectItems = computed<BarListItem[]>(() =>
+    this.stats().perProject.map((p) => {
+      const project = this.projectList().find((item) => item.id === p.projectId);
+      return {
+        id: p.projectId,
+        label: project?.name ?? 'Projeto',
+        value: p.completed,
+        valueLabel: formatInteger(p.completed),
+        color: 'var(--chart-done)',
+        detail: `${formatInteger(p.created)} ${p.created === 1 ? 'entrou' : 'entraram'}`,
+        swatch: project ? { color: project.color, style: project.style } : undefined,
+      };
+    }),
+  );
+
+  readonly projectTable = computed<ChartTable>(() => ({
+    head: ['Projeto', 'Entraram', 'Concluídas'],
+    rows: this.stats().perProject.map((p) => [
+      this.projectName(p.projectId),
+      formatInteger(p.created),
+      formatInteger(p.completed),
+    ]),
+  }));
+
+  private projectName(id: number) {
+    return this.projectList().find((p) => p.id === id)?.name ?? 'Projeto';
+  }
+
+  // ---- filtros ----
+
+  onProjectChange(value: string) {
+    this.projectId.set(value === '' ? null : Number(value));
+  }
+
+  toggleDemo() {
+    this.demo.update((on) => !on);
+    this.projectId.set(null);
+    this.now.set(new Date());
+  }
+
+  goToBoard() {
+    this.router.navigateByUrl('/');
+  }
+}

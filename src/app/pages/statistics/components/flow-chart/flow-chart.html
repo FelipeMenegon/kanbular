@@ -1,0 +1,92 @@
+@if (chart(); as c) {
+  <svg
+    class="chart"
+    [attr.width]="c.width"
+    [attr.height]="c.height"
+    [attr.viewBox]="'0 0 ' + c.width + ' ' + c.height"
+    role="img"
+    tabindex="0"
+    [attr.aria-label]="ariaLabel() + '. Use as setas para percorrer os dias.'"
+    (pointermove)="onPointerMove($event)"
+    (pointerleave)="hovered.set(null)"
+    (keydown)="onKeydown($event)"
+    (focus)="onFocus()"
+    (blur)="hovered.set(null)"
+  >
+    @for (tick of c.ticks; track tick.value) {
+      <line
+        class="grid"
+        [class.baseline]="tick.value === 0"
+        [attr.x1]="margin.left"
+        [attr.x2]="c.plotRight"
+        [attr.y1]="tick.y"
+        [attr.y2]="tick.y"
+      />
+      <text class="tick" [attr.x]="margin.left - 8" [attr.y]="tick.y" text-anchor="end" dy="0.32em">
+        {{ format(tick.value) }}
+      </text>
+    }
+
+    @for (layer of c.layers; track layer.key) {
+      @if (!layer.empty) {
+        <path class="area" [attr.d]="layer.area" [style.fill]="layer.color" />
+        <path class="line" [attr.d]="layer.line" [style.stroke]="layer.color" />
+      }
+    }
+
+    @for (tick of c.xTicks; track tick.x) {
+      <text
+        class="tick x"
+        [attr.x]="tick.x"
+        [attr.y]="c.height - 8"
+        [attr.text-anchor]="tick.anchor"
+      >
+        {{ tick.label }}
+      </text>
+    }
+
+    @if (active(); as point) {
+      <line
+        class="crosshair"
+        [attr.x1]="point.x"
+        [attr.x2]="point.x"
+        [attr.y1]="margin.top"
+        [attr.y2]="c.baseline"
+      />
+      @for (row of point.rows; track row.name) {
+        @if (row.value) {
+          <circle
+            class="dot"
+            [attr.cx]="point.x"
+            [attr.cy]="row.y"
+            r="4"
+            [style.fill]="row.color"
+          />
+        }
+      }
+    }
+  </svg>
+
+  @if (active(); as point) {
+    <div
+      class="tooltip"
+      [class.flip]="point.tipFlip"
+      [style.left.px]="point.tipFlip ? point.x - 12 : point.x + 12"
+      [style.top.px]="margin.top"
+      aria-live="polite"
+    >
+      <p class="tooltip-title">{{ point.title }}</p>
+      @for (row of point.rows; track row.name) {
+        <p class="tooltip-row">
+          <span class="key" [style.background]="row.color" aria-hidden="true"></span>
+          <strong>{{ format(row.value) }}</strong>
+          <span>{{ row.name }}</span>
+        </p>
+      }
+      <p class="tooltip-row total">
+        <strong>{{ format(point.total) }}</strong>
+        <span>no total</span>
+      </p>
+    </div>
+  }
+}

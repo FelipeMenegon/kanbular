@@ -1,0 +1,43 @@
+<div class="bar" role="list" [attr.aria-label]="ariaLabel()" (pointerleave)="hovered.set(null)">
+  @for (part of parts(); track part.key) {
+    @if (part.value > 0) {
+      <div
+        class="block"
+        role="listitem"
+        tabindex="0"
+        [attr.aria-label]="part.description"
+        [style.flex-grow]="part.value"
+        [style.background]="part.color"
+        [style.color]="part.ink"
+        [class.dim]="hovered() !== null && hovered() !== part.key"
+        (pointerenter)="hovered.set(part.key)"
+        (focus)="hovered.set(part.key)"
+        (blur)="hovered.set(null)"
+      >
+        @if (part.showLabel) {
+          <span aria-hidden="true">{{ part.percent }}</span>
+        }
+      </div>
+    }
+  }
+
+  @if (active(); as part) {
+    <div class="tooltip" aria-hidden="true">
+      <p class="tooltip-row">
+        <span class="key" [style.background]="part.color"></span>
+        <strong>{{ format(part.value) }}</strong>
+        <span>{{ part.name }} · {{ part.percent }}</span>
+      </p>
+    </div>
+  }
+</div>
+
+<ul class="legend">
+  @for (part of parts(); track part.key) {
+    <li [class.zero]="!part.value">
+      <span class="swatch" [style.background]="part.color" aria-hidden="true"></span>
+      <span class="name">{{ part.name }}</span>
+      <span class="count">{{ format(part.value) }}</span>
+    </li>
+  }
+</ul>

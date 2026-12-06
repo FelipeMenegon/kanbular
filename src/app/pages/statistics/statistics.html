@@ -1,0 +1,289 @@
+<div class="page">
+  <div class="page-header">
+    <div class="page-heading">
+      <span class="page-icon material-symbols-outlined" aria-hidden="true">monitoring</span>
+      <div>
+        <h1>Estatísticas</h1>
+        <p>{{ scopeText() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- filtros: valem pra todos os gráficos abaixo -->
+  <div class="filters" role="group" aria-label="Filtros das estatísticas">
+    <label class="select">
+      <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+      <span class="visually-hidden">Projeto</span>
+      <select [value]="projectId() ?? ''" (change)="onProjectChange($any($event.target).value)">
+        <option value="">Todos os projetos</option>
+        @for (project of projectList(); track project.id) {
+          <option [value]="project.id">{{ project.name }}</option>
+        }
+      </select>
+      <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
+    </label>
+
+    <div class="segmented" role="group" aria-label="Período">
+      @for (option of rangeOptions; track option.value) {
+        <button
+          type="button"
+          [class.selected]="months() === option.value"
+          [attr.aria-pressed]="months() === option.value"
+          (click)="months.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    <div class="segmented" role="group" aria-label="Agrupar por">
+      @for (option of granularityOptions; track option.value) {
+        <button
+          type="button"
+          [class.selected]="granularity() === option.value"
+          [attr.aria-pressed]="granularity() === option.value"
+          (click)="granularity.set(option.value)"
+        >
+          Por {{ option.label.toLowerCase() }}
+        </button>
+      }
+    </div>
+
+    @if (canUseDemo) {
+      <button
+        type="button"
+        class="demo-toggle"
+        [class.on]="demo()"
+        [attr.aria-pressed]="demo()"
+        title="Só aparece em desenvolvimento"
+        (click)="toggleDemo()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">science</span>
+        Dados de exemplo
+      </button>
+    }
+  </div>
+
+  @if (demo()) {
+    <p class="demo-banner" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">info</span>
+      <span>
+        Mostrando <strong>dados de exemplo gerados</strong> pra visualizar os gráficos. Nada disso
+        está nos seus quadros.
+      </span>
+    </p>
+  }
+
+  @if (loaded() && !hasTasks() && projectId() === null && !demo()) {
+    <div class="empty-page">
+      <span class="material-symbols-outlined" aria-hidden="true">insights</span>
+      <h2>Ainda não há tarefas pra analisar</h2>
+      <p>Crie e mova tarefas no quadro: as estatísticas aparecem aqui conforme o trabalho anda.</p>
+      <button type="button" class="purple-button" (click)="goToBoard()">Ir para o quadro</button>
+    </div>
+  } @else {
+    <div class="content" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+      <!-- números principais -->
+      <ul class="kpis">
+        @for (kpi of kpis(); track kpi.label) {
+          <li class="kpi">
+            <p class="kpi-label">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ kpi.icon }}</span>
+              {{ kpi.label }}
+            </p>
+            <p class="kpi-value">{{ kpi.value }}</p>
+            <p class="kpi-caption">{{ kpi.caption }}</p>
+            @if (kpi.delta; as delta) {
+              <p class="kpi-delta" [attr.data-tone]="delta.tone">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ delta.icon }}</span>
+                {{ delta.text }}
+              </p>
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="grid">
+        <!-- 1. entrada × saída -->
+        <app-chart-card
+          [wide]="true"
+          icon="swap_vert"
+          heading="Entrada × saída"
+          [subtitle]="'Tarefas criadas e concluídas por ' + unit()"
+          [legend]="flowLegend"
+          [table]="flowTable()"
+          [empty]="!stats().createdTotal && !stats().completedTotal"
+        >
+          <div summary class="summary">
+            <p>
+              <strong>{{ averages().in }}</strong>
+              <span>entram em média</span>
+            </p>
+            <p>
+              <strong>{{ averages().out }}</strong>
+              <span>saem em média</span>
+            </p>
+            <p>
+              <strong>{{ balance().value }}</strong>
+              <span>no período: {{ balance().text }}</span>
+            </p>
+          </div>
+
+          <app-column-chart
+            [labels]="bucketLabels()"
+            [titles]="bucketTitles()"
+            [partial]="bucketPartial()"
+            [series]="flowSeries()"
+            [height]="260"
+            [ariaLabel]="'Tarefas que entraram e foram concluídas por ' + unit()"
+          ></app-column-chart>
+        </app-chart-card>
+
+        <!-- 2. vazão -->
+        <app-chart-card
+          icon="task_alt"
+          [heading]="'Concluídas por ' + unit()"
+          subtitle="Quantas tarefas o time entrega, com a média do período"
+          [table]="doneTable()"
+          [empty]="!stats().completedTotal"
+          emptyText="Nenhuma tarefa foi concluída nesse período"
+        >
+          <app-column-chart
+            [labels]="bucketLabels()"
+            [titles]="bucketTitles()"
+            [partial]="bucketPartial()"
+            [series]="doneSeries()"
+            [average]="doneAverage()"
+            [ariaLabel]="'Tarefas concluídas por ' + unit()"
+          ></app-column-chart>
+        </app-chart-card>
+
+        <!-- 3. tempo até concluir -->
+        <app-chart-card
+          icon="timer"
+          heading="Tempo até concluir"
+          [subtitle]="'Da criação até a conclusão · ' + stats().leadTime.count + ' tarefas'"
+          [table]="leadTable()"
+          [empty]="!stats().leadTime.count"
+          emptyText="Conclua tarefas para medir quanto tempo elas levam"
+        >
+          <div summary class="summary compact">
+            @for (item of durations(); track item.label) {
+              <p>
+                <strong>{{ item.value }}</strong>
+                <span>{{ item.label }}</span>
+              </p>
+            }
+          </div>
+
+          <app-column-chart
+            [labels]="leadLabels()"
+            [titles]="leadTitles()"
+            [series]="leadSeries()"
+            [height]="200"
+            ariaLabel="Quantidade de tarefas por tempo até concluir"
+          ></app-column-chart>
+        </app-chart-card>
+
+        <!-- 4. trabalho em aberto (fluxo acumulado) -->
+        <app-chart-card
+          [wide]="true"
+          icon="stacked_line_chart"
+          heading="Trabalho em aberto"
+          subtitle="Quantas tarefas estavam esperando ou em andamento em cada dia. Uma faixa que engrossa mostra trabalho acumulando naquela coluna."
+          [legend]="openLegend"
+          [table]="openTable()"
+          [empty]="!hasOpenHistory()"
+          emptyText="Nenhuma tarefa em aberto nesse período"
+        >
+          <app-flow-chart
+            [dates]="stats().flow.dates"
+            [series]="openSeries()"
+            ariaLabel="Tarefas em aberto por coluna ao longo do tempo"
+          ></app-flow-chart>
+        </app-chart-card>
+
+        <!-- 5. tarefas paradas -->
+        <app-chart-card
+          icon="hourglass_bottom"
+          heading="Tarefas paradas"
+          subtitle="Abertas há mais tempo na mesma coluna (A Fazer e Em Andamento)"
+          [table]="agingTable()"
+          [empty]="!agingItems().length"
+          emptyText="Nenhuma tarefa em A Fazer ou Em Andamento"
+        >
+          <app-bar-list
+            [items]="agingItems()"
+            [interactive]="!demo()"
+            ariaLabel="Tarefas abertas há mais tempo"
+            (picked)="openTask($event)"
+          ></app-bar-list>
+        </app-chart-card>
+
+        <!-- 6. dia da semana -->
+        <app-chart-card
+          icon="calendar_view_week"
+          heading="Dia da semana"
+          [subtitle]="
+            bestWeekday()
+              ? 'Mais conclusões: ' + bestWeekday()
+              : 'Em que dias as tarefas são concluídas'
+          "
+          [table]="weekdayTable()"
+          [empty]="!stats().completedTotal"
+          emptyText="Nenhuma tarefa foi concluída nesse período"
+        >
+          <app-column-chart
+            [labels]="weekdayLabels"
+            [titles]="weekdayTitles"
+            [series]="weekdaySeries()"
+            [height]="200"
+            ariaLabel="Tarefas concluídas por dia da semana"
+          ></app-column-chart>
+        </app-chart-card>
+
+        <!-- 7. situação atual -->
+        <app-chart-card
+          [wide]="!showPerProject()"
+          icon="donut_small"
+          heading="Situação agora"
+          subtitle="Como o quadro está hoje, independente do período"
+          [table]="nowTable()"
+          [empty]="!hasTasks()"
+        >
+          <div class="splits">
+            <div>
+              <h3>Por coluna</h3>
+              <app-segment-bar
+                [segments]="statusSegments()"
+                ariaLabel="Tarefas por coluna"
+              ></app-segment-bar>
+            </div>
+            <div>
+              <h3>Abertas por prioridade</h3>
+              <app-segment-bar
+                [segments]="prioritySegments()"
+                ariaLabel="Tarefas abertas por prioridade"
+              ></app-segment-bar>
+            </div>
+          </div>
+        </app-chart-card>
+
+        <!-- 8. por projeto -->
+        @if (showPerProject()) {
+          <app-chart-card
+            icon="leaderboard"
+            heading="Por projeto"
+            subtitle="Concluídas no período, do mais ao menos produtivo"
+            [table]="projectTable()"
+          >
+            <app-bar-list
+              [items]="projectItems()"
+              ariaLabel="Tarefas concluídas por projeto"
+            ></app-bar-list>
+          </app-chart-card>
+        }
+      </div>
+    </div>
+  }
+</div>

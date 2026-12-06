@@ -60,6 +60,21 @@
   --done: #237a4b;
   --done-bg: #e1f4e9;
 
+  // gráficos (página Estatísticas). Validadas como paleta categórica no fundo
+  // dos cards: dá pra distinguir os pares vizinhos também com daltonismo.
+  // O backlog é cinza de propósito: "ainda não começou" fica em segundo plano.
+  --chart-in: #7640cf; // tarefas que entraram
+  --chart-done: #13956f; // concluídas (saída)
+  --chart-todo: #4475d2;
+  --chart-doing: #f08a24;
+  --chart-backlog: #c4c4cc;
+  --chart-grid: #efefef;
+  --chart-axis: #d4d4d4;
+  // texto em cima de blocos coloridos (branco ou quase preto, pelo contraste)
+  --chart-on-backlog: #1a1a1a;
+  --chart-on-high: #ffffff;
+  --chart-on-low: #ffffff;
+
   // sombras e camadas
   --overlay: rgba(20, 16, 28, 0.45);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
@@ -121,6 +136,17 @@
   --doing-bg: rgba(242, 181, 68, 0.14);
   --done: #5fcf8e;
   --done-bg: rgba(95, 207, 142, 0.14);
+
+  --chart-in: #9264f5;
+  --chart-done: #2bb08a;
+  --chart-todo: #5b8ff0;
+  --chart-doing: #e07a35;
+  --chart-backlog: #4a4a52;
+  --chart-grid: #1f1f1f;
+  --chart-axis: #383838;
+  --chart-on-backlog: #ffffff;
+  --chart-on-high: #1a1a1a;
+  --chart-on-low: #1a1a1a;
 
   --overlay: rgba(0, 0, 0, 0.7);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);

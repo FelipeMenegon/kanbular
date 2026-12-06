@@ -8,5 +8,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/my-projects/my-projects').then((m) => m.MyProjects),
     title: 'Meus Projetos | Kanbular',
   },
+  {
+    path: 'statistics',
+    loadComponent: () => import('./pages/statistics/statistics').then((m) => m.Statistics),
+    title: 'Estatísticas | Kanbular',
+  },
   { path: '**', redirectTo: '' },
 ];
