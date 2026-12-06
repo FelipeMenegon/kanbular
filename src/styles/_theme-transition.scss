@@ -1,0 +1,31 @@
+// Transição entre os temas: uma bolinha com o tema novo nasce no botão de
+// trocar tema e cresce até cobrir a tela inteira.
+//
+// Usa a View Transitions API (ThemeService.toggle): o navegador tira uma
+// "foto" da tela antiga e mostra a nova por cima; o ThemeService anima o
+// clip-path da nova de um círculo de raio 0 (no centro do botão) até o raio
+// que alcança o canto mais distante da tela.
+
+:root[data-theme-transition]::view-transition-old(root),
+:root[data-theme-transition]::view-transition-new(root) {
+  // sem o fade padrão e sem somar as duas imagens (plus-lighter):
+  // a tela antiga fica parada e a nova só cresce por cima dela
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+// o sol/lua gira enquanto a bolinha cresce
+:root[data-theme-transition] .theme-toggle .material-symbols-outlined {
+  animation: theme-icon-spin 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes theme-icon-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-140deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
