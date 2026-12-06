@@ -150,8 +150,22 @@
     outline-offset: -2px;
   }
 
+  .star-icon {
+    width: 20px;
+    height: 20px;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
   &.star.on {
     color: #ffd54a;
+
+    .star-icon {
+      fill: currentColor;
+    }
   }
 }
 
