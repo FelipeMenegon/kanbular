@@ -251,9 +251,10 @@
     text-shadow: none;
   }
 
+  // neutro como nos outros estilos: branco no tema escuro, escuro no claro
   .board-badge {
-    color: var(--project-solid);
-    background-color: color-mix(in srgb, var(--project-solid) 22%, transparent);
+    color: var(--text);
+    background-color: color-mix(in srgb, var(--text) 16%, transparent);
   }
 
   .board-action {
