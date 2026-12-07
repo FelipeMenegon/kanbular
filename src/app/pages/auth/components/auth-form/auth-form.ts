@@ -60,6 +60,11 @@ export class AuthForm {
     if (this.auth.progress() !== 'idle') this.auth.reset();
   }
 
+  // ainda não ligado: falta o Client ID no Google Cloud e a rota no backend
+  loginWithGoogle() {
+    this.error.set('Entrar com o Google ainda não está disponível.');
+  }
+
   errorOf(field: FieldTree<string>) {
     const state = field();
     return state.touched() ? (state.errors()[0]?.message ?? null) : null;
