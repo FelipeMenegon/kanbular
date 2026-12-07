@@ -4,9 +4,9 @@ services:
     container_name: kanbular-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: kanbular
-      POSTGRES_PASSWORD: REMOVIDO
-      POSTGRES_DB: kanbular
+      POSTGRES_USER: kanbularadm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: kanbulardb
     ports:
       - "5432:5432"
     volumes:
