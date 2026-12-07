@@ -20,10 +20,11 @@ export interface AuthModel {
 
 export const EMPTY_AUTH: AuthModel = { name: '', email: '', password: '', confirm: '' };
 
-// NIST SP 800-63B rev. 4: senha como único fator pede no mínimo 15 caracteres,
-// sem regra de composição (maiúscula, símbolo...). O teto só evita abuso no
-// hash do servidor; frases longas são bem-vindas.
-export const PASSWORD_MIN = 15;
+// Mínimo de 6 caracteres, escolhido pelo projeto (o NIST SP 800-63B rev. 4
+// recomenda 15 quando a senha é o único fator). Sem regra de composição
+// (maiúscula, símbolo...). O teto só evita abuso no hash do servidor.
+// O back precisa usar o mesmo mínimo.
+export const PASSWORD_MIN = 6;
 export const PASSWORD_MAX = 128;
 
 // Valida o formulário conforme o modo. No login a senha não tem regra de
