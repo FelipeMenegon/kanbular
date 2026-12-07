@@ -58,7 +58,7 @@ describe('Auth page', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Entrar no Kanbular');
   });
 
-  it('asks for name, a 15+ char password and a matching confirmation on sign up', () => {
+  it('asks for name, a 6+ char password and a matching confirmation on sign up', () => {
     const { fixture, el, type } = setup();
 
     [...el.querySelectorAll<HTMLButtonElement>('.mode button')][1].click();
@@ -70,7 +70,7 @@ describe('Auth page', () => {
     type('#auth-confirm', 'outra');
     const errors = [...el.querySelectorAll('.field-error')].map((e) => e.textContent?.trim());
     expect(errors).toContain('Como podemos te chamar?');
-    expect(errors.some((e) => e?.startsWith('Use pelo menos 15 caracteres'))).toBe(true);
+    expect(errors.some((e) => e?.startsWith('Use pelo menos 6 caracteres'))).toBe(true);
     expect(errors).toContain('As senhas não são iguais.');
   });
 
