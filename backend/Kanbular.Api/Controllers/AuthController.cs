@@ -89,6 +89,9 @@ public class AuthController : ControllerBase
 
         var hasher = new PasswordHasher<User>();
         user.PasswordHash = hasher.HashPassword(user, request.Password);
-        return Ok($"Recebi o cadastro de {email}");
+        _db.Users.Add(user);
+        _db.SaveChanges();
+
+        return StatusCode(201, new { user.Id, user.Name, user.Email });
     }
 }
