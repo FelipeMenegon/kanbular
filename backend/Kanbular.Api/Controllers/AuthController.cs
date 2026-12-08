@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Kanbular.Api.Data;
 using Kanbular.Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 
 namespace Kanbular.Api.Controllers;
 
@@ -80,6 +81,14 @@ public class AuthController : ControllerBase
             return Conflict("Esse email já está cadastrado");
         }
 
+        var user = new User
+        {
+            Name = request.Name.Trim(),
+            Email = email,
+        };
+
+        var hasher = new PasswordHasher<User>();
+        user.PasswordHash = hasher.HashPassword(user, request.Password);
         return Ok($"Recebi o cadastro de {email}");
     }
 }
