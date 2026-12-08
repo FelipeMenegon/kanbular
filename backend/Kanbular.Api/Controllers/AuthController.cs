@@ -94,4 +94,32 @@ public class AuthController : ControllerBase
 
         return StatusCode(201, new { user.Id, user.Name, user.Email });
     }
+
+    // POST /api/auth/login
+    [HttpPost("login")]
+    public IActionResult Login(LoginRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        {
+            return Unauthorized("E-mail ou senha incorretos");
+        }
+
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = _db.Users.FirstOrDefault(u => u.Email == email);
+
+        if (user == null)
+        {
+            return Unauthorized("E-mail ou senha incorretos");
+        }
+
+        var hasher = new PasswordHasher<User>();
+        var result = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
+
+        if (result == PasswordVerificationResult.Failed)
+        {
+            return Unauthorized("E-mail ou senha incorretos");
+        }
+
+        return Ok(new { user.Id, user.Name, user.Email });
+    }
 }
