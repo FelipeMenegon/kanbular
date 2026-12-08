@@ -74,6 +74,23 @@ describe('Auth page', () => {
     expect(errors).toContain('As senhas não são iguais.');
   });
 
+  it('asks for a number and a special character in the sign up password', () => {
+    const { fixture, el, type } = setup();
+
+    [...el.querySelectorAll<HTMLButtonElement>('.mode button')][1].click();
+    fixture.detectChanges();
+    const passwordError = () => el.querySelector('#auth-password-error')?.textContent?.trim();
+
+    type('#auth-password', 'sem numero');
+    expect(passwordError()).toBe('Inclua pelo menos um número.');
+
+    type('#auth-password', 'tem numero 1');
+    expect(passwordError()).toContain('caractere especial');
+
+    type('#auth-password', 'tem tudo 1!');
+    expect(passwordError()).toBeUndefined();
+  });
+
   it('posts the credentials over HTTPS, keeping the session cookie', () => {
     const { submitLogin } = setup();
     const request = submitLogin();

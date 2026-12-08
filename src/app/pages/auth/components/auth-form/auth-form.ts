@@ -3,7 +3,13 @@ import { FieldTree, FormField, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { AuthError, AuthService } from '../../../../shared/services/auth.service';
 import { ThemeService } from '../../../../shared/services/theme.service';
-import { AuthMode, AuthModel, PASSWORD_MIN } from '../../auth-form.model';
+import {
+  AuthMode,
+  AuthModel,
+  HAS_DIGIT,
+  HAS_SPECIAL,
+  PASSWORD_MIN,
+} from '../../auth-form.model';
 
 // tempo mínimo de cada etapa no quadro ao lado, pra dar pra ver os cards andando
 const STEP_DELAY_MS = 450;
@@ -41,10 +47,15 @@ export class AuthForm {
 
   protected readonly passwordMin = PASSWORD_MIN;
 
-  // 0 a 1: quanto falta pra senha chegar no tamanho mínimo (só no cadastro)
-  protected readonly strength = computed(() =>
-    Math.min(this.form().password().value().length / PASSWORD_MIN, 1),
-  );
+  // 0 a 1: quanto da regra de senha já foi cumprido (só no cadastro).
+  // Tamanho, número e caractere especial valem um terço cada.
+  protected readonly strength = computed(() => {
+    const value = this.form().password().value();
+    const length = Math.min(value.length / PASSWORD_MIN, 1);
+    const digit = HAS_DIGIT.test(value) ? 1 : 0;
+    const special = HAS_SPECIAL.test(value) ? 1 : 0;
+    return (length + digit + special) / 3;
+  });
 
   setMode(mode: AuthMode) {
     if (mode === this.mode() || this.busy()) return;
