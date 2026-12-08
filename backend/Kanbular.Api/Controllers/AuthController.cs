@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Kanbular.Api.Data;
 using Kanbular.Api.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -24,9 +25,27 @@ public class AuthController : ControllerBase
             return BadRequest("Nome é obrigatório");
         }
 
+        if (request.Name.Trim().Length > 80)
+        {
+            return BadRequest("Nome pode ter no máximo 80 caracteres");
+        }
+
         if (string.IsNullOrWhiteSpace(request.Email))
         {
             return BadRequest("Email é obrigatório");
+        }
+
+        // " Ana@X.com " e "ana@x.com" são o mesmo email
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        if (email.Length > 254)
+        {
+            return BadRequest("Email pode ter no máximo 254 caracteres");
+        }
+
+        if (!new EmailAddressAttribute().IsValid(email))
+        {
+            return BadRequest("Email inválido");
         }
 
         if (string.IsNullOrWhiteSpace(request.Password))
@@ -39,6 +58,12 @@ public class AuthController : ControllerBase
             return BadRequest("Senha deve ter pelo menos 6 caracteres");
         }
 
+        // o teto evita que alguém mande uma senha gigante só pra pesar no hash
+        if (request.Password.Length > 128)
+        {
+            return BadRequest("Senha pode ter no máximo 128 caracteres");
+        }
+
         if (!request.Password.Any(char.IsDigit))
         {
             return BadRequest("Senha precisa ter pelo menos um número");
@@ -49,6 +74,12 @@ public class AuthController : ControllerBase
             return BadRequest("Senha precisa ter pelo menos um caractere especial");
         }
 
-        return Ok($"Recebi o cadastro de {request.Email}");
+        // por último, porque é a única checagem que precisa ir no banco
+        if (_db.Users.Any(u => u.Email == email))
+        {
+            return Conflict("Esse email já está cadastrado");
+        }
+
+        return Ok($"Recebi o cadastro de {email}");
     }
 }
