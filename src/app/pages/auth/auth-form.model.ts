@@ -21,11 +21,15 @@ export interface AuthModel {
 export const EMPTY_AUTH: AuthModel = { name: '', email: '', password: '', confirm: '' };
 
 // Mínimo de 6 caracteres, escolhido pelo projeto (o NIST SP 800-63B rev. 4
-// recomenda 15 quando a senha é o único fator). Sem regra de composição
-// (maiúscula, símbolo...). O teto só evita abuso no hash do servidor.
-// O back precisa usar o mesmo mínimo.
+// recomenda 15 quando a senha é o único fator). O teto só evita abuso no
+// hash do servidor. O back precisa usar as mesmas regras.
 export const PASSWORD_MIN = 6;
 export const PASSWORD_MAX = 128;
+
+// No cadastro a senha também precisa de um número e de um caractere especial.
+// Especial = tudo que não é letra, número nem espaço (igual ao back).
+export const HAS_DIGIT = /\p{Nd}/u;
+export const HAS_SPECIAL = /[^\p{L}\p{Nd}\s]/u;
 
 // Valida o formulário conforme o modo. No login a senha não tem regra de
 // tamanho: quem decide se está certa é o servidor.
@@ -48,8 +52,18 @@ export function authSchema(mode: Signal<AuthMode>) {
         maxLength(r.name, 80, { message: 'Nome longo demais.' });
 
         minLength(r.password, PASSWORD_MIN, {
-          message: `Use pelo menos ${PASSWORD_MIN} caracteres. Uma frase funciona bem.`,
+          message: `Use pelo menos ${PASSWORD_MIN} caracteres.`,
         });
+        validate(r.password, ({ value }) =>
+          value() && !HAS_DIGIT.test(value())
+            ? { kind: 'digit', message: 'Inclua pelo menos um número.' }
+            : null,
+        );
+        validate(r.password, ({ value }) =>
+          value() && !HAS_SPECIAL.test(value())
+            ? { kind: 'special', message: 'Inclua pelo menos um caractere especial, como ! @ # ou .' }
+            : null,
+        );
 
         required(r.confirm, { message: 'Repita a senha.' });
         validate(r.confirm, ({ value, valueOf }) =>
