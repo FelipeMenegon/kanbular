@@ -84,7 +84,6 @@
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   &.back {
     top: 9%;
@@ -94,17 +93,6 @@
   &.front {
     right: 7%;
     bottom: 9%;
-  }
-}
-
-// passar o mouse afasta um pouco as janelas
-.theme-option:hover {
-  .win.back {
-    transform: translate(-3px, -3px);
-  }
-
-  .win.front {
-    transform: translate(3px, 3px);
   }
 }
 
