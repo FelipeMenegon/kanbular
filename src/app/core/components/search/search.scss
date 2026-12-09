@@ -73,17 +73,9 @@ input {
   pointer-events: none;
 }
 
+// o desenho da tecla é global (styles/_controls.scss); aqui só o tamanho
 kbd {
-  padding: 2px 6px;
-
-  font-family: inherit;
   font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background-color: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-bottom-width: 2px;
-  border-radius: 5px;
 }
 
 .clear,
@@ -324,7 +316,6 @@ mark {
   }
 
   kbd {
-    padding: 0 5px;
     font-size: 10px;
   }
 }
