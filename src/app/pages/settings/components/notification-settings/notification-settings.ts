@@ -6,7 +6,7 @@ const TYPES: Record<ActivityType, { label: string; hint: string; icon: string }>
   created: { label: 'Tarefas criadas', hint: 'Alguém criou uma tarefa num quadro seu.', icon: 'add' },
   moved: {
     label: 'Tarefas movidas',
-    hint: 'Uma tarefa mudou de coluna, como de "A fazer" pra "Fazendo".',
+    hint: 'Uma tarefa mudou de coluna, como de "Abertos" pra "Em Andamento".',
     icon: 'arrow_forward',
   },
   edited: { label: 'Edições', hint: 'Mudaram o título ou a descrição.', icon: 'edit' },

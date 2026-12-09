@@ -18,7 +18,7 @@ const ACCENT_NAMES: Record<AccentColor, string> = {
 // cartões de mentira do quadro: só a largura do título e a prioridade
 const COLUMNS = [
   {
-    title: 'A fazer',
+    title: 'Abertos',
     tone: 'todo',
     cards: [
       { width: 78, priority: 'high' },
