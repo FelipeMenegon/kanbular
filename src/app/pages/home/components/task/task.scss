@@ -78,7 +78,7 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
 // na parte de cima do card (ver drag-swing.ts). O card gira e cresce em volta dele.
 :host(.cdk-drag-preview) .task-container {
   transform-origin: var(--grab-x, 50%) var(--grab-y, 50%);
-  rotate: calc(2deg + var(--swing, 0deg));
+  rotate: calc(1deg + var(--swing, 0deg));
   scale: 1.03;
   border-color: var(--border-hover);
   box-shadow: var(--shadow-dropdown);
