@@ -32,6 +32,10 @@ $accents: (
     light: (accent: #be185d, hover: #a3154f, strong: #831843, indicator: #d61f6b),
     dark: (accent: #be185d, hover: #9d174d, text: #ff8fc0, strong: #ffd6e8, indicator: #f472b6, mid: rgb(244, 114, 182)),
   ),
+  'red': (
+    light: (accent: #c81e1e, hover: #a81a1a, strong: #7f1d1d, indicator: #dc2626),
+    dark: (accent: #c81e1e, hover: #991b1b, text: #ff8f8f, strong: #ffd6d6, indicator: #f87171, mid: rgb(248, 113, 113)),
+  ),
 );
 
 // Cor do selo do "K" em cada destaque. Tem que bater com os PNGs recoloridos
@@ -42,6 +46,7 @@ $logos: (
   'green': #16a34a,
   'orange': #ea580c,
   'pink': #db2777,
+  'red': #dc2626,
 );
 
 @each $name, $color in $logos {

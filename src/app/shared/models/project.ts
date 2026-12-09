@@ -1,4 +1,4 @@
-export type ProjectColor = 'purple' | 'blue' | 'teal' | 'green' | 'orange' | 'pink';
+export type ProjectColor = 'purple' | 'blue' | 'teal' | 'green' | 'orange' | 'pink' | 'red';
 
 export type ProjectStyle = 'gradient' | 'solid' | 'dashed';
 
@@ -19,6 +19,7 @@ export const PROJECT_COLORS: { value: ProjectColor; label: string }[] = [
   { value: 'green', label: 'Verde' },
   { value: 'orange', label: 'Laranja' },
   { value: 'pink', label: 'Rosa' },
+  { value: 'red', label: 'Vermelho' },
 ];
 
 export const PROJECT_STYLES: { value: ProjectStyle; label: string }[] = [

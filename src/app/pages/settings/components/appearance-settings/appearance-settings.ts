@@ -20,6 +20,7 @@ const ACCENTS: { value: AccentColor; label: string }[] = [
   { value: 'green', label: 'Verde' },
   { value: 'orange', label: 'Laranja' },
   { value: 'pink', label: 'Rosa' },
+  { value: 'red', label: 'Vermelho' },
 ];
 
 @Component({

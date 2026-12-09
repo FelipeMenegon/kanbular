@@ -7,7 +7,7 @@ public static class ProjectRules
 {
     public const int MaxNameLength = 60;
 
-    public static readonly string[] Colors = ["purple", "blue", "teal", "green", "orange", "pink"];
+    public static readonly string[] Colors = ["purple", "blue", "teal", "green", "orange", "pink", "red"];
     public static readonly string[] Styles = ["gradient", "solid", "dashed"];
 
     // devolve a mensagem de erro, ou null se estiver tudo certo

@@ -13,6 +13,7 @@ const ACCENT_NAMES: Record<AccentColor, string> = {
   green: 'verde',
   orange: 'laranja',
   pink: 'rosa',
+  red: 'vermelho',
 };
 
 // cartões de mentira do quadro: só a largura do título e a prioridade
