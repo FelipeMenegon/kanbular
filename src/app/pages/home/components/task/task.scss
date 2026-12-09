@@ -21,13 +21,13 @@
   user-select: none;
   -webkit-touch-callout: none;
 
+  // só sombra e borda mudam no hover. (Antes o card subia 2px, mas aí ao
+  // pegar/soltar ele dava um pulinho: o CDK mede a posição sem esse deslocamento.)
   transition:
-    translate 0.2s ease,
     box-shadow 0.2s ease,
     border-color 0.2s ease;
 
   &:hover {
-    translate: 0 -2px;
     border-color: var(--border-hover);
     box-shadow: var(--shadow-menu);
   }
@@ -65,6 +65,59 @@
     color: var(--text-muted);
   }
 }
+
+// ---------- durante o arrasto ----------
+// :host(...) é o próprio <app-task>; o CDK coloca as classes nele.
+
+$ease-out: cubic-bezier(0.2, 0, 0, 1); // mesma curva do kanban.scss
+$drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
+
+// a cópia que segue o mouse: levantada (inclinada, um pouco maior e com
+// sombra grande), como no quadro do login. Entra animada, não de uma vez.
+:host(.cdk-drag-preview) .task-container {
+  rotate: 2deg;
+  scale: 1.03;
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-dropdown);
+  animation: pickup 160ms $ease-out;
+}
+
+// ao soltar: enquanto desliza até a vaga, desinclina, volta ao tamanho e a
+// sombra baixa, tudo no mesmo tempo do pouso. Ela chega igualzinha à task
+// de verdade, então a troca de uma pela outra não aparece.
+:host(.cdk-drag-preview.cdk-drag-animating) .task-container {
+  rotate: 0deg;
+  scale: 1;
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+  animation: none;
+  transition:
+    rotate $drop-time $ease-out,
+    scale $drop-time $ease-out,
+    box-shadow $drop-time $ease-out,
+    border-color $drop-time $ease-out;
+}
+
+@keyframes pickup {
+  from {
+    rotate: 0deg;
+    scale: 1;
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+// no lugar onde a task vai cair só aparece a vaga tracejada (kanban.scss)
+:host(.cdk-drag-placeholder) .task-container {
+  visibility: hidden;
+}
+
+// arrastando por cima das outras tasks, elas não acendem o hover
+:host-context(body.is-dragging) .task-container:hover {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+// ---------- conteúdo ----------
 
 // linha de cima: prioridade à esquerda, data à direita
 .task-top {
@@ -125,5 +178,14 @@
 
   .material-symbols-outlined {
     font-size: 14px;
+  }
+}
+
+// quem pediu "menos movimento" no sistema: a task arrastada não inclina
+@media (prefers-reduced-motion: reduce) {
+  :host(.cdk-drag-preview) .task-container {
+    rotate: none;
+    scale: none;
+    animation: none;
   }
 }
