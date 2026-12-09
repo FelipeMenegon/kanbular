@@ -87,6 +87,17 @@ export class Modaltask implements AfterViewInit, OnDestroy {
     this.close();
   }
 
+  // Ctrl+S (como no Word) ou Ctrl+Enter criam a tarefa sem pegar o mouse;
+  // o preventDefault impede o navegador de abrir "Salvar página como"
+  @HostListener('document:keydown.control.s', ['$event'])
+  @HostListener('document:keydown.meta.s', ['$event'])
+  @HostListener('document:keydown.control.enter', ['$event'])
+  @HostListener('document:keydown.meta.enter', ['$event'])
+  submitWithShortcut(event: Event) {
+    event.preventDefault();
+    this.submit();
+  }
+
   onFileSelected(input: HTMLInputElement) {
     this.addFiles(Array.from(input.files ?? []));
     input.value = ''; // permite escolher o mesmo arquivo de novo

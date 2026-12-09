@@ -35,7 +35,6 @@ interface CursorTip {
   templateUrl: './menu-bar.html',
   host: {
     '[class.collapsed]': 'collapsed()',
-    '(document:keydown)': 'onGlobalKeydown($event)',
   },
 })
 export class MenuBar {
@@ -118,7 +117,7 @@ export class MenuBar {
       });
     });
 
-    // abriu o menu (botão ou atalho "["): os textos já aparecem, a dica sai
+    // abriu o menu (botão ou atalho M): os textos já aparecem, a dica sai
     effect(() => {
       if (!this.collapsed()) this.tipVisible.set(false);
     });
@@ -175,23 +174,8 @@ export class MenuBar {
     this.router.navigateByUrl(url);
   }
 
+  // o atalho M (ShortcutService) chama o mesmo menu.toggle()
   toggle() {
     this.menu.toggle();
-  }
-
-  // atalho "[" abre/recolhe o menu, como em editores de código
-  onGlobalKeydown(event: KeyboardEvent) {
-    if (event.key !== '[' || event.ctrlKey || event.metaKey || event.altKey) return;
-
-    const target = event.target as HTMLElement | null;
-    const typing =
-      !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-    if (typing) return;
-
-    // no celular o menu é a barra do rodapé e não recolhe
-    if (this.window?.matchMedia?.('(max-width: 768px)').matches) return;
-
-    event.preventDefault();
-    this.toggle();
   }
 }

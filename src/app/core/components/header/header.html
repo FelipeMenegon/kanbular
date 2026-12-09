@@ -32,6 +32,8 @@
       type="button"
       class="new-task-button"
       [attr.aria-label]="onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa'"
+      title="Atalho: N"
+      aria-keyshortcuts="N"
       (click)="onProjectsPage() ? projects.openCreate() : taskService.openModal()"
     >
       <i class="material-icons">add</i>

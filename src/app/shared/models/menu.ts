@@ -34,7 +34,7 @@ export interface MenuLayout {
   showFavorites: boolean;
   showRecent: boolean;
   shortcuts: number; // quantos projetos em cada grupo (Favoritos, Recentes)
-  showShortcutHint: boolean; // dica "Atalho [" no botão de recolher
+  showShortcutHint: boolean; // dica "Atalho M" no botão de recolher
 }
 
 export const SHORTCUT_OPTIONS = [3, 5, 8] as const;
