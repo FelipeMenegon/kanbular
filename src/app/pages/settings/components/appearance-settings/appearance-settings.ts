@@ -1,5 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { AccentColor, ThemePreference } from '../../../../shared/services/theme.service';
+import {
+  AccentColor,
+  ThemePreference,
+  ThemeService,
+} from '../../../../shared/services/theme.service';
 import { SettingsDraft } from '../../settings-draft';
 import { AppPreview } from '../app-preview/app-preview';
 
@@ -26,6 +30,9 @@ const ACCENTS: { value: AccentColor; label: string }[] = [
 })
 export class AppearanceSettings {
   readonly draft = inject(SettingsDraft);
+
+  // tema que o computador usa agora: vai na janela da frente do "Sistema"
+  readonly systemTheme = inject(ThemeService).systemTheme;
 
   readonly themes = THEMES;
   readonly accents = ACCENTS;
