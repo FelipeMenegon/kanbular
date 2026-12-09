@@ -19,11 +19,23 @@ const COLUMNS: { status: Task['status']; label: string; tone: string }[] = [
   { status: 'done', label: 'Concluído', tone: 'done' },
 ];
 
+// opções do menu "⋯" de cada coluna
+const SORT_OPTIONS: { value: SortOrder; label: string; hint: string }[] = [
+  { value: 'newest', label: 'Mais recentes', hint: 'As criadas por último no topo' },
+  { value: 'oldest', label: 'Mais antigas', hint: 'As criadas primeiro no topo' },
+  { value: 'manual', label: 'Manual', hint: 'Na ordem em que você arrastou' },
+];
+
 @Component({
   imports: [TaskComponent, Modaltask, Taskdetail, DragDropModule],
   selector: 'app-kanban',
   styleUrl: './kanban.scss',
   templateUrl: './kanban.html',
+  // "host" escuta eventos na página toda: clicar fora do menu ou apertar Esc fecha ele
+  host: {
+    '(document:pointerdown)': 'closeSortMenuOnOutsideClick($event)',
+    '(document:keydown.escape)': 'showSortMenu.set(null)',
+  },
 })
 export class Kanban {
 
@@ -31,6 +43,7 @@ export class Kanban {
   public projects = inject(ProjectService);
 
   readonly columns = COLUMNS;
+  readonly sortOptions = SORT_OPTIONS;
 
   showSortMenu = signal<string | null>(null);
 
@@ -111,13 +124,19 @@ export class Kanban {
     );
   }
 
-  setSortOrder(order: 'newest' | 'oldest', status: Task['status']) {
+  setSortOrder(order: SortOrder, status: Task['status']) {
     this.sortOrders.update(current => ({
       ...current,
       [status]: order
     }));
 
     this.showSortMenu.set(null);
+  }
+
+  // clique dentro de algum menu/botão de ordenar não conta como "fora"
+  closeSortMenuOnOutsideClick(event: PointerEvent) {
+    const target = event.target as Element | null;
+    if (!target?.closest('.sort-container')) this.showSortMenu.set(null);
   }
 
   ngOnInit() {

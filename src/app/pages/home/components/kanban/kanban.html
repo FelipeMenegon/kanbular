@@ -45,24 +45,28 @@
           </button>
 
           @if (showSortMenu() === column.status) {
-            <div class="sort-menu">
-              <p class="sort-title">Ordenar por</p>
+            <div class="sort-menu" role="menu">
+              <p class="sort-title">Ordenar tarefas</p>
 
-              <button
-                [class.active]="sortOrders()[column.status] === 'newest'"
-                (click)="setSortOrder('newest', column.status)"
-              >
-                <span class="material-symbols-outlined">arrow_downward</span>
-                Mais recentes primeiro
-              </button>
+              @for (option of sortOptions; track option.value) {
+                @let active = sortOrders()[column.status] === option.value;
 
-              <button
-                [class.active]="sortOrders()[column.status] === 'oldest'"
-                (click)="setSortOrder('oldest', column.status)"
-              >
-                <span class="material-symbols-outlined">arrow_upward</span>
-                Mais antigas primeiro
-              </button>
+                <button
+                  role="menuitemradio"
+                  [attr.aria-checked]="active"
+                  [class.active]="active"
+                  (click)="setSortOrder(option.value, column.status)"
+                >
+                  <span class="option-text">
+                    <span class="option-label">{{ option.label }}</span>
+                    <span class="option-hint">{{ option.hint }}</span>
+                  </span>
+
+                  @if (active) {
+                    <span class="check material-symbols-outlined">check</span>
+                  }
+                </button>
+              }
             </div>
           }
         </div>
@@ -80,10 +84,11 @@
           (click)="openTask(task)">
         </app-task>
       } @empty {
-        <!-- some enquanto uma task é arrastada por cima (o espaço dela aparece no lugar) -->
+        <!-- área pra soltar: some quando uma task é arrastada por cima e o
+             espaço da task (mesmo visual) aparece no lugar -->
         <div class="empty">
-          <span class="material-symbols-outlined">inbox</span>
-          Nenhuma tarefa
+          <span class="empty-title">Sem tarefas</span>
+          <span class="empty-hint">Arraste uma tarefa pra cá</span>
         </div>
       }
     </div>

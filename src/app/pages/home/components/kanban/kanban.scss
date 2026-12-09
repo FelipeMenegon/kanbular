@@ -127,16 +127,19 @@
   // cobre o dropdown de ordenação quando a coluna está vazia
   z-index: 20;
   margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
-  padding: var(--pad) 8px 4px var(--pad);
+  padding: 14px 8px 6px 16px;
   background-color: inherit;
 }
 
+// bolinha com um halo suave da mesma cor
 .dot {
   flex-shrink: 0;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
+  margin-right: 2px;
   border-radius: 50%;
   background-color: var(--tone);
+  box-shadow: 0 0 0 3px var(--tone-bg);
 }
 
 .column-label {
@@ -145,17 +148,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 
 .count {
-  min-width: 22px;
-  padding: 1px 7px;
+  min-width: 24px;
+  padding: 2px 8px;
   box-sizing: border-box;
 
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -171,45 +175,71 @@
   flex-shrink: 0;
 }
 
-// coluna vazia: um lugar tracejado pra soltar tasks
+// "vaga" na cor da coluna: é o visual da coluna vazia E do espaço que a task
+// arrastada vai ocupar (.cdk-drag-placeholder). Assim, ao arrastar pra uma
+// coluna vazia, a área vazia vira a vaga da task sem mudar de cara.
+%slot {
+  box-sizing: border-box;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--tone) 7%, transparent);
+  // outline em vez de border: não muda o tamanho do elemento
+  outline: 1.5px dashed color-mix(in srgb, var(--tone) 40%, transparent);
+  outline-offset: -1.5px;
+}
+
 .empty {
+  @extend %slot;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 2px;
   flex-shrink: 0;
 
-  min-height: 96px;
+  min-height: 88px;
+  padding: 12px;
+  text-align: center;
+}
 
+.empty-title {
   font-size: 13px;
-  color: var(--text-faint);
-  border: 1.5px dashed var(--border-strong);
-  border-radius: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
 
-  .material-symbols-outlined {
-    font-size: 22px;
-  }
+.empty-hint {
+  font-size: 12px;
+  color: var(--text-faint);
 }
 
 // ---------- arrastar ----------
+// Tudo que muda entre "pegar", "arrastar" e "soltar" é animado com a mesma
+// curva, pra nada pular de um estado pro outro.
 
+$ease-out: cubic-bezier(0.2, 0, 0, 1); // começa rápido e assenta devagar
+$drop-time: 260ms;
+
+// a cópia da task que segue o mouse. O CDK move ela com "transform" a partir
+// do canto da tela, então a inclinação NÃO pode ficar aqui (giraria em volta
+// do canto da tela e a task fugiria do mouse): ela fica no card de dentro,
+// em task.scss. Ao soltar, o CDK lê a duração do transform de
+// .cdk-drag-animating (logo abaixo) pra saber quando a task pousou.
 .cdk-drag-preview {
   box-sizing: border-box;
-  border-radius: 10px;
-  rotate: 2deg; // a task "levantada" fica inclinada, como no quadro do login
-  box-shadow: var(--shadow-dropdown);
   cursor: grabbing;
 }
 
-.cdk-drag-placeholder {
-  opacity: 0.3;
+// o espaço onde a task vai cair: a vaga tracejada (o conteúdo da task some,
+// ver task.scss)
+app-task.cdk-drag-placeholder {
+  @extend %slot;
 }
 
 // coluna que vai receber a task: fundo mais forte e contorno na cor dela
 .cdk-drop-list-dragging {
   background-color: var(--column-dragging);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 40%, transparent);
 
   .empty {
     display: none;
@@ -218,11 +248,11 @@
 
 // as outras tasks deslizam suavemente pra abrir espaço enquanto arrasta
 .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
-  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  transition: transform 220ms $ease-out;
 }
 
 .cdk-drag-animating {
-  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  transition: transform $drop-time $ease-out;
 }
 
 .cdk-drag {
@@ -276,7 +306,7 @@
   right: 0;
   z-index: 100;
 
-  width: 220px;
+  width: 240px;
   padding: 6px;
 
   display: flex;
@@ -285,57 +315,80 @@
 
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow-menu);
+  border-radius: 12px;
+  box-shadow: var(--shadow-dropdown);
+
+  // abre "crescendo" a partir do botão (canto de cima à direita)
+  transform-origin: top right;
+  animation: menu-in 140ms $ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 -4px;
+  }
 }
 
 .sort-title {
-  margin: 4px 8px 6px;
+  margin: 6px 10px 4px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--text-faint);
 }
 
+// cada opção: nome + explicação curta; a escolhida ganha um ✓ à direita
 .sort-menu button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 
   width: 100%;
-  padding: 8px;
+  padding: 8px 10px;
 
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
 
   color: var(--text);
   background: transparent;
   text-align: left;
-  font-size: 13px;
 
   cursor: pointer;
-  transition: background-color 0.2s;
-
-  .material-symbols-outlined {
-    font-size: 16px;
-    color: var(--text-muted);
-  }
+  transition: background-color 0.15s;
 
   &:hover {
     background-color: var(--surface-hover);
   }
 
-  // a ordem que está valendo agora fica marcada
-  &.active {
-    font-weight: 600;
+  &.active .option-label {
     color: var(--accent-text);
-    background-color: var(--accent-soft);
-
-    .material-symbols-outlined {
-      color: inherit;
-    }
   }
+}
+
+.option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.option-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.option-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.check {
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--accent-text);
 }
 
 /* ---------- responsivo ---------- */
@@ -371,4 +424,11 @@
 // (a classe is-dragging é colocada no <body> pelo kanban.ts)
 :host-context(body.is-dragging) .cards {
   scroll-snap-type: none;
+}
+
+// quem pediu "menos movimento" no sistema: o menu abre sem animar
+@media (prefers-reduced-motion: reduce) {
+  .sort-menu {
+    animation: none;
+  }
 }
