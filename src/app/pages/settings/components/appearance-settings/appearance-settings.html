@@ -30,11 +30,22 @@
               <!-- miniatura desenhada com as cores do próprio tema -->
               <span class="thumb-box" aria-hidden="true">
                 @if (option.value === 'system') {
-                  <span class="thumb" data-theme="light" [attr.data-accent]="appearance.accent">
-                    <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
-                  </span>
-                  <span class="thumb half" data-theme="dark" [attr.data-accent]="appearance.accent">
-                    <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
+                  <!-- duas janelas numa área de trabalho: na frente, o tema que o computador usa agora -->
+                  @let front = systemTheme();
+                  <span class="desktop">
+                    <span
+                      class="thumb win back"
+                      [attr.data-theme]="front === 'dark' ? 'light' : 'dark'"
+                      [attr.data-accent]="appearance.accent"
+                    >
+                      <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
+                    </span>
+                    <span class="thumb win front" [attr.data-theme]="front" [attr.data-accent]="appearance.accent">
+                      <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
+                    </span>
+                    <span class="now material-symbols-outlined">
+                      {{ front === 'dark' ? 'dark_mode' : 'light_mode' }}
+                    </span>
                   </span>
                 } @else {
                   <span class="thumb" [attr.data-theme]="option.value" [attr.data-accent]="appearance.accent">
