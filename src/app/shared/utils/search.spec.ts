@@ -3,6 +3,7 @@ import { highlight, matchesTask, normalize } from './search';
 
 const task = (title: string, description = ''): Task => ({
   id: 1,
+  projectId: 1,
   title,
   description,
   priority: 'low',
