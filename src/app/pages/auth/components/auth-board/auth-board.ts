@@ -23,7 +23,7 @@ const CARDS: StepCard[] = [
 
 const COLUMNS: { lane: Task['status']; label: string }[] = [
   { lane: 'backlog', label: 'Backlog' },
-  { lane: 'todo', label: 'Abertos' },
+  { lane: 'todo', label: 'A Fazer' },
   { lane: 'in-progress', label: 'Em Andamento' },
   { lane: 'done', label: 'Concluído' },
 ];
@@ -118,7 +118,7 @@ export class AuthBoard {
     const progress = this.progress();
     const fill = this.fill();
 
-    // o card da pessoa começa em Abertos: é a única tarefa dela
+    // o card da pessoa começa em A Fazer: é a única tarefa dela
     if (card.id === 'credentials') {
       if (progress !== 'idle' || fill === 'ready') return 'done';
       return fill === 'partial' ? 'in-progress' : 'todo';

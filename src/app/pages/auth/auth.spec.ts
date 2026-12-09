@@ -126,7 +126,7 @@ describe('Auth page', () => {
     expect(el.querySelector('.form-error')?.textContent).toContain('não está disponível');
     expect(laneOf('Enviar seus dados')).toBe('failed');
 
-    // voltar a digitar devolve os cards pra Abertos
+    // voltar a digitar devolve os cards pra A Fazer
     type('#auth-password', 'qualquer senha!');
     expect(laneOf('Enviar seus dados')).toBe('todo');
     expect(el.querySelector('.form-error')).toBeNull();

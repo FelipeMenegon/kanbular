@@ -64,7 +64,7 @@ export class AuthForm {
     this.form().confirm().value.set('');
   }
 
-  // a pessoa voltou a digitar: os cards do quadro voltam pra Abertos
+  // a pessoa voltou a digitar: os cards do quadro voltam pra A Fazer
   clearFailure() {
     if (this.busy()) return;
     this.error.set(null);
