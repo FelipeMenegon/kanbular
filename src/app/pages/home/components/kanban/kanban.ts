@@ -1,6 +1,7 @@
 
 import { Component, inject, signal } from '@angular/core';
-import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
+import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
@@ -160,9 +161,21 @@ export class Kanban {
     this.dragged = false;
   }
 
-  onTaskDragStarted() {
+  // balanço da task arrastada (ver drag-swing.ts)
+  private swing = new DragSwing();
+
+  onTaskDragStarted(event: CdkDragStart) {
     this.dragged = true;
     this.onDragStarted();
+    this.swing.start(event.event);
+  }
+
+  onTaskDragReleased() {
+    this.swing.stop();
+  }
+
+  ngOnDestroy() {
+    this.swing.stop();
   }
 
   openTask(task: Task) {
