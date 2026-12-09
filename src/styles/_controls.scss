@@ -253,36 +253,23 @@
 
 /* ---------- tecla ---------- */
 
-// Cada tecla de atalho é um mini cartão do quadro: fundo de card, borda fina
-// e a faixa roxa na direita, igual à faixa das tarefas. Vale pra todo <kbd>
-// do site. As medidas são em "em" (relativas ao tamanho do texto), então a
-// tecla cresce junto com o texto em volta: cada lugar só muda o font-size.
-kbd,
 .ui-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
+  display: inline-grid;
+  place-items: center;
 
-  min-width: 1.9em;
-  height: 1.9em;
-  padding: 0 0.5em 0 0.6em;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
 
   font-family: inherit;
-  font-size: 0.85em;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text);
-
-  background-color: var(--card);
-  border: 1px solid var(--border-strong);
-  border-right: 0.25em solid var(--accent);
-  border-radius: 0.35em;
-  box-shadow: var(--shadow-sm);
-}
-
-.ui-kbd {
   font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
 }
 
 /* ---------- texto só pra leitor de tela ---------- */
