@@ -8,6 +8,7 @@ import { filter, map } from 'rxjs';
 import { ToastContainer } from './core/components/toast/toast';
 import { BoardLoader } from './core/components/board-loader/board-loader';
 import { TaskService } from './shared/services/task.service';
+import { ShortcutService } from './shared/services/shortcut.service';
 
 // telas que ocupam a janela toda, sem header, menu lateral nem loader do quadro
 const BARE_PAGES = ['/login'];
@@ -17,12 +18,16 @@ const BARE_PAGES = ['/login'];
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
+  host: {
+    '(document:keydown)': 'onKeydown($event)',
+  },
 })
 export class App {
   protected readonly title = signal('kanbular');
   protected readonly taskService = inject(TaskService);
 
   private router = inject(Router);
+  private shortcuts = inject(ShortcutService);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -37,4 +42,9 @@ export class App {
     const path = this.url().split(/[?#]/)[0];
     return BARE_PAGES.includes(path);
   });
+
+  // atalhos de teclado (B, N, M...); no login não tem nada pra eles abrirem
+  protected onKeydown(event: KeyboardEvent) {
+    if (!this.bare()) this.shortcuts.handle(event);
+  }
 }

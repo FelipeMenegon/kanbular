@@ -196,6 +196,15 @@ export class Taskdetail implements OnInit {
     this.close();
   }
 
+  // Ctrl+S salva, como no Word; o preventDefault impede o navegador de abrir
+  // a janela de "Salvar página como"
+  @HostListener('document:keydown.control.s', ['$event'])
+  @HostListener('document:keydown.meta.s', ['$event'])
+  saveWithShortcut(event: Event) {
+    event.preventDefault();
+    this.save();
+  }
+
   // Enter no título não quebra linha, só sai do campo
   blurOnEnter(event: Event) {
     event.preventDefault();

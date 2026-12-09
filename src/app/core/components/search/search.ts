@@ -9,8 +9,10 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TaskService } from '../../../shared/services/task.service';
+import { ShortcutService } from '../../../shared/services/shortcut.service';
 import { ProjectService } from '../../../shared/services/project.service';
 import { Task } from '../../../shared/models/task';
 import { Project } from '../../../shared/models/project';
@@ -24,7 +26,6 @@ const MAX_RESULTS = 6;
   styleUrl: './search.scss',
   templateUrl: './search.html',
   host: {
-    '(document:keydown)': 'onGlobalKeydown($event)',
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
   },
 })
@@ -32,6 +33,7 @@ export class Search {
   private taskService = inject(TaskService);
   private projectService = inject(ProjectService);
   private router = inject(Router);
+  private shortcuts = inject(ShortcutService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private input = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
@@ -47,8 +49,6 @@ export class Search {
   readonly expanded = signal(false);
 
   readonly activeIndex = signal(-1);
-
-  readonly isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform);
 
   readonly statusLabels: Record<Task['status'], string> = {
     backlog: 'Backlog',
@@ -89,6 +89,9 @@ export class Search {
     effect(() => {
       if (this.allProjects()) untracked(() => this.taskService.loadAllTasks());
     });
+
+    // atalho B (de Buscar) foca a busca de qualquer lugar da página
+    this.shortcuts.focusSearch.pipe(takeUntilDestroyed()).subscribe(() => this.focus());
   }
 
   onFocus() {
@@ -139,22 +142,6 @@ export class Search {
           this.collapse();
         }
         break;
-    }
-  }
-
-  // Ctrl/Cmd + K ou "/" focam a busca de qualquer lugar da página
-  onGlobalKeydown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null;
-    const typing =
-      !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-
-    const isShortcut =
-      ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') ||
-      (event.key === '/' && !typing);
-
-    if (isShortcut) {
-      event.preventDefault();
-      this.focus();
     }
   }
 
