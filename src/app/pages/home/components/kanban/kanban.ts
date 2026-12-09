@@ -1,24 +1,23 @@
 
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CdkDragDrop, CdkDragEnd, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
 import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
+import {
+  BoardColumn,
+  COLUMN_COLORS,
+  ColumnColor,
+  MAX_COLUMN_NAME,
+  MAX_COLUMNS,
+} from '../../../../shared/models/project';
 
 type SortOrder = 'newest' | 'oldest' | 'manual';
-
-// as quatro colunas do quadro, na ordem da tela. "tone" escolhe a cor da
-// coluna (bolinha e contador), a mesma do quadro da tela de login.
-const COLUMNS: { status: Task['status']; label: string; tone: string }[] = [
-  { status: 'backlog', label: 'Backlog', tone: 'backlog' },
-  { status: 'todo', label: 'Abertos', tone: 'todo' },
-  { status: 'in-progress', label: 'Em Andamento', tone: 'doing' },
-  { status: 'done', label: 'Concluído', tone: 'done' },
-];
 
 // opções do menu "⋯" de cada coluna
 const SORT_OPTIONS: { value: SortOrder; label: string; hint: string }[] = [
@@ -35,17 +34,27 @@ const SORT_OPTIONS: { value: SortOrder; label: string; hint: string }[] = [
   // "host" escuta eventos na página toda: clicar fora do menu ou apertar Esc fecha ele
   host: {
     '(document:pointerdown)': 'closeSortMenuOnOutsideClick($event)',
-    '(document:keydown.escape)': 'showSortMenu.set(null)',
+    '(document:keydown.escape)': 'closeColumnEditors()',
   },
 })
 export class Kanban {
 
   public taskService = inject(TaskService);
   public projects = inject(ProjectService);
+  private toast = inject(ToastService);
 
-  readonly columns = COLUMNS;
+  // as colunas vêm do projeto aberto (o principal tem sempre as 4 padrão)
+  readonly columns = computed(() => this.projects.active()?.columns ?? []);
+
+  // as colunas do projeto principal são fixas
+  readonly editable = computed(() => this.projects.active()?.isMain === false);
+  readonly canAddColumn = computed(() => this.editable() && this.columns().length < MAX_COLUMNS);
+
   readonly sortOptions = SORT_OPTIONS;
+  readonly columnColors = COLUMN_COLORS;
+  readonly maxColumnName = MAX_COLUMN_NAME;
 
+  // menu "⋯" aberto (a Key da coluna)
   showSortMenu = signal<string | null>(null);
 
   // no touch, o dedo precisa ficar parado 250ms em cima da task pra começar a arrastar.
@@ -53,17 +62,17 @@ export class Kanban {
   // Sem isso, deslizar o dedo pra trocar de coluna arrastaria a task junto.
   readonly dragStartDelay = { touch: 250, mouse: 0 };
 
-  sortOrders = signal<Record<Task['status'], SortOrder>>({
-    backlog: 'newest',
-    todo: 'newest',
-    'in-progress': 'newest',
-    done: 'newest'
-  });
+  // ordenação de cada coluna (pela Key); a que não está aqui usa "Mais recentes"
+  sortOrders = signal<Record<string, SortOrder>>({});
 
-  sortedTasks(status: Task['status']) {
+  sortOrder(status: string): SortOrder {
+    return this.sortOrders()[status] ?? 'newest';
+  }
+
+  sortedTasks(status: string) {
     return this.sortTasks(
       this.taskService.tasks().filter((task) => task.status === status),
-      this.sortOrders()[status],
+      this.sortOrder(status),
     );
   }
 
@@ -82,7 +91,7 @@ export class Kanban {
     });
   }
 
-  drop(event: CdkDragDrop<Task[]>, newStatus: Task['status']) {
+  drop(event: CdkDragDrop<Task[]>, newStatus: string) {
     const task: Task = event.item.data;
 
     // o índice do drop é relativo ao que está na tela (ordenado por data e/ou filtrado
@@ -92,7 +101,7 @@ export class Kanban {
     const visible = this.sortedTasks(newStatus).filter((t) => t.id !== task.id);
     const column = this.sortTasks(
       this.taskService.tasks().filter((t) => t.status === newStatus && t.id !== task.id),
-      this.sortOrders()[newStatus],
+      this.sortOrder(newStatus),
     );
 
     column.splice(this.realDropIndex(visible, column, event.currentIndex), 0, task);
@@ -125,7 +134,7 @@ export class Kanban {
     );
   }
 
-  setSortOrder(order: SortOrder, status: Task['status']) {
+  setSortOrder(order: SortOrder, status: string) {
     this.sortOrders.update(current => ({
       ...current,
       [status]: order
@@ -135,9 +144,107 @@ export class Kanban {
   }
 
   // clique dentro de algum menu/botão de ordenar não conta como "fora"
+  // (o mesmo vale pro "Adicionar coluna" do header)
   closeSortMenuOnOutsideClick(event: PointerEvent) {
     const target = event.target as Element | null;
     if (!target?.closest('.sort-container')) this.showSortMenu.set(null);
+    if (!target?.closest('.add-column-container')) this.addingColumn.set(false);
+  }
+
+  // ---------- editar colunas (fora do projeto principal) ----------
+
+  // coluna com o nome virando campo de texto (a Key dela)
+  renamingKey = signal<string | null>(null);
+  private renameInput = viewChild<ElementRef<HTMLInputElement>>('renameInput');
+
+  // formulário "Adicionar coluna" aberto
+  addingColumn = signal(false);
+  private addInput = viewChild<ElementRef<HTMLInputElement>>('addInput');
+
+  // confirmação de exclusão aberta dentro da coluna (a Key dela)
+  deletingKey = signal<string | null>(null);
+  // o que fazer com as tasks da coluna excluída
+  deleteMode = signal<'move' | 'delete'>('move');
+  moveTarget = signal('');
+
+  constructor() {
+    // o campo aparece já com o foco (e o nome selecionado, pra digitar por cima)
+    effect(() => this.renameInput()?.nativeElement.select());
+    effect(() => this.addInput()?.nativeElement.focus());
+
+    // trocou de projeto: fecha o que estava aberto nas colunas do anterior
+    effect(() => {
+      this.projects.activeProjectId();
+      this.closeColumnEditors();
+    });
+  }
+
+  // Esc fecha o menu, a renomeação, a confirmação e o "Adicionar coluna"
+  closeColumnEditors() {
+    this.showSortMenu.set(null);
+    this.renamingKey.set(null);
+    this.deletingKey.set(null);
+    this.addingColumn.set(false);
+  }
+
+  startRename(column: BoardColumn) {
+    if (!this.editable()) return;
+    this.showSortMenu.set(null);
+    this.renamingKey.set(column.key);
+  }
+
+  // Enter ou sair do campo salva; nome vazio ou igual não muda nada
+  commitRename(column: BoardColumn, value: string) {
+    if (this.renamingKey() !== column.key) return; // já cancelado (Esc)
+    this.renamingKey.set(null);
+
+    const name = value.trim();
+    if (name && name !== column.name) this.projects.updateColumn(column, name, column.color);
+  }
+
+  setColor(column: BoardColumn, color: ColumnColor) {
+    if (color !== column.color) this.projects.updateColumn(column, column.name, color);
+  }
+
+  askDelete(column: BoardColumn) {
+    this.showSortMenu.set(null);
+    this.deleteMode.set('move');
+    this.moveTarget.set(this.columns().find((c) => c.key !== column.key)?.key ?? '');
+    this.deletingKey.set(column.key);
+  }
+
+  confirmDelete(column: BoardColumn, taskCount: number) {
+    const moveTo = taskCount > 0 && this.deleteMode() === 'move' ? this.moveTarget() : null;
+    this.deletingKey.set(null);
+
+    this.projects.removeColumn(column, moveTo).subscribe({
+      next: () => {
+        this.taskService.applyColumnRemoval(column.projectId, column.key, moveTo);
+        this.toast.success('Coluna excluída');
+      },
+      error: (error) =>
+        this.toast.error(this.projects.apiMessage(error, 'Não foi possível excluir a coluna')),
+    });
+  }
+
+  // Enter cria a coluna e deixa o campo aberto pra criar outra; vazio fecha
+  submitNewColumn(input: HTMLInputElement) {
+    const project = this.projects.active();
+    const name = input.value.trim();
+    if (!project || !name) {
+      this.addingColumn.set(false);
+      return;
+    }
+
+    this.projects.addColumn(project.id, name, this.nextColor());
+    input.value = '';
+    if (this.columns().length + 1 >= MAX_COLUMNS) this.addingColumn.set(false);
+  }
+
+  // a primeira cor que nenhuma coluna usa ainda (todas usadas: cinza)
+  private nextColor(): ColumnColor {
+    const used = new Set(this.columns().map((c) => c.color));
+    return COLUMN_COLORS.find((c) => !used.has(c.value))?.value ?? 'gray';
   }
 
   ngOnInit() {

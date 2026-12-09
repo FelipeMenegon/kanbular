@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { ProjectService } from '../../../shared/services/project.service';
 import { Activity, ActivityType } from '../../../shared/models/activity';
 import { Task } from '../../../shared/models/task';
 
@@ -25,12 +26,8 @@ export class Notifications {
 
   readonly open = signal(false);
 
-  readonly statusLabels: Record<Task['status'], string> = {
-    backlog: 'Backlog',
-    todo: 'Abertos',
-    'in-progress': 'Em Andamento',
-    done: 'Concluído',
-  };
+  // nome e cor das colunas de origem e destino ("moved")
+  protected readonly projects = inject(ProjectService);
 
   readonly priorityLabels: Record<Task['priority'], string> = {
     low: 'Baixa',

@@ -98,6 +98,13 @@ export class Statistics {
 
   private readonly demoData = computed(() => (this.demo() ? buildDemoData(this.now()) : null));
 
+  // as estatísticas são só do projeto principal (as colunas dele são fixas, então
+  // "concluída", "em andamento" etc. sempre querem dizer a mesma coisa). O
+  // filtro de projeto só existe nos dados de exemplo.
+  readonly scopeProjectId = computed(() =>
+    this.demo() ? this.projectId() : (this.projects.main()?.id ?? null),
+  );
+
   readonly projectList = computed<Project[]>(
     () => this.demoData()?.projects ?? this.projects.sorted(),
   );
@@ -110,7 +117,7 @@ export class Statistics {
       now: this.now(),
       months: this.months(),
       granularity: this.granularity(),
-      projectId: this.projectId(),
+      projectId: this.scopeProjectId(),
     });
   });
 
@@ -124,7 +131,11 @@ export class Statistics {
 
   readonly unit = computed(() => (this.granularity() === 'week' ? 'semana' : 'mês'));
 
-  readonly scopeText = computed(() => `Desde ${formatDayMonth(this.stats().periodStart)}`);
+  readonly scopeText = computed(() => {
+    const since = `Desde ${formatDayMonth(this.stats().periodStart)}`;
+    const main = this.projects.main();
+    return this.demo() || !main ? since : `${main.name} · ${since.toLowerCase()}`;
+  });
 
   // ---- KPIs ----
 
@@ -324,7 +335,7 @@ export class Statistics {
         value: item.ageMs,
         valueLabel: formatAge(item.ageMs),
         color: STATUS_COLORS[item.status],
-        detail: `${STATUS_LABELS[item.status]}${this.projectId() === null ? ' · ' + this.projectName(item.task.projectId) : ''}`,
+        detail: `${STATUS_LABELS[item.status]}${this.scopeProjectId() === null ? ' · ' + this.projectName(item.task.projectId) : ''}`,
       })),
   );
 
@@ -430,7 +441,7 @@ export class Statistics {
   // ---- por projeto (só com "Todos os projetos") ----
 
   readonly showPerProject = computed(
-    () => this.projectId() === null && this.stats().perProject.length > 1,
+    () => this.scopeProjectId() === null && this.stats().perProject.length > 1,
   );
 
   readonly projectItems = computed<BarListItem[]>(() =>

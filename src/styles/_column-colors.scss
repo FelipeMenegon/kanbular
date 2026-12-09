@@ -1,0 +1,27 @@
+@use 'sass:list';
+
+// Cores das colunas do quadro (Backlog, A Fazer... e as criadas pela pessoa).
+//
+// data-col-color="..." define:
+//   --tone     a cor (bolinha, contador, linha da task, contorno ao arrastar)
+//   --tone-bg  um fundo suave da mesma cor (halo da bolinha, badges)
+//
+// Os nomes são os mesmos do backend (ColumnRules.Colors) e de COLUMN_COLORS
+// (shared/models/project.ts).
+$column-colors: (
+  'gray': (var(--text-faint), var(--chip)),
+  'blue': (var(--todo), var(--todo-bg)),
+  'amber': (var(--doing), var(--doing-bg)),
+  'green': (var(--done), var(--done-bg)),
+  'purple': (var(--col-purple), var(--col-purple-bg)),
+  'pink': (var(--col-pink), var(--col-pink-bg)),
+  'teal': (var(--col-teal), var(--col-teal-bg)),
+  'red': (var(--col-red), var(--col-red-bg)),
+);
+
+@each $name, $tones in $column-colors {
+  [data-col-color='#{$name}'] {
+    --tone: #{list.nth($tones, 1)};
+    --tone-bg: #{list.nth($tones, 2)};
+  }
+}

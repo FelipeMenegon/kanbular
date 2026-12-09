@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<TaskAttachment> Attachments => Set<TaskAttachment>();
     public DbSet<TaskEvent> TaskEvents => Set<TaskEvent>();
+    public DbSet<BoardColumn> Columns => Set<BoardColumn>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +29,24 @@ public class AppDbContext : DbContext
             entity.Property(p => p.Name).HasMaxLength(ProjectRules.MaxNameLength);
             entity.Property(p => p.Color).HasMaxLength(20);
             entity.Property(p => p.Style).HasMaxLength(20);
+
+            // só um projeto pode ser o principal
+            entity.HasIndex(p => p.IsMain).IsUnique().HasFilter("\"IsMain\"");
+
+            // apagar o projeto apaga as colunas dele
+            entity.HasMany(p => p.Columns)
+                .WithOne()
+                .HasForeignKey(c => c.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BoardColumn>(entity =>
+        {
+            // a Key identifica a coluna dentro do projeto (é o Status das tasks)
+            entity.HasIndex(c => new { c.ProjectId, c.Key }).IsUnique();
+            entity.Property(c => c.Key).HasMaxLength(20);
+            entity.Property(c => c.Name).HasMaxLength(ColumnRules.MaxNameLength);
+            entity.Property(c => c.Color).HasMaxLength(20);
         });
 
         // as colunas do quadro são por projeto: quase toda consulta filtra por (projeto, status)

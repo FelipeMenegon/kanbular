@@ -31,7 +31,8 @@ const MAX_RESULTS = 6;
 })
 export class Search {
   private taskService = inject(TaskService);
-  private projectService = inject(ProjectService);
+  // também dá o nome e a cor da coluna de cada resultado
+  protected projectService = inject(ProjectService);
   private router = inject(Router);
   private shortcuts = inject(ShortcutService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -49,13 +50,6 @@ export class Search {
   readonly expanded = signal(false);
 
   readonly activeIndex = signal(-1);
-
-  readonly statusLabels: Record<Task['status'], string> = {
-    backlog: 'Backlog',
-    todo: 'Abertos',
-    'in-progress': 'Em Andamento',
-    done: 'Concluído',
-  };
 
   private readonly projectsById = computed(
     () => new Map<number, Project>(this.projectService.projects().map((p) => [p.id, p])),

@@ -11,17 +11,20 @@
 
   <!-- filtros: valem pra todos os gráficos abaixo -->
   <div class="filters" role="group" aria-label="Filtros das estatísticas">
-    <label class="select">
-      <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
-      <span class="visually-hidden">Projeto</span>
-      <select [value]="projectId() ?? ''" (change)="onProjectChange($any($event.target).value)">
-        <option value="">Todos os projetos</option>
-        @for (project of projectList(); track project.id) {
-          <option [value]="project.id">{{ project.name }}</option>
-        }
-      </select>
-      <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
-    </label>
+    <!-- com dados reais as estatísticas são só do projeto principal -->
+    @if (demo()) {
+      <label class="select">
+        <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+        <span class="visually-hidden">Projeto</span>
+        <select [value]="projectId() ?? ''" (change)="onProjectChange($any($event.target).value)">
+          <option value="">Todos os projetos</option>
+          @for (project of projectList(); track project.id) {
+            <option [value]="project.id">{{ project.name }}</option>
+          }
+        </select>
+        <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
+      </label>
+    }
 
     <div class="segmented" role="group" aria-label="Período">
       @for (option of rangeOptions; track option.value) {
@@ -201,7 +204,7 @@
         <app-chart-card
           icon="hourglass_bottom"
           heading="Paradas há mais tempo"
-          help="Tarefas em Abertos ou Em Andamento que estão há mais tempo sem mudar de coluna. Clique pra abrir."
+          help="Tarefas em A Fazer ou Em Andamento que estão há mais tempo sem mudar de coluna. Clique pra abrir."
           [table]="agingTable()"
           [empty]="!agingItems().length"
           emptyText="Nenhuma tarefa parada"
