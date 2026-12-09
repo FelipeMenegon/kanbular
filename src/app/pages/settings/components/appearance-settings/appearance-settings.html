@@ -105,6 +105,40 @@
       </div>
     </section>
 
+    <!-- quadro -->
+    <section class="card" aria-labelledby="board-title">
+      <div class="card-head">
+        <div>
+          <h2 id="board-title">
+            <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+            Quadro
+          </h2>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="column-color-label">Cor da coluna nas tarefas</span>
+            <span class="row-hint" id="column-color-hint">
+              Uma faixa no lado direito de cada tarefa, na cor da coluna em que ela está.
+            </span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="column-color-label"
+              aria-describedby="column-color-hint"
+              [checked]="appearance.columnColor"
+              (change)="setColumnColor($any($event.target).checked)"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
     <!-- movimento -->
     <section class="card" aria-labelledby="motion-title">
       <div class="card-head">
@@ -148,6 +182,7 @@
     <app-preview
       [theme]="draft.previewTheme()"
       [accent]="appearance.accent"
+      [columnColor]="appearance.columnColor"
       [menu]="draft.menu()"
       [account]="draft.account()"
     ></app-preview>

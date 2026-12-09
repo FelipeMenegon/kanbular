@@ -1,4 +1,5 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
+import { ThemeService } from '../../../../shared/services/theme.service';
 import { Task } from '../../../../shared/models/task';
 import { DatePipe } from '@angular/common';
 import { plainDescription } from '../../../../shared/utils/description';
@@ -12,6 +13,9 @@ import { plainDescription } from '../../../../shared/utils/description';
 export class TaskComponent {
 
   @Input() task!: Task;
+
+  // opção "Cor da coluna nas tarefas" (Configurações > Aparência)
+  protected readonly theme = inject(ThemeService);
 
   // sem as imagens coladas ([[img:ID]]): no card só aparece o texto
   get description() {

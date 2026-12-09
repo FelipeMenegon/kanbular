@@ -415,6 +415,7 @@ $duration: 0.35s;
 }
 
 .p-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -422,6 +423,31 @@ $duration: 0.35s;
   background-color: var(--card);
   border-radius: 4px;
   box-shadow: var(--shadow-sm);
+}
+
+// faixinha na cor da coluna, igual às tasks do quadro (opção "Cor da coluna
+// nas tarefas"); data-stripe só existe quando a opção está ligada
+[data-stripe] .p-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--stripe);
+}
+
+[data-stripe='todo'] {
+  --stripe: var(--todo);
+}
+
+[data-stripe='doing'] {
+  --stripe: var(--doing);
+}
+
+[data-stripe='done'] {
+  --stripe: var(--done);
 }
 
 .p-line {

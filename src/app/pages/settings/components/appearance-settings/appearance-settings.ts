@@ -45,6 +45,10 @@ export class AppearanceSettings {
     this.draft.appearance.update((a) => ({ ...a, accent }));
   }
 
+  setColumnColor(columnColor: boolean) {
+    this.draft.appearance.update((a) => ({ ...a, columnColor }));
+  }
+
   setReducedMotion(reducedMotion: boolean) {
     this.draft.appearance.update((a) => ({ ...a, reducedMotion }));
   }
