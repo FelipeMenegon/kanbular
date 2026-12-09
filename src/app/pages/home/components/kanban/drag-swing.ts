@@ -13,19 +13,19 @@
 // task.scss soma ela na inclinação do card. Tudo roda fora do Angular: mexer
 // no estilo direto 60x por segundo não precisa redesenhar componente nenhum.
 
-// quanto o card inclina por velocidade: 1000px/s de mouse = 3,5 graus
-const DEGREES_PER_SPEED = 0.0035;
-const MAX_ANGLE = 5; // graus, pra um puxão muito rápido não virar o card
+// quanto o card inclina por velocidade: 1000px/s de mouse = 4,5 graus
+const DEGREES_PER_SPEED = 0.0045;
+const MAX_ANGLE = 6; // graus, pra um puxão muito rápido não virar o card
 
 // a mola: mais "rigidez" = reage e volta mais rápido; mais "atrito" = balança
 // menos. Mola macia = o card demora um pouco pra seguir o mouse (o "atraso" de
 // um papel de verdade, que tem peso) e volta num balanço lento e suave.
-const STIFFNESS = 150;
-const DAMPING = 15;
+const STIFFNESS = 240;
+const DAMPING = 19;
 
-// a velocidade do mouse é suavizada (média dos últimos ~80ms): tremidas da mão
+// a velocidade do mouse é suavizada (média dos últimos ~50ms): tremidas da mão
 // não viram tremidas do card, e o card sente o movimento "chegando" aos poucos
-const SPEED_SMOOTHING_MS = 80;
+const SPEED_SMOOTHING_MS = 50;
 
 // onde fica o eixo do giro. Mesmo pegando o card perto da ponta, o eixo fica
 // perto do centro (só 20% do caminho até o mouse), senão o lado oposto do card
