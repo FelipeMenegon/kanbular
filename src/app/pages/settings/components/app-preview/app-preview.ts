@@ -58,6 +58,7 @@ export class AppPreview {
 
   readonly theme = input.required<Theme>();
   readonly accent = input.required<AccentColor>();
+  readonly columnColor = input.required<boolean>();
   readonly menu = input.required<MenuDraft>();
   readonly account = input.required<Account>();
 

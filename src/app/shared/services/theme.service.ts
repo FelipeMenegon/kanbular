@@ -21,6 +21,7 @@ export type AccentColor = (typeof ACCENT_COLORS)[number];
 const STORAGE_KEY = 'kanbular-theme';
 const ACCENT_KEY = 'kanbular-accent';
 const MOTION_KEY = 'kanbular-reduce-motion';
+const COLUMN_COLOR_KEY = 'kanbular-column-color';
 
 // Logos com o selo do "K" na cor de destaque. O roxo é o arquivo original;
 // as outras cores são cópias com só o selo recolorido (logo-blue.png etc.).
@@ -66,6 +67,10 @@ export class ThemeService {
 
   // desliga transições e animações do app todo (inclusive a bolha do tema)
   readonly reducedMotion = signal(this.read(MOTION_KEY) === 'true');
+
+  // faixinha na cor da coluna no lado direito de cada task do quadro.
+  // Ligada por padrão: só fica desligada se a pessoa desligou nas Configurações.
+  readonly columnColor = signal(this.read(COLUMN_COLOR_KEY) !== 'false');
 
   constructor() {
     const root = this.document.documentElement;
@@ -127,6 +132,11 @@ export class ThemeService {
   setAccent(accent: AccentColor) {
     this.accent.set(accent);
     this.write(ACCENT_KEY, accent);
+  }
+
+  setColumnColor(enabled: boolean) {
+    this.columnColor.set(enabled);
+    this.write(COLUMN_COLOR_KEY, String(enabled));
   }
 
   setReducedMotion(reduced: boolean) {

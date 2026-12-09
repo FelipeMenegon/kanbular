@@ -1,4 +1,9 @@
-<div class="task-container cdkDragHandle" [class.done]="task.status === 'done'">
+<div
+  class="task-container cdkDragHandle"
+  [attr.data-status]="task.status"
+  [class.done]="task.status === 'done'"
+  [class.striped]="theme.columnColor()"
+>
   <div class="task-top">
     <span class="priority" [class]="task.priority">
       <i></i>
