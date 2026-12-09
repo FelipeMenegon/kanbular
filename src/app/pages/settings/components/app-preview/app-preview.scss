@@ -291,11 +291,11 @@ $duration: 0.35s;
     color: var(--text-faint);
   }
 
-  // mesma tecla do menu de verdade, com bordas mais finas pra caber na miniatura
   kbd {
-    border-width: 0.5px;
-    border-right-width: 1.5px;
-    box-shadow: none;
+    padding: 0 2px;
+    font-family: inherit;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 2px;
   }
 }
 

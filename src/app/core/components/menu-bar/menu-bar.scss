@@ -324,10 +324,24 @@ $item-padding-collapsed: 13.5px;
   font-size: 11px;
   color: var(--text-faint);
 
-  // o desenho da tecla é global (styles/_controls.scss)
   kbd {
+    display: inline-grid;
+    place-items: center;
+
+    min-width: 16px;
+    height: 16px;
     margin-left: 2px;
+    padding: 0 4px;
+
+    font-family: inherit;
     font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
   }
 }
 
