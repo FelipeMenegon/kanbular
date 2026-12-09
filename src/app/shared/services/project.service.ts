@@ -10,6 +10,7 @@ import {
   ProjectColor,
   ProjectStyle,
 } from '../models/project';
+import { ThemeService } from './theme.service';
 import { ToastService } from './toast.service';
 
 // projeto aberto no quadro: só a escolha fica no navegador, os projetos vêm da API
@@ -26,9 +27,18 @@ const LEGACY_PROJECTS_KEY = 'kanbular-projects';
 export class ProjectService {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
+  private theme = inject(ThemeService);
   private apiUrl = 'http://localhost:5057/api/projects';
 
-  readonly projects = signal<Project[]>([]);
+  // os projetos como vieram da API (é daqui que sai o que volta pra ela)
+  private readonly saved = signal<Project[]>([]);
+
+  // os projetos que a tela mostra: o principal não tem cor própria, ele
+  // acompanha a cor de destaque escolhida em Configurações > Aparência
+  readonly projects = computed(() => {
+    const accent = this.theme.accent();
+    return this.saved().map((p) => (p.isMain ? { ...p, color: accent } : p));
+  });
 
   // true depois da primeira resposta da API (mesmo com erro)
   readonly loaded = signal(false);
@@ -71,7 +81,7 @@ export class ProjectService {
   load() {
     this.http.get<Project[]>(this.apiUrl).subscribe({
       next: (projects) => {
-        this.projects.set(projects);
+        this.saved.set(projects);
         this.loaded.set(true);
         this.forgetLegacyProjects();
       },
@@ -94,7 +104,7 @@ export class ProjectService {
   create(name: string, color: ProjectColor, style: ProjectStyle) {
     this.http.post<Project>(this.apiUrl, { name: name.trim(), color, style }).subscribe({
       next: (project) => {
-        this.projects.update((projects) => [...projects, project]);
+        this.saved.update((projects) => [...projects, project]);
         this.toast.success('Projeto criado');
       },
       error: () => this.toast.error('Não foi possível criar o projeto'),
@@ -103,7 +113,7 @@ export class ProjectService {
 
   // PUT /api/projects/{id}: muda na tela na hora e desfaz se a API recusar
   toggleFavorite(id: number) {
-    const project = this.projects().find((p) => p.id === id);
+    const project = this.saved().find((p) => p.id === id);
     if (!project) return;
 
     const favorite = !project.favorite;
@@ -123,14 +133,14 @@ export class ProjectService {
     // o principal não pode ser excluído (a API também recusa)
     if (this.projects().find((p) => p.id === id)?.isMain) return;
 
-    const before = this.projects();
-    this.projects.update((projects) => projects.filter((p) => p.id !== id));
+    const before = this.saved();
+    this.saved.update((projects) => projects.filter((p) => p.id !== id));
     if (this.activeId() === id) this.setActive(null);
 
     this.http.delete(`${this.apiUrl}/${id}`).subscribe({
       next: () => this.toast.success('Projeto excluído'),
       error: () => {
-        this.projects.set(before);
+        this.saved.set(before);
         this.toast.error('Não foi possível excluir o projeto');
       },
     });
@@ -203,7 +213,7 @@ export class ProjectService {
   }
 
   private setColumns(projectId: number, change: (columns: BoardColumn[]) => BoardColumn[]) {
-    this.projects.update((projects) =>
+    this.saved.update((projects) =>
       projects.map((p) => (p.id === projectId ? { ...p, columns: change(p.columns) } : p)),
     );
   }
@@ -225,7 +235,7 @@ export class ProjectService {
   }
 
   private replace(project: Project) {
-    this.projects.update((projects) => projects.map((p) => (p.id === project.id ? project : p)));
+    this.saved.update((projects) => projects.map((p) => (p.id === project.id ? project : p)));
   }
 
   private loadActive(): number | null {
