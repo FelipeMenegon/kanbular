@@ -74,8 +74,8 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
 
 // a cópia que segue o mouse: levantada (inclinada, um pouco maior e com
 // sombra grande), como no quadro do login. Entra animada, não de uma vez.
-// --swing é o balanço da física (drag-swing.ts) e --grab-x/y o ponto onde o
-// mouse segurou: o card gira e cresce em volta dele, como papel preso no dedo.
+// --swing é o balanço da física e --grab-x/y o eixo do giro: perto do centro,
+// na parte de cima do card (ver drag-swing.ts). O card gira e cresce em volta dele.
 :host(.cdk-drag-preview) .task-container {
   transform-origin: var(--grab-x, 50%) var(--grab-y, 50%);
   rotate: calc(2deg + var(--swing, 0deg));

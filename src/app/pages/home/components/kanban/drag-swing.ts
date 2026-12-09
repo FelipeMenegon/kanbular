@@ -1,6 +1,6 @@
-// Física da task arrastada: ela balança como um card de papel seguro pelo
-// ponto onde o mouse pegou. Mexeu o mouse pra direita, a parte de baixo
-// "fica pra trás" e o card inclina; parou, ele volta balançando até assentar.
+// Física da task arrastada: ela balança como um card de papel pendurado pela
+// parte de cima. Mexeu o mouse pra direita, a parte de baixo "fica pra trás"
+// e o card inclina, com um pequeno atraso; parou, ele volta balançando devagar.
 //
 // Como funciona (uma "mola"):
 // - a cada quadro da tela (requestAnimationFrame, ~60x por segundo) mede a
@@ -13,18 +13,26 @@
 // task.scss soma ela na inclinação do card. Tudo roda fora do Angular: mexer
 // no estilo direto 60x por segundo não precisa redesenhar componente nenhum.
 
-// quanto o card inclina por velocidade: 1000px/s de mouse = 9 graus
-const DEGREES_PER_SPEED = 0.009;
-const MAX_ANGLE = 12; // graus, pra um puxão muito rápido não virar o card
+// quanto o card inclina por velocidade: 1000px/s de mouse = 6 graus
+const DEGREES_PER_SPEED = 0.006;
+const MAX_ANGLE = 8; // graus, pra um puxão muito rápido não virar o card
 
-// a mola: mais "rigidez" = volta mais rápido; mais "atrito" = balança menos.
-// Com esses valores ele passa um pouquinho do ponto e assenta (bem natural).
-const STIFFNESS = 260;
-const DAMPING = 17;
+// a mola: mais "rigidez" = reage e volta mais rápido; mais "atrito" = balança
+// menos. Mola macia = o card demora um pouco pra seguir o mouse (o "atraso" de
+// um papel de verdade, que tem peso) e volta num balanço lento e suave.
+const STIFFNESS = 70;
+const DAMPING = 10;
 
-// a velocidade do mouse é suavizada (média dos últimos ~50ms) pra pequenas
-// tremidas da mão não virarem tremidas do card
-const SPEED_SMOOTHING_MS = 50;
+// a velocidade do mouse é suavizada (média dos últimos ~120ms): tremidas da mão
+// não viram tremidas do card, e o card sente o movimento "chegando" aos poucos
+const SPEED_SMOOTHING_MS = 120;
+
+// onde fica o eixo do giro. Mesmo pegando o card perto da ponta, o eixo fica
+// perto do centro (só 20% do caminho até o mouse), senão o lado oposto do card
+// varre um arco enorme. Na altura, fica na parte de cima do card (entre 0 e 30%
+// da altura): pendurado de cima, o corpo do card fica pra trás como um pêndulo.
+const PIVOT_FOLLOW_X = 0.2;
+const PIVOT_MAX_Y = 0.3;
 
 export class DragSwing {
   private preview: HTMLElement | null = null;
@@ -52,9 +60,12 @@ export class DragSwing {
     const { x, y } = pointerOf(event);
     const rect = this.preview.getBoundingClientRect();
 
-    // o card gira em volta do ponto onde o mouse segurou
-    this.preview.style.setProperty('--grab-x', `${x - rect.left}px`);
-    this.preview.style.setProperty('--grab-y', `${y - rect.top}px`);
+    // eixo do giro: perto do centro na horizontal, na parte de cima na vertical
+    const centerX = rect.width / 2;
+    const pivotX = centerX + (x - rect.left - centerX) * PIVOT_FOLLOW_X;
+    const pivotY = clamp(y - rect.top, 0, rect.height * PIVOT_MAX_Y);
+    this.preview.style.setProperty('--grab-x', `${pivotX}px`);
+    this.preview.style.setProperty('--grab-y', `${pivotY}px`);
 
     this.pointerX = this.lastX = x;
     this.lastTime = performance.now();
