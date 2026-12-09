@@ -13,19 +13,32 @@
 // task.scss soma ela na inclinação do card. Tudo roda fora do Angular: mexer
 // no estilo direto 60x por segundo não precisa redesenhar componente nenhum.
 
-// quanto o card inclina por velocidade: 1000px/s de mouse = 4,5 graus
-const DEGREES_PER_SPEED = 0.0045;
-const MAX_ANGLE = 6; // graus, pra um puxão muito rápido não virar o card
+// quanto o card inclina: cresce MAIS que a velocidade (curva, não reta).
+// Devagar quase não inclina; rápido inclina bem mais. Alguns pontos da curva:
+//   500px/s ≈ 1,5°   1000px/s ≈ 3,7°   1800px/s ou mais = 8° (o máximo)
+const MAX_ANGLE = 8; // graus, pra um puxão muito rápido não virar o card
+const FULL_SPEED = 1800; // px/s em que chega no máximo
+const CURVE = 1.3; // 1 = reta; maior = devagar inclina ainda menos
 
 // a mola: mais "rigidez" = reage e volta mais rápido; mais "atrito" = balança
-// menos. Com pouco atrito, quando o mouse para o card passa do ponto de
-// "em pé" só um pouquinho, volta e assenta: uma balançadinha bem suave.
+// menos. O atrito muda o tempo todo:
+// - com o mouse em movimento: alto (DAMPING_MOVING), pra o card seguir a
+//   inclinação sem passar do máximo;
+// - quando o mouse para: depende de como foi o movimento. Depois de um rápido
+//   fica baixo (DAMPING_FAST): o card passa do ponto e balança. Depois de um
+//   lento fica alto (DAMPING_SLOW): o card só assenta, quase sem balançar.
 const STIFFNESS = 240;
-const DAMPING = 12;
+const DAMPING_MOVING = 44;
+const DAMPING_SLOW = 20;
+const DAMPING_FAST = 4;
 
-// a velocidade do mouse é suavizada (média dos últimos ~50ms): tremidas da mão
+// o card "lembra" do movimento rápido por um tempinho (~0,5s), pra a
+// balançadinha acontecer depois que o mouse para
+const MEMORY_MS = 500;
+
+// a velocidade do mouse é suavizada (média dos últimos ~30ms): tremidas da mão
 // não viram tremidas do card, e o card sente o movimento "chegando" aos poucos
-const SPEED_SMOOTHING_MS = 50;
+const SPEED_SMOOTHING_MS = 30;
 
 // onde fica o eixo do giro. Mesmo pegando o card perto da ponta, o eixo fica
 // perto do centro (só 20% do caminho até o mouse), senão o lado oposto do card
@@ -43,6 +56,7 @@ export class DragSwing {
   private lastTime = 0;
 
   private speed = 0; // px por segundo, suavizada
+  private peakSpeed = 0; // maior velocidade recente, que vai sendo esquecida
   private angle = 0; // graus
   private angleSpeed = 0; // graus por segundo
 
@@ -69,7 +83,7 @@ export class DragSwing {
 
     this.pointerX = this.lastX = x;
     this.lastTime = performance.now();
-    this.speed = this.angle = this.angleSpeed = 0;
+    this.speed = this.peakSpeed = this.angle = this.angleSpeed = 0;
 
     document.addEventListener('mousemove', this.onMove, { passive: true });
     document.addEventListener('touchmove', this.onMove, { passive: true });
@@ -102,10 +116,20 @@ export class DragSwing {
       const blend = 1 - Math.exp((-dt * 1000) / SPEED_SMOOTHING_MS);
       this.speed += (rawSpeed - this.speed) * blend;
 
-      const target = clamp(this.speed * DEGREES_PER_SPEED, -MAX_ANGLE, MAX_ANGLE);
+      // 0 = parado, 1 = rápido (FULL_SPEED ou mais)
+      const strength = Math.min(Math.abs(this.speed) / FULL_SPEED, 1);
+      const target = Math.sign(this.speed) * MAX_ANGLE * strength ** CURVE;
+
+      // atrito (ver DAMPING_*): quanto o mouse se move agora (strength) e quão
+      // forte foi o movimento recente (intensity)
+      const memory = Math.exp((-dt * 1000) / MEMORY_MS);
+      this.peakSpeed = Math.max(Math.abs(this.speed), this.peakSpeed * memory);
+      const intensity = Math.min(this.peakSpeed / FULL_SPEED, 1);
+      const settling = DAMPING_SLOW + (DAMPING_FAST - DAMPING_SLOW) * intensity;
+      const damping = settling + (DAMPING_MOVING - settling) * strength;
 
       // mola: aceleração = rigidez * (distância até o alvo) - atrito * velocidade
-      const acceleration = STIFFNESS * (target - this.angle) - DAMPING * this.angleSpeed;
+      const acceleration = STIFFNESS * (target - this.angle) - damping * this.angleSpeed;
       this.angleSpeed += acceleration * dt;
       this.angle += this.angleSpeed * dt;
 
