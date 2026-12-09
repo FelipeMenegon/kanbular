@@ -13,7 +13,7 @@ export const STATUSES: Status[] = ['backlog', 'todo', 'in-progress', 'done'];
 
 export const STATUS_LABELS: Record<Status, string> = {
   backlog: 'Backlog',
-  todo: 'A Fazer',
+  todo: 'Abertos',
   'in-progress': 'Em Andamento',
   done: 'Concluído',
 };

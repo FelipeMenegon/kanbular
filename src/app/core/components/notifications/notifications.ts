@@ -27,7 +27,7 @@ export class Notifications {
 
   readonly statusLabels: Record<Task['status'], string> = {
     backlog: 'Backlog',
-    todo: 'A Fazer',
+    todo: 'Abertos',
     'in-progress': 'Em Andamento',
     done: 'Concluído',
   };

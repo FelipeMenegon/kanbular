@@ -46,7 +46,7 @@ export class Taskdetail implements OnInit {
 
   readonly statuses: { value: Task['status']; label: string; icon: string }[] = [
     { value: 'backlog', label: 'Backlog', icon: '📥' },
-    { value: 'todo', label: 'A Fazer', icon: '📋' },
+    { value: 'todo', label: 'Abertos', icon: '📋' },
     { value: 'in-progress', label: 'Em Andamento', icon: '🚀' },
     { value: 'done', label: 'Concluído', icon: '✅' },
   ];

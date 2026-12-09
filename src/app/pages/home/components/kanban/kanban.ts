@@ -15,7 +15,7 @@ type SortOrder = 'newest' | 'oldest' | 'manual';
 // coluna (bolinha e contador), a mesma do quadro da tela de login.
 const COLUMNS: { status: Task['status']; label: string; tone: string }[] = [
   { status: 'backlog', label: 'Backlog', tone: 'backlog' },
-  { status: 'todo', label: 'A Fazer', tone: 'todo' },
+  { status: 'todo', label: 'Abertos', tone: 'todo' },
   { status: 'in-progress', label: 'Em Andamento', tone: 'doing' },
   { status: 'done', label: 'Concluído', tone: 'done' },
 ];
