@@ -142,7 +142,7 @@ describe('statistics', () => {
     expect(stats.open).toBe(2);
     expect(stats.aging[0].task.id).toBe(3);
     expect(stats.aging[0].ageMs).toBe(11 * DAY);
-    expect(stats.flow.series.done.at(-1)).toBe(2);
+    expect(stats.flow.series['done'].at(-1)).toBe(2);
     expect(stats.perProject.map((p) => p.projectId)).toEqual([1, 2]);
 
     const onlySecond = computeStats({

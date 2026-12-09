@@ -6,12 +6,22 @@
 >
   <span class="board-name">{{ project().name }}</span>
 
-  @if (active()) {
-    <span class="board-badge">
-      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-      Aberto
-    </span>
-  }
+  <span class="board-badges">
+    <!-- o principal tem as colunas fixas e não pode ser excluído -->
+    @if (project().isMain) {
+      <span class="board-badge" title="Colunas fixas; é o projeto das estatísticas">
+        <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+        Principal
+      </span>
+    }
+
+    @if (active()) {
+      <span class="board-badge">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+        Aberto
+      </span>
+    }
+  </span>
 </button>
 
 <div class="board-actions">
@@ -32,15 +42,17 @@
     </svg>
   </button>
 
-  <button
-    type="button"
-    class="board-action"
-    title="Excluir projeto"
-    [attr.aria-label]="'Excluir projeto ' + project().name"
-    (click)="confirming.set(true)"
-  >
-    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-  </button>
+  @if (!project().isMain) {
+    <button
+      type="button"
+      class="board-action"
+      title="Excluir projeto"
+      [attr.aria-label]="'Excluir projeto ' + project().name"
+      (click)="confirming.set(true)"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+    </button>
+  }
 </div>
 
 @if (confirming()) {

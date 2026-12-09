@@ -88,8 +88,11 @@
               }
             </span>
 
-            <span class="status-badge" [attr.data-status]="result.task.status">
-              {{ statusLabels[result.task.status] }}
+            <span
+              class="status-badge"
+              [attr.data-col-color]="projectService.columnColor(result.task.projectId, result.task.status)"
+            >
+              {{ projectService.columnName(result.task.projectId, result.task.status) }}
             </span>
           </button>
         }

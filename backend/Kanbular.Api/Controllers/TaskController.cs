@@ -62,8 +62,16 @@ public class TasksController : ControllerBase
         if (!await _db.Projects.AnyAsync(p => p.Id == request.ProjectId))
             return BadRequest("Projeto não encontrado.");
 
+        // a task nova entra no fim da primeira coluna do projeto
+        var firstColumn = await _db.Columns
+            .Where(c => c.ProjectId == request.ProjectId)
+            .OrderBy(c => c.Position)
+            .Select(c => c.Key)
+            .FirstOrDefaultAsync();
+        if (firstColumn is null) return BadRequest("O projeto não tem colunas.");
+
         var position = await _db.Tasks
-            .CountAsync(t => t.ProjectId == request.ProjectId && t.Status == "backlog");
+            .CountAsync(t => t.ProjectId == request.ProjectId && t.Status == firstColumn);
 
         var task = new TaskItem
         {
@@ -71,7 +79,7 @@ public class TasksController : ControllerBase
             Title = request.Title,
             Description = request.Description,
             Priority = request.Priority,
-            Status = "backlog",
+            Status = firstColumn,
             Position = position,
         };
 
@@ -118,6 +126,8 @@ public class TasksController : ControllerBase
         var projectId = moved[0].ProjectId;
         if (moved.Any(t => t.ProjectId != projectId))
             return BadRequest("As tasks precisam ser do mesmo projeto.");
+
+        if (!await ColumnExistsAsync(projectId, request.Status)) return BadRequest("Coluna inválida.");
 
         var tasks = await _db.Tasks
             .Where(t => t.ProjectId == projectId &&
@@ -175,6 +185,8 @@ public class TasksController : ControllerBase
         var task = await _db.Tasks.FindAsync(id);
         if (task is null) return NotFound();
 
+        if (!await ColumnExistsAsync(task.ProjectId, request.Status)) return BadRequest("Coluna inválida.");
+
         var oldStatus = task.Status;
 
         var column = await _db.Tasks
@@ -206,4 +218,8 @@ public class TasksController : ControllerBase
 
         return NoContent();
     }
+
+    // a coluna (Key) existe no projeto?
+    private Task<bool> ColumnExistsAsync(int projectId, string key) =>
+        _db.Columns.AnyAsync(c => c.ProjectId == projectId && c.Key == key);
 }

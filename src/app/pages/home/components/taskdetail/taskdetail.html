@@ -10,7 +10,8 @@
     <div class="detail-topbar">
       <div class="breadcrumb">
         <span class="breadcrumb-column">
-          {{ currentStatus.icon }} {{ currentStatus.label }}
+          <span class="status-dot" [attr.data-col-color]="currentStatus.color"></span>
+          {{ currentStatus.label }}
         </span>
         <span class="material-symbols-outlined breadcrumb-sep">chevron_right</span>
         <span class="breadcrumb-id">Tarefa #{{ task().id }}</span>
@@ -111,7 +112,7 @@
         <div class="property">
           <span class="property-label">Status</span>
           <div class="status-list" role="radiogroup" aria-label="Status">
-            @for (option of statuses; track option.value) {
+            @for (option of statuses(); track option.value) {
               <button
                 type="button"
                 role="radio"
@@ -119,7 +120,7 @@
                 [class.selected]="status === option.value"
                 [attr.aria-checked]="status === option.value"
                 (click)="status = option.value">
-                <span class="status-icon">{{ option.icon }}</span>
+                <span class="status-dot" [attr.data-col-color]="option.color"></span>
                 {{ option.label }}
                 @if (status === option.value) {
                   <span class="material-symbols-outlined check">check</span>

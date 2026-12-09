@@ -22,6 +22,43 @@ namespace Kanbular.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Kanbular.Api.Models.BoardColumn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("Columns");
+                });
+
             modelBuilder.Entity("Kanbular.Api.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -41,6 +78,9 @@ namespace Kanbular.Api.Migrations
                     b.Property<bool>("Favorite")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsMain")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -52,6 +92,10 @@ namespace Kanbular.Api.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IsMain")
+                        .IsUnique()
+                        .HasFilter("\"IsMain\"");
 
                     b.ToTable("Projects");
                 });
@@ -201,6 +245,15 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Kanbular.Api.Models.BoardColumn", b =>
+                {
+                    b.HasOne("Kanbular.Api.Models.Project", null)
+                        .WithMany("Columns")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Kanbular.Api.Models.TaskAttachment", b =>
                 {
                     b.HasOne("Kanbular.Api.Models.TaskItem", null)
@@ -225,6 +278,11 @@ namespace Kanbular.Api.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Models.Project", b =>
+                {
+                    b.Navigation("Columns");
                 });
 #pragma warning restore 612, 618
         }

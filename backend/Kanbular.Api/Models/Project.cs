@@ -12,4 +12,12 @@ public class Project
 
     public bool Favorite { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // o projeto principal: criado pelo próprio app, sempre o primeiro da lista.
+    // As colunas dele são fixas (as 4 padrão) e ele não pode ser excluído;
+    // as estatísticas usam só ele.
+    public bool IsMain { get; set; }
+
+    // colunas do quadro, da esquerda pra direita
+    public List<BoardColumn> Columns { get; set; } = [];
 }

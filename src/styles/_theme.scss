@@ -65,6 +65,16 @@
   --done: #237a4b;
   --done-bg: #e1f4e9;
 
+  // cores extras das colunas personalizadas (_column-colors.scss)
+  --col-purple: #7640cf;
+  --col-purple-bg: #efe7fc;
+  --col-pink: #b8396f;
+  --col-pink-bg: #fbe6ef;
+  --col-teal: #1d7f75;
+  --col-teal-bg: #def3f0;
+  --col-red: #c0392b;
+  --col-red-bg: #fdecea;
+
   // gráficos (página Estatísticas). Validadas como paleta categórica no fundo
   // dos cards: dá pra distinguir os pares vizinhos também com daltonismo.
   // O backlog é cinza de propósito: "ainda não começou" fica em segundo plano.
@@ -141,6 +151,15 @@
   --doing-bg: rgba(242, 181, 68, 0.14);
   --done: #5fcf8e;
   --done-bg: rgba(95, 207, 142, 0.14);
+
+  --col-purple: #b392ff;
+  --col-purple-bg: rgba(146, 100, 245, 0.16);
+  --col-pink: #f08cbb;
+  --col-pink-bg: rgba(240, 120, 175, 0.15);
+  --col-teal: #5fd1c3;
+  --col-teal-bg: rgba(80, 200, 185, 0.14);
+  --col-red: #ff7b6e;
+  --col-red-bg: rgba(255, 99, 82, 0.15);
 
   --chart-in: #9264f5;
   --chart-done: #2bb08a;

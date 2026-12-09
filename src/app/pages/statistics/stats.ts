@@ -4,7 +4,7 @@ import { TaskEvent } from '../../shared/models/task-event';
 // Cálculos da página Estatísticas. Tudo aqui é função pura (recebe as tasks,
 // o histórico de colunas e o "agora"), pra dar pra testar sem Angular nem API.
 
-export type Status = Task['status'];
+export type Status = Task['status']; // no projeto principal: backlog, todo, in-progress ou done
 export type Priority = Task['priority'];
 export type Granularity = 'week' | 'month';
 export type RangeMonths = 1 | 3 | 6 | 12;
@@ -13,7 +13,7 @@ export const STATUSES: Status[] = ['backlog', 'todo', 'in-progress', 'done'];
 
 export const STATUS_LABELS: Record<Status, string> = {
   backlog: 'Backlog',
-  todo: 'Abertos',
+  todo: 'A Fazer',
   'in-progress': 'Em Andamento',
   done: 'Concluído',
 };
@@ -376,7 +376,7 @@ export function computeStats(input: StatsInput): Stats {
     previousCompleted: timelines.filter((t) => inPrevious(t.completedAt)).length,
     total: timelines.length,
     inProgress: statusNow['in-progress'],
-    open: timelines.length - statusNow.done,
+    open: timelines.length - statusNow['done'],
     statusNow,
     priorityOpen,
     leadTime: summarize(leadTimes),

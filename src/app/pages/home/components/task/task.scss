@@ -1,20 +1,9 @@
 // card de uma task dentro da coluna. Mesmo visual dos cards do quadro da
 // tela de login: borda fina e sombra leve.
 .task-container {
-  // cor da coluna em que a task está (a faixinha da direita usa)
-  --tone: var(--text-faint);
-
-  &[data-status='todo'] {
-    --tone: var(--todo);
-  }
-
-  &[data-status='in-progress'] {
-    --tone: var(--doing);
-  }
-
-  &[data-status='done'] {
-    --tone: var(--done);
-  }
+  // a cor da coluna em que a task está (--tone, usada pela linha da direita)
+  // vem do data-col-color, no estilo global _column-colors.scss. Fica no card
+  // porque a cópia arrastada sai de dentro da coluna e não herdaria a cor dela.
 
   position: relative; // referência pra faixinha (::after)
   display: flex;

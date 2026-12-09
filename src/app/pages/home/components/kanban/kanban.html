@@ -16,46 +16,104 @@
       {{ taskService.tasks().length === 1 ? 'tarefa' : 'tarefas' }}
     </span>
   }
+
+  <!-- nova coluna (fora do projeto principal): o campo abre num menu abaixo do botão -->
+  @if (canAddColumn()) {
+    <div class="add-column-container">
+      <button
+        class="ui-button"
+        [class.open]="addingColumn()"
+        [attr.aria-expanded]="addingColumn()"
+        (click)="addingColumn.set(!addingColumn())"
+      >
+        <span class="material-symbols-outlined">add</span>
+        Adicionar coluna
+      </button>
+
+      @if (addingColumn()) {
+        <div class="add-popover">
+          <input
+            #addInput
+            class="ui-input"
+            placeholder="Nome da coluna"
+            aria-label="Nome da nova coluna"
+            [maxLength]="maxColumnName"
+            (keydown.enter)="submitNewColumn(addInput)"
+          />
+          <div class="add-buttons">
+            <button class="ui-button ghost" (click)="addingColumn.set(false)">Cancelar</button>
+            <button class="ui-button primary" (click)="submitNewColumn(addInput)">Adicionar</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
 </div>
 
 <div class="cards" cdkDropListGroup cdkScrollable>
-  <!-- as quatro colunas saem da lista "columns" (kanban.ts) -->
-  @for (column of columns; track column.status) {
-    @let tasks = sortedTasks(column.status);
+  <!-- as colunas vêm do projeto aberto (kanban.ts: columns). A "key" é o que
+       a task guarda em status; data-col-color dá a cor (_column-colors.scss) -->
+  @for (column of columns(); track column.key) {
+    @let tasks = sortedTasks(column.key);
 
     <div
       class="card"
-      [attr.data-tone]="column.tone"
+      [attr.data-col-color]="column.color"
       cdkDropList
-      (cdkDropListDropped)="drop($event, column.status)"
+      (cdkDropListDropped)="drop($event, column.key)"
     >
       <div class="card-header">
         <span class="dot"></span>
-        <span class="column-label">{{ column.label }}</span>
-        <span class="count">{{ tasks.length }}</span>
+
+        @if (renamingKey() === column.key) {
+          <input
+            #renameInput
+            class="ui-input rename-input"
+            aria-label="Nome da coluna"
+            [value]="column.name"
+            [maxLength]="maxColumnName"
+            (keydown.enter)="commitRename(column, renameInput.value)"
+            (blur)="commitRename(column, renameInput.value)"
+          />
+        } @else {
+          <!-- fora do projeto principal, clicar no nome vira o campo de renomear -->
+          @if (editable()) {
+            <button
+              class="column-label editable"
+              title="Clique para renomear"
+              [attr.aria-label]="'Renomear coluna ' + column.name"
+              (click)="startRename(column)"
+            >
+              {{ column.name }}
+            </button>
+          } @else {
+            <span class="column-label">{{ column.name }}</span>
+          }
+          <span class="count">{{ tasks.length }}</span>
+        }
 
         <div class="sort-container">
           <button
             class="icon-button"
-            [class.open]="showSortMenu() === column.status"
-            aria-label="Ordenar coluna"
-            (click)="toggleSortMenu(column.status)"
+            [class.open]="showSortMenu() === column.key"
+            aria-label="Opções da coluna"
+            (click)="toggleSortMenu(column.key)"
           >
             <span class="material-symbols-outlined">more_horiz</span>
           </button>
 
-          @if (showSortMenu() === column.status) {
+          @if (showSortMenu() === column.key) {
             <div class="sort-menu" role="menu">
               <p class="sort-title">Ordenar tarefas</p>
 
               @for (option of sortOptions; track option.value) {
-                @let active = sortOrders()[column.status] === option.value;
+                @let active = sortOrder(column.key) === option.value;
 
                 <button
                   role="menuitemradio"
                   [attr.aria-checked]="active"
                   [class.active]="active"
-                  (click)="setSortOrder(option.value, column.status)"
+                  (click)="setSortOrder(option.value, column.key)"
                 >
                   <span class="option-text">
                     <span class="option-label">{{ option.label }}</span>
@@ -67,10 +125,106 @@
                   }
                 </button>
               }
+
+              <div class="menu-divider"></div>
+
+              @if (editable()) {
+                <!-- cor: uma caixa com as 8 cores numa linha (na ordem do
+                     arco-íris) -->
+                <div class="color-picker" role="group" aria-label="Cor da coluna">
+                  <div class="color-heading">Cor</div>
+
+                  <div class="color-row">
+                    @for (color of columnColors; track color.value) {
+                      @let selected = column.color === color.value;
+
+                      <button
+                        class="swatch"
+                        [attr.data-col-color]="color.value"
+                        [class.active]="selected"
+                        [attr.aria-pressed]="selected"
+                        [attr.aria-label]="'Cor ' + color.label"
+                        (click)="setColor(column, color.value)"
+                      >
+                        @if (selected) {
+                          <span class="material-symbols-outlined">check</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                @if (columns().length > 1) {
+                  <div class="menu-divider"></div>
+
+                  <button role="menuitem" class="danger" (click)="askDelete(column)">
+                    <span class="material-symbols-outlined menu-icon">delete</span>
+                    <span class="option-label">Excluir coluna</span>
+                  </button>
+                }
+              } @else {
+                <p class="menu-note">
+                  <span class="material-symbols-outlined">lock</span>
+                  As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.
+                </p>
+              }
             </div>
           }
         </div>
       </div>
+
+      <!-- excluir a coluna: pergunta o que fazer com as tarefas dela -->
+      @if (deletingKey() === column.key) {
+        <div class="column-confirm" role="alertdialog" aria-label="Excluir coluna">
+          <p>Excluir a coluna <strong>{{ column.name }}</strong>?</p>
+
+          @if (tasks.length) {
+            <div class="ui-segmented" role="radiogroup" aria-label="O que fazer com as tarefas">
+              <button
+                role="radio"
+                [class.selected]="deleteMode() === 'move'"
+                [attr.aria-checked]="deleteMode() === 'move'"
+                (click)="deleteMode.set('move')"
+              >
+                Mover tarefas
+              </button>
+              <button
+                role="radio"
+                [class.selected]="deleteMode() === 'delete'"
+                [attr.aria-checked]="deleteMode() === 'delete'"
+                (click)="deleteMode.set('delete')"
+              >
+                Apagar tarefas
+              </button>
+            </div>
+
+            @if (deleteMode() === 'move') {
+              <label class="confirm-field">
+                {{ tasks.length === 1 ? 'A tarefa vai para' : 'As ' + tasks.length + ' tarefas vão para' }}
+                <select class="ui-input" (change)="moveTarget.set($any($event.target).value)">
+                  @for (other of columns(); track other.key) {
+                    @if (other.key !== column.key) {
+                      <option [value]="other.key" [selected]="other.key === moveTarget()">
+                        {{ other.name }}
+                      </option>
+                    }
+                  }
+                </select>
+              </label>
+            } @else {
+              <p class="confirm-warning">
+                {{ tasks.length === 1 ? 'A tarefa será apagada' : 'As ' + tasks.length + ' tarefas serão apagadas' }}
+                junto, com os anexos. Não dá pra desfazer.
+              </p>
+            }
+          }
+
+          <div class="confirm-buttons">
+            <button class="ui-button" (click)="deletingKey.set(null)">Cancelar</button>
+            <button class="ui-button danger" (click)="confirmDelete(column, tasks.length)">Excluir</button>
+          </div>
+        </div>
+      }
 
       @for (task of tasks; track task.id) {
         <app-task

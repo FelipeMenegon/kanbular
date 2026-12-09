@@ -4,7 +4,7 @@ export interface Task {
   title: string;
   description: string;
   priority: 'low' | 'medium' | 'high';
-  status: 'backlog' | 'todo' | 'in-progress' | 'done';
+  status: string; // a Key da coluna em que a task está (BoardColumn.key)
   createdAt: Date;
   position: number;
 }

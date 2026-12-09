@@ -1,6 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Project, ProjectColor, ProjectStyle } from '../models/project';
+import { Observable, tap } from 'rxjs';
+import {
+  BoardColumn,
+  ColumnColor,
+  DEFAULT_COLUMN_COLORS,
+  DEFAULT_COLUMN_NAMES,
+  Project,
+  ProjectColor,
+  ProjectStyle,
+} from '../models/project';
 import { ToastService } from './toast.service';
 
 // projeto aberto no quadro: só a escolha fica no navegador, os projetos vêm da API
@@ -26,16 +35,26 @@ export class ProjectService {
 
   private readonly activeId = signal<number | null>(this.loadActive());
 
-  // mais recentes primeiro, como no Trello
+  // o principal sempre primeiro; os outros, mais recentes primeiro, como no Trello
   readonly sorted = computed(() =>
-    [...this.projects()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    [...this.projects()].sort(
+      (a, b) =>
+        Number(b.isMain) - Number(a.isMain) || Date.parse(b.createdAt) - Date.parse(a.createdAt),
+    ),
   );
 
   readonly favorites = computed(() => this.sorted().filter((p) => p.favorite));
 
-  // sem escolha salva (ou se o projeto salvo foi apagado), abre o mais antigo
+  // o projeto principal (colunas fixas; é o das estatísticas)
+  readonly main = computed(() => this.projects().find((p) => p.isMain) ?? null);
+
+  // sem escolha salva (ou se o projeto salvo foi apagado), abre o principal
   readonly active = computed(
-    () => this.projects().find((p) => p.id === this.activeId()) ?? this.sorted().at(-1) ?? null,
+    () =>
+      this.projects().find((p) => p.id === this.activeId()) ??
+      this.main() ??
+      this.sorted().at(-1) ??
+      null,
   );
 
   // só o id: favoritar o projeto aberto muda o objeto, mas não deve recarregar as tasks
@@ -101,6 +120,9 @@ export class ProjectService {
 
   // DELETE /api/projects/{id}: a API apaga as tasks do projeto junto
   remove(id: number) {
+    // o principal não pode ser excluído (a API também recusa)
+    if (this.projects().find((p) => p.id === id)?.isMain) return;
+
     const before = this.projects();
     this.projects.update((projects) => projects.filter((p) => p.id !== id));
     if (this.activeId() === id) this.setActive(null);
@@ -112,6 +134,84 @@ export class ProjectService {
         this.toast.error('Não foi possível excluir o projeto');
       },
     });
+  }
+
+  // ---------- colunas ----------
+
+  // colunas de um projeto, da esquerda pra direita
+  columnsOf(projectId: number): BoardColumn[] {
+    return this.projects().find((p) => p.id === projectId)?.columns ?? [];
+  }
+
+  // nome e cor da coluna de uma task (com as 4 padrão como reserva)
+  columnName(projectId: number, key: string): string {
+    return (
+      this.columnsOf(projectId).find((c) => c.key === key)?.name ?? DEFAULT_COLUMN_NAMES[key] ?? key
+    );
+  }
+
+  columnColor(projectId: number, key: string): ColumnColor {
+    return (
+      this.columnsOf(projectId).find((c) => c.key === key)?.color ??
+      DEFAULT_COLUMN_COLORS[key] ??
+      'gray'
+    );
+  }
+
+  // POST /api/projects/{id}/columns: a coluna nova entra no fim
+  addColumn(projectId: number, name: string, color: ColumnColor) {
+    this.http
+      .post<BoardColumn>(`${this.apiUrl}/${projectId}/columns`, { name: name.trim(), color })
+      .subscribe({
+        next: (column) => this.setColumns(projectId, (columns) => [...columns, column]),
+        error: (error) => this.toast.error(this.apiMessage(error, 'Não foi possível criar a coluna')),
+      });
+  }
+
+  // PUT /api/projects/{id}/columns/{columnId}: muda na tela na hora e desfaz se a API recusar
+  updateColumn(column: BoardColumn, name: string, color: ColumnColor) {
+    const updated = { ...column, name: name.trim(), color };
+    const swap = (to: BoardColumn) =>
+      this.setColumns(column.projectId, (columns) => columns.map((c) => (c.id === column.id ? to : c)));
+
+    swap(updated);
+    this.http
+      .put<BoardColumn>(`${this.apiUrl}/${column.projectId}/columns/${column.id}`, {
+        name: updated.name,
+        color,
+      })
+      .subscribe({
+        error: (error) => {
+          swap(column);
+          this.toast.error(this.apiMessage(error, 'Não foi possível alterar a coluna'));
+        },
+      });
+  }
+
+  // DELETE /api/projects/{id}/columns/{columnId}[?moveTo=key]
+  // moveTo = coluna que recebe as tasks; null = as tasks são apagadas junto.
+  // Quem chama atualiza as tasks da tela quando der certo (TaskService).
+  removeColumn(column: BoardColumn, moveTo: string | null): Observable<void> {
+    const params: Record<string, string> = moveTo === null ? {} : { moveTo };
+    return this.http
+      .delete<void>(`${this.apiUrl}/${column.projectId}/columns/${column.id}`, { params })
+      .pipe(
+        tap(() =>
+          this.setColumns(column.projectId, (columns) => columns.filter((c) => c.id !== column.id)),
+        ),
+      );
+  }
+
+  private setColumns(projectId: number, change: (columns: BoardColumn[]) => BoardColumn[]) {
+    this.projects.update((projects) =>
+      projects.map((p) => (p.id === projectId ? { ...p, columns: change(p.columns) } : p)),
+    );
+  }
+
+  // a API manda o motivo em texto (ex.: "Um projeto pode ter até 10 colunas.")
+  apiMessage(error: unknown, fallback: string): string {
+    const body = (error as { error?: unknown })?.error;
+    return typeof body === 'string' && body.length < 120 ? body : fallback;
   }
 
   setActive(id: number | null) {

@@ -1,8 +1,9 @@
-import { Component, HostListener, OnInit, inject, input, signal, viewChild } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../../../shared/services/task.service';
 import { AttachmentService } from '../../../../shared/services/attachment.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { ProjectService } from '../../../../shared/services/project.service';
 import { Task } from '../../../../shared/models/task';
 import { Attachment } from '../../../../shared/models/attachment';
 import { AttachmentChip } from '../attachment-chip/attachment-chip';
@@ -26,6 +27,7 @@ export class Taskdetail implements OnInit {
   private taskService = inject(TaskService);
   private attachmentService = inject(AttachmentService);
   private toast = inject(ToastService);
+  private projects = inject(ProjectService);
 
   task = input.required<Task>();
 
@@ -44,12 +46,14 @@ export class Taskdetail implements OnInit {
   priority: Task['priority'] = 'medium';
   status: Task['status'] = 'backlog';
 
-  readonly statuses: { value: Task['status']; label: string; icon: string }[] = [
-    { value: 'backlog', label: 'Backlog', icon: '📥' },
-    { value: 'todo', label: 'Abertos', icon: '📋' },
-    { value: 'in-progress', label: 'Em Andamento', icon: '🚀' },
-    { value: 'done', label: 'Concluído', icon: '✅' },
-  ];
+  // as colunas do projeto da task; color vira data-col-color (a bolinha)
+  readonly statuses = computed(() =>
+    this.projects.columnsOf(this.task().projectId).map((c) => ({
+      value: c.key,
+      label: c.name,
+      color: c.color,
+    })),
+  );
 
   readonly priorities: { value: Task['priority']; label: string }[] = [
     { value: 'low', label: 'Baixa' },
@@ -133,7 +137,9 @@ export class Taskdetail implements OnInit {
   }
 
   get currentStatus() {
-    return this.statuses.find((s) => s.value === this.task().status)!;
+    // coluna que não existe mais (não deveria acontecer): mostra a Key
+    const status = this.task().status;
+    return this.statuses().find((s) => s.value === status) ?? { value: status, label: status, color: 'gray' };
   }
 
   get createdAtLabel() {

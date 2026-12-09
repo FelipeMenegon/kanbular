@@ -464,21 +464,10 @@ $avatar: 34px;
   border-radius: 6px;
 }
 
+// cor da coluna (data-col-color: styles/_column-colors.scss)
 .status {
-  &[data-status='todo'] {
-    color: var(--todo);
-    background-color: var(--todo-bg);
-  }
-
-  &[data-status='in-progress'] {
-    color: var(--doing);
-    background-color: var(--doing-bg);
-  }
-
-  &[data-status='done'] {
-    color: var(--done);
-    background-color: var(--done-bg);
-  }
+  color: var(--tone);
+  background-color: var(--tone-bg);
 }
 
 .priority {

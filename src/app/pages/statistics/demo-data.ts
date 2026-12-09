@@ -50,10 +50,12 @@ export function buildDemoData(now: Date): DemoData {
       color: 'purple',
       style: 'gradient',
       favorite: true,
+      isMain: false,
+      columns: [],
       createdAt: '',
     },
-    { id: -2, name: 'App mobile', color: 'teal', style: 'solid', favorite: false, createdAt: '' },
-    { id: -3, name: 'Marketing', color: 'orange', style: 'dashed', favorite: false, createdAt: '' },
+    { id: -2, name: 'App mobile', color: 'teal', style: 'solid', favorite: false, createdAt: '', isMain: false, columns: [] },
+    { id: -3, name: 'Marketing', color: 'orange', style: 'dashed', favorite: false, createdAt: '', isMain: false, columns: [] },
   ];
   const projectWeights = [0.5, 0.32, 0.18];
 

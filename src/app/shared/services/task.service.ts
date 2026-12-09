@@ -282,6 +282,31 @@ export class TaskService {
       });
   }
 
+  // depois de excluir uma coluna (ProjectService.removeColumn): as tasks dela
+  // vão pro fim da coluna moveTo, ou somem (moveTo null), como a API fez
+  applyColumnRemoval(projectId: number, key: string, moveTo: string | null) {
+    const apply = (tasks: Task[]) => {
+      const inColumn = (t: Task, status: string) => t.projectId === projectId && t.status === status;
+      if (moveTo === null) return tasks.filter((t) => !inColumn(t, key));
+
+      // na mesma ordem em que estavam, depois das que já estão no destino
+      const start = tasks.filter((t) => inColumn(t, moveTo)).length;
+      const newPosition = new Map(
+        tasks
+          .filter((t) => inColumn(t, key))
+          .sort((a, b) => a.position - b.position)
+          .map((t, i) => [t.id, start + i]),
+      );
+
+      return tasks.map((t) =>
+        newPosition.has(t.id) ? { ...t, status: moveTo, position: newPosition.get(t.id)! } : t,
+      );
+    };
+
+    this.tasks.update(apply);
+    this.allTasks.update(apply);
+  }
+
   // salva o que mudou no modal de detalhes (campos e/ou coluna) e avisa com um toast só
   saveTask(
     task: Task,

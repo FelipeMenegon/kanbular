@@ -49,27 +49,10 @@
 // ---------- coluna ----------
 
 .card {
-  // cor da coluna: a bolinha, o contador e o contorno ao arrastar usam --tone.
-  // Mesmas cores do quadro da tela de login (_theme.scss).
-  --tone: var(--text-faint);
-  --tone-bg: var(--chip);
+  // a cor da coluna (--tone e --tone-bg: bolinha, contador, contorno ao
+  // arrastar) vem do data-col-color, no estilo global _column-colors.scss
   --pad: 12px;
   --gap: 10px;
-
-  &[data-tone='todo'] {
-    --tone: var(--todo);
-    --tone-bg: var(--todo-bg);
-  }
-
-  &[data-tone='doing'] {
-    --tone: var(--doing);
-    --tone-bg: var(--doing-bg);
-  }
-
-  &[data-tone='done'] {
-    --tone: var(--done);
-    --tone-bg: var(--done-bg);
-  }
 
   // as colunas dividem igualmente todo o espaço disponível (flex-grow: 1),
   // nunca ficam menores que 280px (aí o .cards rola pro lado), e a altura vem
@@ -152,6 +135,30 @@
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text);
+
+  // nome clicável (renomear): parece texto, e no hover ganha um fundo leve
+  // como um campo. A margem negativa compensa o padding, pra não sair do lugar.
+  &.editable {
+    margin: -3px 0 -3px -6px;
+    padding: 3px 6px;
+
+    font-family: inherit;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: text;
+    transition: background-color 0.15s;
+
+    &:hover {
+      background-color: var(--column-button-hover);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+  }
 }
 
 .count {
@@ -354,6 +361,221 @@ app-task.cdk-drag-placeholder {
   color: var(--accent-text);
 }
 
+// ---------- editar colunas ----------
+
+// campo de renomear: borda na cor de destaque do tema, mas sem o brilho em
+// volta (o anel do foco do .ui-input). O texto fica no mesmo lugar do nome
+// (margem -7px = borda 1px + padding 6px).
+.rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  margin-left: -7px;
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+
+  &:focus {
+    background-color: var(--surface);
+    border-color: var(--accent-text);
+    box-shadow: none;
+  }
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background-color: var(--border);
+}
+
+.sort-menu .menu-icon {
+  font-size: 18px;
+  color: var(--text-muted);
+}
+
+.sort-menu button.danger {
+  &,
+  .menu-icon {
+    color: var(--high);
+  }
+
+  &:hover {
+    background-color: var(--high-bg);
+  }
+}
+
+// "Cor": uma caixa um pouco mais funda que o menu, pra agrupar o que é de cor.
+// Em cima o nome da cor atual, embaixo as 8 cores (uma linha, espaçadas por igual).
+.color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 4px 2px;
+  padding: 10px;
+
+  background-color: var(--surface-sunken);
+  border-radius: 10px;
+}
+
+.color-heading {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+
+.color-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  justify-items: center;
+}
+
+// bolinha de cor; a escolhida ganha um ✓ (na cor do fundo do menu, que
+// contrasta nos dois temas)
+.sort-menu .swatch {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: var(--tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+  transition: scale 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--surface);
+  }
+}
+
+.sort-menu .swatch {
+  &:hover {
+    background-color: var(--tone);
+    scale: 1.15;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+.menu-note {
+  display: flex;
+  gap: 8px;
+  margin: 4px 10px 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}
+
+// confirmação de exclusão: fica presa logo abaixo do título da coluna
+.column-confirm {
+  position: sticky;
+  top: 40px;
+  z-index: 15;
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+
+  font-size: 13px;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-menu);
+  animation: menu-in 140ms $ease-out;
+
+  p {
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .ui-segmented {
+    display: flex;
+
+    button {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+}
+
+.confirm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-muted);
+
+  .ui-input {
+    height: 34px;
+  }
+}
+
+.confirm-warning {
+  color: var(--high);
+}
+
+.confirm-buttons {
+  display: flex;
+  gap: 8px;
+
+  .ui-button {
+    flex: 1;
+    height: 32px;
+  }
+}
+
+// "Adicionar coluna": no header, encostado à direita (margin-left: auto)
+.add-column-container {
+  position: relative;
+  margin-left: auto;
+
+  > .ui-button.open {
+    background-color: var(--surface-hover);
+  }
+}
+
+// o campo abre num menu logo abaixo do botão, como o menu "⋯" das colunas
+.add-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 100;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 260px;
+  padding: 12px;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-dropdown);
+
+  transform-origin: top right;
+  animation: menu-in 140ms $ease-out;
+}
+
+.add-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 /* ---------- responsivo ---------- */
 
 @media (max-width: 768px) {
@@ -391,7 +613,9 @@ app-task.cdk-drag-placeholder {
 
 // quem pediu "menos movimento" no sistema: o menu abre sem animar
 @media (prefers-reduced-motion: reduce) {
-  .sort-menu {
+  .sort-menu,
+  .add-popover,
+  .column-confirm {
     animation: none;
   }
 }

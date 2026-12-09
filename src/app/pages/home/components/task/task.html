@@ -1,6 +1,6 @@
 <div
   class="task-container cdkDragHandle"
-  [attr.data-status]="task.status"
+  [attr.data-col-color]="projects.columnColor(task.projectId, task.status)"
   [class.done]="task.status === 'done'"
   [class.striped]="theme.columnColor()"
 >
