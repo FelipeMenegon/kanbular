@@ -1,12 +1,19 @@
-<div class="task-container cdkDragHandle">
-    <div class="task">
-        <div class="task-header">
-            <h3>{{ task.title }}</h3>
-            <p>{{ task.createdAt | date:'short' }}</p>
-        </div>
-        <p>{{ description }}</p>
-        <span [class]="task.priority">
-            {{ priorityLabels[task.priority] }}
-        </span>
-    </div>
+<div class="task-container cdkDragHandle" [class.done]="task.status === 'done'">
+  <div class="task-top">
+    <span class="priority" [class]="task.priority">
+      <i></i>
+      {{ priorityLabels[task.priority] }}
+    </span>
+
+    <span class="date" [title]="task.createdAt | date: 'dd/MM/yyyy HH:mm'">
+      <span class="material-symbols-outlined">schedule</span>
+      {{ task.createdAt | date: 'dd/MM' }}
+    </span>
+  </div>
+
+  <h3>{{ task.title }}</h3>
+
+  @if (description) {
+    <p>{{ description }}</p>
+  }
 </div>
