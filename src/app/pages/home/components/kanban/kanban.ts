@@ -8,6 +8,17 @@ import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
 
+type SortOrder = 'newest' | 'oldest' | 'manual';
+
+// as quatro colunas do quadro, na ordem da tela. "tone" escolhe a cor da
+// coluna (bolinha e contador), a mesma do quadro da tela de login.
+const COLUMNS: { status: Task['status']; label: string; tone: string }[] = [
+  { status: 'backlog', label: 'Backlog', tone: 'backlog' },
+  { status: 'todo', label: 'A Fazer', tone: 'todo' },
+  { status: 'in-progress', label: 'Em Andamento', tone: 'doing' },
+  { status: 'done', label: 'Concluído', tone: 'done' },
+];
+
 @Component({
   imports: [TaskComponent, Modaltask, Taskdetail, DragDropModule],
   selector: 'app-kanban',
@@ -19,6 +30,8 @@ export class Kanban {
   public taskService = inject(TaskService);
   public projects = inject(ProjectService);
 
+  readonly columns = COLUMNS;
+
   showSortMenu = signal<string | null>(null);
 
   // no touch, o dedo precisa ficar parado 250ms em cima da task pra começar a arrastar.
@@ -26,7 +39,7 @@ export class Kanban {
   // Sem isso, deslizar o dedo pra trocar de coluna arrastaria a task junto.
   readonly dragStartDelay = { touch: 250, mouse: 0 };
 
-  sortOrders = signal<Record<Task['status'], 'newest' | 'oldest' | 'manual'>>({
+  sortOrders = signal<Record<Task['status'], SortOrder>>({
     backlog: 'newest',
     todo: 'newest',
     'in-progress': 'newest',
@@ -40,7 +53,7 @@ export class Kanban {
     );
   }
 
-  private sortTasks(tasks: Task[], order: 'newest' | 'oldest' | 'manual') {
+  private sortTasks(tasks: Task[], order: SortOrder) {
     return [...tasks].sort((a, b) => {
       if (order === 'manual') {
         return a.position - b.position;

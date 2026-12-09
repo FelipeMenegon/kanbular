@@ -1,13 +1,19 @@
+// card de uma task dentro da coluna. Mesmo visual dos cards do quadro da
+// tela de login: borda fina, sombra leve e sobe um pouquinho no hover.
 .task-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
   width: 100%;
-  min-height: 100px;
   padding: 12px;
+  box-sizing: border-box;
 
   background-color: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
 
-  box-sizing: border-box;
   cursor: grab;
 
   // no celular, segurar o dedo pra arrastar selecionaria o texto / abriria
@@ -15,14 +21,15 @@
   user-select: none;
   -webkit-touch-callout: none;
 
-  display: flex;
-  flex-direction: column;
-
-  transition: box-shadow 0.2s, border-color 0.2s;
+  transition:
+    translate 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 
   &:hover {
+    translate: 0 -2px;
     border-color: var(--border-hover);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-menu);
   }
 
   &:active {
@@ -31,87 +38,92 @@
 
   h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
+    line-height: 1.35;
     color: var(--text);
-  }
-
-  p {
-    margin: 0;
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-}
-
-.task {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text);
+    overflow-wrap: anywhere;
   }
 
   p {
     margin: 0;
     font-size: 13px;
+    line-height: 1.45;
     color: var(--text-muted);
 
+    // no máximo 2 linhas de descrição; o resto vira "..."
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-
     line-clamp: 2;
     overflow-wrap: anywhere;
   }
 
-  span {
-    align-self: flex-start;
-    margin-top: auto;
-    padding: 4px 8px;
-
-    font-size: 11px;
-    font-weight: 600;
-    border-radius: 5px;
-
-    &.high {
-      color: var(--high);
-      background-color: var(--high-bg);
-    }
-
-    &.medium {
-      color: var(--medium);
-      background-color: var(--medium-bg);
-    }
-
-    &.low {
-      color: var(--low);
-      background-color: var(--low-bg);
-    }
+  // task concluída: o texto fica mais apagado, já não pede atenção
+  &.done h3 {
+    color: var(--text-muted);
   }
 }
 
-.task-header {
+// linha de cima: prioridade à esquerda, data à direita
+.task-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
+}
 
-  // coluna estreita + título comprido: o título quebra linha
-  // e a data fica inteira do lado, sem ser esmagada
-  h3 {
-    min-width: 0;
-    overflow-wrap: anywhere;
+.priority {
+  --tone: var(--text-muted);
+  --tone-bg: var(--chip);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tone);
+  background-color: var(--tone-bg);
+  border-radius: 999px;
+
+  &.high {
+    --tone: var(--high);
+    --tone-bg: var(--high-bg);
   }
 
-  p {
-    flex-shrink: 0;
-    white-space: nowrap;
-    margin-top: 2px;
+  &.medium {
+    --tone: var(--medium);
+    --tone-bg: var(--medium-bg);
+  }
+
+  &.low {
+    --tone: var(--low);
+    --tone-bg: var(--low-bg);
+  }
+
+  // bolinha da cor da prioridade
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+
+  .material-symbols-outlined {
+    font-size: 14px;
   }
 }

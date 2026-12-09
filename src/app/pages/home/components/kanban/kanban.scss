@@ -12,17 +12,32 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
+  gap: 8px 14px;
 
   margin: 20px;
   padding-inline: 2px;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.total {
+  padding: 3px 10px;
+
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
 }
 
 .cards {
   display: flex;
   flex: 1;
   min-height: 0;
-  gap: 24px;
+  gap: 16px;
   padding: 0 20px 20px;
 
   // se as colunas não couberem, rolam na horizontal aqui dentro
@@ -31,19 +46,52 @@
   overscroll-behavior-x: contain;
 }
 
+// ---------- coluna ----------
+
 .card {
-  // antes: width: 36vh / height: 70vh. "vh" é a ALTURA da tela, então a largura
-  // da coluna mudava conforme a altura da janela, e não a largura.
-  // Agora: as colunas dividem igualmente todo o espaço disponível (flex-grow: 1),
+  // cor da coluna: a bolinha, o contador e o contorno ao arrastar usam --tone.
+  // Mesmas cores do quadro da tela de login (_theme.scss).
+  --tone: var(--text-faint);
+  --tone-bg: var(--chip);
+  --pad: 12px;
+  --gap: 10px;
+
+  &[data-tone='todo'] {
+    --tone: var(--todo);
+    --tone-bg: var(--todo-bg);
+  }
+
+  &[data-tone='doing'] {
+    --tone: var(--doing);
+    --tone-bg: var(--doing-bg);
+  }
+
+  &[data-tone='done'] {
+    --tone: var(--done);
+    --tone-bg: var(--done-bg);
+  }
+
+  // as colunas dividem igualmente todo o espaço disponível (flex-grow: 1),
   // nunca ficam menores que 280px (aí o .cards rola pro lado), e a altura vem
   // do .cards (align-items: stretch, o padrão do flex).
   flex: 1 0 280px;
-  background-color: var(--column);
-  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap);
+
   box-sizing: border-box;
+  padding: var(--pad);
+  padding-bottom: 0; // quem dá o respiro de baixo é a faixa do ::after
+
+  background-color: var(--column);
+  border-radius: 12px;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 18px;
+
+  transition:
+    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.4, 0, 0.2, 1);
 
   // scroll sem barra visível
   scrollbar-width: none;
@@ -54,94 +102,103 @@
   }
 
   // faixa fixa no rodapé pra as tasks não encostarem na borda de baixo
-  padding-bottom: 0;
-
   &::after {
     content: '';
     position: sticky;
     bottom: 0;
     z-index: 10;
     flex-shrink: 0;
-    height: 18px;
-    margin: -12px -18px 0; // anula o gap do flex
+    height: var(--pad);
+    margin: calc(-1 * var(--gap)) calc(-1 * var(--pad)) 0; // anula o gap do flex
     background-color: inherit;
   }
-
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  transition: background-color 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 
   // header fixo no topo enquanto as tasks rolam por baixo
   position: sticky;
-  top: -18px;
+  top: calc(-1 * var(--pad));
   // acima da faixa sticky do rodapé (.card::after, z-index 10), senão ela
   // cobre o dropdown de ordenação quando a coluna está vazia
   z-index: 20;
-  margin: -18px -18px 0;
-  padding: 18px 18px 12px;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  padding: var(--pad) 8px 4px var(--pad);
   background-color: inherit;
 }
 
-.card app-task {
+.dot {
   flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--tone);
 }
+
+.column-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.count {
+  min-width: 22px;
+  padding: 1px 7px;
+  box-sizing: border-box;
+
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--tone);
+  background-color: var(--tone-bg);
+  border-radius: 999px;
+}
+
+// ---------- tasks ----------
 
 .card app-task {
   display: block;
+  flex-shrink: 0;
 }
 
-.card span {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-a {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.icon-button {
+// coluna vazia: um lugar tracejado pra soltar tasks
+.empty {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
 
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 18px;
-  margin-top: -4px;
-  padding: 0;
+  min-height: 96px;
 
-  color: var(--text);
-  background: transparent;
-  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-faint);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
 
-  transition:
-    background-color 0.2s,
-    box-shadow 0.2s;
+  .material-symbols-outlined {
+    font-size: 22px;
+  }
 }
 
-.icon-button:hover {
-  background-color: var(--column-button-hover);
-}
-
-.icon-button span {
-  font-size: 24px;
-}
+// ---------- arrastar ----------
 
 .cdk-drag-preview {
   box-sizing: border-box;
   border-radius: 10px;
-  opacity: 0.9;
+  rotate: 2deg; // a task "levantada" fica inclinada, como no quadro do login
+  box-shadow: var(--shadow-dropdown);
   cursor: grabbing;
 }
 
@@ -149,8 +206,14 @@ a {
   opacity: 0.3;
 }
 
+// coluna que vai receber a task: fundo mais forte e contorno na cor dela
 .cdk-drop-list-dragging {
   background-color: var(--column-dragging);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 45%, transparent);
+
+  .empty {
+    display: none;
+  }
 }
 
 // as outras tasks deslizam suavemente pra abrir espaço enquanto arrasta
@@ -170,37 +233,81 @@ a {
   cursor: grabbing;
 }
 
+// ---------- botão e menu de ordenação ----------
+
 .sort-container {
   position: relative;
+  margin-left: auto;
+}
+
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+
+  &:hover,
+  &.open {
+    color: var(--text);
+    background-color: var(--column-button-hover);
+  }
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
 }
 
 .sort-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   right: 0;
+  z-index: 100;
 
-  width: 210px;
+  width: 220px;
   padding: 6px;
 
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-
+  border-radius: 10px;
   box-shadow: var(--shadow-menu);
+}
 
-  z-index: 100;
+.sort-title {
+  margin: 4px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
 }
 
 .sort-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
   width: 100%;
-  padding: 10px;
+  padding: 8px;
 
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
 
   color: var(--text);
   background: transparent;
@@ -208,12 +315,27 @@ a {
   font-size: 13px;
 
   cursor: pointer;
-
   transition: background-color 0.2s;
-}
 
-.sort-menu button:hover {
-  background-color: var(--surface-hover);
+  .material-symbols-outlined {
+    font-size: 16px;
+    color: var(--text-muted);
+  }
+
+  &:hover {
+    background-color: var(--surface-hover);
+  }
+
+  // a ordem que está valendo agora fica marcada
+  &.active {
+    font-weight: 600;
+    color: var(--accent-text);
+    background-color: var(--accent-soft);
+
+    .material-symbols-outlined {
+      color: inherit;
+    }
+  }
 }
 
 /* ---------- responsivo ---------- */

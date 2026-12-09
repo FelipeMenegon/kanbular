@@ -9,164 +9,83 @@
 
 <div class="header">
   <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
+
+  @if (projects.active()) {
+    <span class="total">
+      {{ taskService.tasks().length }}
+      {{ taskService.tasks().length === 1 ? 'tarefa' : 'tarefas' }}
+    </span>
+  }
 </div>
 
 <div class="cards" cdkDropListGroup cdkScrollable>
+  <!-- as quatro colunas saem da lista "columns" (kanban.ts) -->
+  @for (column of columns; track column.status) {
+    @let tasks = sortedTasks(column.status);
 
-  <!-- Backlog -->
-  <div class="card" cdkDropList (cdkDropListDropped)="drop($event, 'backlog')">
+    <div
+      class="card"
+      [attr.data-tone]="column.tone"
+      cdkDropList
+      (cdkDropListDropped)="drop($event, column.status)"
+    >
+      <div class="card-header">
+        <span class="dot"></span>
+        <span class="column-label">{{ column.label }}</span>
+        <span class="count">{{ tasks.length }}</span>
 
-    <div class="card-header">
-      <a>📥 Backlog</a>
+        <div class="sort-container">
+          <button
+            class="icon-button"
+            [class.open]="showSortMenu() === column.status"
+            aria-label="Ordenar coluna"
+            (click)="toggleSortMenu(column.status)"
+          >
+            <span class="material-symbols-outlined">more_horiz</span>
+          </button>
 
-      <div class="sort-container">
-        <button class="icon-button" (click)="toggleSortMenu('backlog')">
-          <span class="material-symbols-outlined">more_vert</span>
-        </button>
+          @if (showSortMenu() === column.status) {
+            <div class="sort-menu">
+              <p class="sort-title">Ordenar por</p>
 
-        @if (showSortMenu() === 'backlog') {
-          <div class="sort-menu">
-            <button (click)="setSortOrder('newest', 'backlog')">
-              Mais recentes primeiro
-            </button>
+              <button
+                [class.active]="sortOrders()[column.status] === 'newest'"
+                (click)="setSortOrder('newest', column.status)"
+              >
+                <span class="material-symbols-outlined">arrow_downward</span>
+                Mais recentes primeiro
+              </button>
 
-            <button (click)="setSortOrder('oldest', 'backlog')">
-              Mais antigas primeiro
-            </button>
-          </div>
-        }
+              <button
+                [class.active]="sortOrders()[column.status] === 'oldest'"
+                (click)="setSortOrder('oldest', column.status)"
+              >
+                <span class="material-symbols-outlined">arrow_upward</span>
+                Mais antigas primeiro
+              </button>
+            </div>
+          }
+        </div>
       </div>
+
+      @for (task of tasks; track task.id) {
+        <app-task
+          [task]="task"
+          cdkDrag
+          [cdkDragStartDelay]="dragStartDelay"
+          [cdkDragData]="task"
+          (pointerdown)="onTaskPointerDown()"
+          (cdkDragStarted)="onTaskDragStarted()"
+          (cdkDragEnded)="onDragEnded()"
+          (click)="openTask(task)">
+        </app-task>
+      } @empty {
+        <!-- some enquanto uma task é arrastada por cima (o espaço dela aparece no lugar) -->
+        <div class="empty">
+          <span class="material-symbols-outlined">inbox</span>
+          Nenhuma tarefa
+        </div>
+      }
     </div>
-
-    @for (task of sortedTasks('backlog'); track task.id) {
-      <app-task
-        [task]="task"
-        cdkDrag
-        [cdkDragStartDelay]="dragStartDelay"
-        [cdkDragData]="task"
-        (pointerdown)="onTaskPointerDown()"
-        (cdkDragStarted)="onTaskDragStarted()"
-        (cdkDragEnded)="onDragEnded()"
-        (click)="openTask(task)">
-      </app-task>
-    }
-  </div>
-
-  <!-- A Fazer -->
-  <div class="card" cdkDropList (cdkDropListDropped)="drop($event, 'todo')">
-
-    <div class="card-header">
-      <a>📋 A Fazer</a>
-
-      <div class="sort-container">
-        <button class="icon-button" (click)="toggleSortMenu('todo')">
-          <span class="material-symbols-outlined">more_vert</span>
-        </button>
-
-        @if (showSortMenu() === 'todo') {
-          <div class="sort-menu">
-            <button (click)="setSortOrder('newest', 'todo')">
-              Mais recentes primeiro
-            </button>
-
-            <button (click)="setSortOrder('oldest', 'todo')">
-              Mais antigas primeiro
-            </button>
-          </div>
-        }
-      </div>
-    </div>
-
-    @for (task of sortedTasks('todo'); track task.id) {
-      <app-task
-        [task]="task"
-        cdkDrag
-        [cdkDragStartDelay]="dragStartDelay"
-        [cdkDragData]="task"
-        (pointerdown)="onTaskPointerDown()"
-        (cdkDragStarted)="onTaskDragStarted()"
-        (cdkDragEnded)="onDragEnded()"
-        (click)="openTask(task)">
-      </app-task>
-    }
-  </div>
-
-  <!-- Em Andamento -->
-  <div class="card" cdkDropList (cdkDropListDropped)="drop($event, 'in-progress')">
-
-    <div class="card-header">
-      <a>🚀 Em Andamento</a>
-
-      <div class="sort-container">
-        <button class="icon-button" (click)="toggleSortMenu('in-progress')">
-          <span class="material-symbols-outlined">more_vert</span>
-        </button>
-
-        @if (showSortMenu() === 'in-progress') {
-          <div class="sort-menu">
-            <button (click)="setSortOrder('newest', 'in-progress')">
-              Mais recentes primeiro
-            </button>
-
-            <button (click)="setSortOrder('oldest', 'in-progress')">
-              Mais antigas primeiro
-            </button>
-          </div>
-        }
-      </div>
-    </div>
-
-    @for (task of sortedTasks('in-progress'); track task.id) {
-      <app-task
-        [task]="task"
-        cdkDrag
-        [cdkDragStartDelay]="dragStartDelay"
-        [cdkDragData]="task"
-        (pointerdown)="onTaskPointerDown()"
-        (cdkDragStarted)="onTaskDragStarted()"
-        (cdkDragEnded)="onDragEnded()"
-        (click)="openTask(task)">
-      </app-task>
-    }
-  </div>
-
-  <!-- Concluído -->
-  <div class="card" cdkDropList (cdkDropListDropped)="drop($event, 'done')">
-
-    <div class="card-header">
-      <a>✅ Concluído</a>
-
-      <div class="sort-container">
-        <button class="icon-button" (click)="toggleSortMenu('done')">
-          <span class="material-symbols-outlined">more_vert</span>
-        </button>
-
-        @if (showSortMenu() === 'done') {
-          <div class="sort-menu">
-            <button (click)="setSortOrder('newest', 'done')">
-              Mais recentes primeiro
-            </button>
-
-            <button (click)="setSortOrder('oldest', 'done')">
-              Mais antigas primeiro
-            </button>
-          </div>
-        }
-      </div>
-    </div>
-
-    @for (task of sortedTasks('done'); track task.id) {
-      <app-task
-        [task]="task"
-        cdkDrag
-        [cdkDragStartDelay]="dragStartDelay"
-        [cdkDragData]="task"
-        (pointerdown)="onTaskPointerDown()"
-        (cdkDragStarted)="onTaskDragStarted()"
-        (cdkDragEnded)="onDragEnded()"
-        (click)="openTask(task)">
-      </app-task>
-    }
-  </div>
-
+  }
 </div>
