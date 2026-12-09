@@ -18,6 +18,7 @@ $project-colors: (
   'green': (#57b677, #2e804b, #3c975b),
   'orange': (#ed9956, #b95728, #d27037),
   'pink': (#e26ca2, #a13a6b, #c75287),
+  'red': (#e46a6a, #a33434, #c94848),
 );
 
 @each $name, $shades in $project-colors {

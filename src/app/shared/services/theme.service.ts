@@ -13,7 +13,7 @@ export type Theme = 'light' | 'dark';
 // "system" segue o tema do sistema operacional
 export type ThemePreference = Theme | 'system';
 
-export const ACCENT_COLORS = ['purple', 'blue', 'teal', 'green', 'orange', 'pink'] as const;
+export const ACCENT_COLORS = ['purple', 'blue', 'teal', 'green', 'orange', 'pink', 'red'] as const;
 export type AccentColor = (typeof ACCENT_COLORS)[number];
 
 // mesmas chaves lidas pelo script inline do index.html, que aplica o tema
