@@ -18,10 +18,10 @@ const DEGREES_PER_SPEED = 0.0045;
 const MAX_ANGLE = 6; // graus, pra um puxão muito rápido não virar o card
 
 // a mola: mais "rigidez" = reage e volta mais rápido; mais "atrito" = balança
-// menos. Mola macia = o card demora um pouco pra seguir o mouse (o "atraso" de
-// um papel de verdade, que tem peso) e volta num balanço lento e suave.
+// menos. Com pouco atrito, quando o mouse para o card passa do ponto de
+// "em pé", volta, passa de novo um pouquinho e assenta: a balançadinha.
 const STIFFNESS = 240;
-const DAMPING = 19;
+const DAMPING = 8;
 
 // a velocidade do mouse é suavizada (média dos últimos ~50ms): tremidas da mão
 // não viram tremidas do card, e o card sente o movimento "chegando" aos poucos
