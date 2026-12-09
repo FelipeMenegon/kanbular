@@ -22,7 +22,6 @@
   gap: 10px;
 
   width: 100%;
-  min-height: 104px;
   padding: 16px;
   box-sizing: border-box;
 
@@ -82,23 +81,18 @@
     color: var(--text-muted);
   }
 
-  // faixinha na cor da coluna, no lado direito (opção "Cor da coluna nas
-  // tarefas" em Configurações > Aparência). Cobre a borda da direita e acompanha
-  // o canto arredondado. Ao soltar a task em outra coluna, troca de cor suave.
-  &.striped {
-    padding-right: 20px; // o texto não encosta na faixa
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: -1px;
-      right: -1px;
-      bottom: -1px;
-      width: 4px;
-      border-radius: 0 10px 10px 0;
-      background-color: var(--tone);
-      transition: background-color 0.3s ease;
-    }
+  // linha fina na cor da coluna (opção "Cor da coluna nas tarefas" em
+  // Configurações > Aparência), na borda direita, de cima a baixo do card.
+  // É uma camada do tamanho do card com só a borda direita pintada: assim a
+  // linha acompanha o canto arredondado e afina nas pontas.
+  &.striped::after {
+    content: '';
+    position: absolute;
+    inset: -1px; // por cima da borda de 1px do card
+    border-radius: inherit; // mesmo arredondado do card
+    border-right: 4px solid var(--tone);
+    transition: border-color 0.3s ease; // troca de tema, etc.: muda suave
+    pointer-events: none; // cliques passam pro card
   }
 }
 
@@ -142,6 +136,33 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
     rotate: 0deg;
     scale: 1;
     box-shadow: var(--shadow-sm);
+  }
+}
+
+// a linha da cor da coluna nunca some. Enquanto a task é arrastada ela não
+// "pertence" a coluna nenhuma, então a linha desbota pro cinza ao pegar
+// (stripe-lift), fica cinza no voo e no pouso, e o card que pousa volta do
+// cinza pra cor da coluna nova (stripe-land; a classe .landing vem do kanban).
+$stripe-neutral: var(--text-faint); // o mesmo cinza da coluna Backlog
+
+:host(.cdk-drag-preview) .task-container.striped::after {
+  border-right-color: $stripe-neutral;
+  animation: stripe-lift 220ms ease-out;
+}
+
+:host(.landing:not(.cdk-drag-preview)) .task-container.striped::after {
+  animation: stripe-land 450ms ease-out;
+}
+
+@keyframes stripe-lift {
+  from {
+    border-right-color: var(--tone);
+  }
+}
+
+@keyframes stripe-land {
+  from {
+    border-right-color: $stripe-neutral;
   }
 }
 

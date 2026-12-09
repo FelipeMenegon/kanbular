@@ -1,6 +1,6 @@
 
 import { Component, inject, signal } from '@angular/core';
-import { CdkDragDrop, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, CdkDragEnd, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
 import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
 import { TaskService } from '../../../../shared/services/task.service';
@@ -174,8 +174,28 @@ export class Kanban {
     this.swing.stop();
   }
 
+  // task que acabou de pousar: a linha da direita volta do cinza pra cor da
+  // coluna nova (animação "stripe-land" em task.scss)
+  landingTaskId = signal<number | null>(null);
+  private landingTimer?: ReturnType<typeof setTimeout>;
+
+  onTaskDragEnded(event: CdkDragEnd<Task>) {
+    this.onDragEnded();
+
+    // soltou na mesma coluna: o card continua sendo o mesmo elemento, então a
+    // classe entra já, antes da tela ser desenhada (senão a cor piscaria por um
+    // instante). Em outra coluna o Angular cria um card novo, que já nasce com ela.
+    event.source.element.nativeElement.classList.add('landing');
+    this.landingTaskId.set(event.source.data.id);
+
+    // depois da animação tira a classe, pra ela poder tocar de novo no próximo drop
+    clearTimeout(this.landingTimer);
+    this.landingTimer = setTimeout(() => this.landingTaskId.set(null), 600);
+  }
+
   ngOnDestroy() {
     this.swing.stop();
+    clearTimeout(this.landingTimer);
   }
 
   openTask(task: Task) {

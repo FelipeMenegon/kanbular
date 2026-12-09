@@ -81,7 +81,8 @@
           (pointerdown)="onTaskPointerDown()"
           (cdkDragStarted)="onTaskDragStarted($event)"
           (cdkDragReleased)="onTaskDragReleased()"
-          (cdkDragEnded)="onDragEnded()"
+          (cdkDragEnded)="onTaskDragEnded($event)"
+          [class.landing]="landingTaskId() === task.id"
           (click)="openTask(task)">
         </app-task>
       }
