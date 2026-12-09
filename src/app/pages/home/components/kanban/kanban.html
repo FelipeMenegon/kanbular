@@ -8,14 +8,24 @@
 }
 
 <div class="header">
-  <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
+  <!-- mesmo título das outras páginas (Meus Projetos, Estatísticas): ícone na
+       cor do tema, nome e, embaixo, o resumo em texto discreto -->
+  <div class="page-heading">
+    @if (projects.active()) {
+      <span class="page-icon material-symbols-outlined" aria-hidden="true">view_kanban</span>
+    }
 
-  @if (projects.active()) {
-    <span class="total">
-      {{ taskService.tasks().length }}
-      {{ taskService.tasks().length === 1 ? 'tarefa' : 'tarefas' }}
-    </span>
-  }
+    <div>
+      <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
+
+      @if (projects.active()) {
+        <p>
+          {{ taskService.tasks().length }}
+          {{ taskService.tasks().length === 1 ? 'Tarefa' : 'Tarefas' }}
+        </p>
+      }
+    </div>
+  </div>
 
   <!-- nova coluna (fora do projeto principal): o campo abre num menu abaixo do botão -->
   @if (canAddColumn()) {
