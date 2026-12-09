@@ -79,17 +79,11 @@
           [cdkDragStartDelay]="dragStartDelay"
           [cdkDragData]="task"
           (pointerdown)="onTaskPointerDown()"
-          (cdkDragStarted)="onTaskDragStarted()"
+          (cdkDragStarted)="onTaskDragStarted($event)"
+          (cdkDragReleased)="onTaskDragReleased()"
           (cdkDragEnded)="onDragEnded()"
           (click)="openTask(task)">
         </app-task>
-      } @empty {
-        <!-- área pra soltar: some quando uma task é arrastada por cima e o
-             espaço da task (mesmo visual) aparece no lugar -->
-        <div class="empty">
-          <span class="empty-title">Sem tarefas</span>
-          <span class="empty-hint">Arraste uma tarefa pra cá</span>
-        </div>
       }
     </div>
   }

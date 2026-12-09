@@ -175,44 +175,6 @@
   flex-shrink: 0;
 }
 
-// "vaga" na cor da coluna: é o visual da coluna vazia E do espaço que a task
-// arrastada vai ocupar (.cdk-drag-placeholder). Assim, ao arrastar pra uma
-// coluna vazia, a área vazia vira a vaga da task sem mudar de cara.
-%slot {
-  box-sizing: border-box;
-  border-radius: 10px;
-  background-color: color-mix(in srgb, var(--tone) 7%, transparent);
-  // outline em vez de border: não muda o tamanho do elemento
-  outline: 1.5px dashed color-mix(in srgb, var(--tone) 40%, transparent);
-  outline-offset: -1.5px;
-}
-
-.empty {
-  @extend %slot;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  flex-shrink: 0;
-
-  min-height: 88px;
-  padding: 12px;
-  text-align: center;
-}
-
-.empty-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.empty-hint {
-  font-size: 12px;
-  color: var(--text-faint);
-}
-
 // ---------- arrastar ----------
 // Tudo que muda entre "pegar", "arrastar" e "soltar" é animado com a mesma
 // curva, pra nada pular de um estado pro outro.
@@ -230,20 +192,21 @@ $drop-time: 260ms;
   cursor: grabbing;
 }
 
-// o espaço onde a task vai cair: a vaga tracejada (o conteúdo da task some,
-// ver task.scss)
+// o espaço onde a task vai cair: uma vaga tracejada na cor da coluna
+// (o conteúdo da task some, ver task.scss)
 app-task.cdk-drag-placeholder {
-  @extend %slot;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--tone) 7%, transparent);
+  // outline em vez de border: não muda o tamanho do elemento
+  outline: 1.5px dashed color-mix(in srgb, var(--tone) 40%, transparent);
+  outline-offset: -1.5px;
 }
 
 // coluna que vai receber a task: fundo mais forte e contorno na cor dela
 .cdk-drop-list-dragging {
   background-color: var(--column-dragging);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 40%, transparent);
-
-  .empty {
-    display: none;
-  }
 }
 
 // as outras tasks deslizam suavemente pra abrir espaço enquanto arrasta
