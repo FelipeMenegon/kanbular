@@ -64,9 +64,14 @@ export class DragSwing {
   start(event: MouseEvent | TouchEvent) {
     this.stop();
 
-    // quem pediu "menos movimento" no sistema não ganha balanço (task.scss
-    // também tira a inclinação nesse caso)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // quem pediu "menos movimento" (no sistema ou em Configurações > Aparência,
+    // que marca data-reduce-motion no <html>) não ganha balanço
+    if (
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      'reduceMotion' in document.documentElement.dataset
+    ) {
+      return;
+    }
 
     this.preview = document.querySelector<HTMLElement>('.cdk-drag-preview');
     if (!this.preview) return;
