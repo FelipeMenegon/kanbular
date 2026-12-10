@@ -104,14 +104,12 @@
 
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 
-  font-size: 13px;
-  color: var(--text-muted);
-  background-color: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 50%;
+  font-size: 22px; // o selo do sol/lua, cheio na cor de destaque
+  background-color: var(--card); // borda fina da cor do card, separando da miniatura
+  border-radius: 8px;
 }
 
 .t-side {
