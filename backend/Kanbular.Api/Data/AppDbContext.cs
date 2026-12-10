@@ -30,8 +30,17 @@ public class AppDbContext : DbContext
             entity.Property(p => p.Color).HasMaxLength(20);
             entity.Property(p => p.Style).HasMaxLength(20);
 
-            // só um projeto pode ser o principal
-            entity.HasIndex(p => p.IsMain).IsUnique().HasFilter("\"IsMain\"");
+            // todo projeto tem dono; apagar o usuário apaga os projetos dele
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(p => p.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // quase toda consulta começa por "projetos deste usuário"
+            entity.HasIndex(p => p.OwnerId);
+
+            // cada usuário tem só um projeto principal
+            entity.HasIndex(p => new { p.OwnerId, p.IsMain }).IsUnique().HasFilter("\"IsMain\"");
 
             // apagar o projeto apaga as colunas dele
             entity.HasMany(p => p.Columns)
@@ -79,6 +88,12 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("TaskAttachments");
             entity.HasIndex(a => a.TaskId);
+
+            // apagar o usuário apaga os anexos dele
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // apagar a task apaga os anexos junto
             entity.HasOne<TaskItem>()

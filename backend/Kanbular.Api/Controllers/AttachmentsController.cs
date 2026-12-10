@@ -1,11 +1,14 @@
 using Kanbular.Api.Data;
 using Kanbular.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 
 namespace Kanbular.Api.Controllers;
 
+// só quem está logado (tem o cookie de sessão) passa; os outros recebem 401
+[Authorize]
 [ApiController]
 public class AttachmentsController : ControllerBase
 {
@@ -16,11 +19,18 @@ public class AttachmentsController : ControllerBase
         _db = db;
     }
 
+    // quem está logado (o id que está no crachá do cookie)
+    private int UserId => User.GetUserId();
+
+    // só o que é de quem está logado: anexo ou task de outra pessoa devolve 404
+    private IQueryable<TaskItem> MyTasks => _db.TasksOf(UserId);
+    private IQueryable<TaskAttachment> MyAttachments => _db.AttachmentsOf(UserId);
+
     // GET /api/tasks/5/attachments
     [HttpGet("api/tasks/{taskId}/attachments")]
     public async Task<ActionResult<List<AttachmentResponse>>> GetForTask(int taskId)
     {
-        if (!await _db.Tasks.AnyAsync(t => t.Id == taskId)) return NotFound();
+        if (!await MyTasks.AnyAsync(t => t.Id == taskId)) return NotFound();
 
         // só a lista de anexos; as imagens da descrição aparecem no próprio texto
         return await _db.Attachments
@@ -36,7 +46,7 @@ public class AttachmentsController : ControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = AttachmentRules.MaxFileSize + 64 * 1024)]
     public async Task<ActionResult<AttachmentResponse>> Upload(int taskId, IFormFile file)
     {
-        if (!await _db.Tasks.AnyAsync(t => t.Id == taskId)) return NotFound();
+        if (!await MyTasks.AnyAsync(t => t.Id == taskId)) return NotFound();
 
         if (Validate(file, out var fileName, out var contentType) is { } error) return BadRequest(error);
 
@@ -85,6 +95,7 @@ public class AttachmentsController : ControllerBase
 
         var attachment = new TaskAttachment
         {
+            OwnerId = UserId,
             TaskId = taskId,
             Inline = inline,
             FileName = fileName,
@@ -104,7 +115,7 @@ public class AttachmentsController : ControllerBase
     [HttpGet("api/attachments/{id}")]
     public async Task<IActionResult> Download(int id, bool download = false)
     {
-        var attachment = await _db.Attachments.FindAsync(id);
+        var attachment = await MyAttachments.FirstOrDefaultAsync(a => a.Id == id);
         if (attachment is null) return NotFound();
 
         Response.Headers.XContentTypeOptions = "nosniff";
@@ -125,7 +136,7 @@ public class AttachmentsController : ControllerBase
     [HttpDelete("api/attachments/{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var deleted = await _db.Attachments.Where(a => a.Id == id).ExecuteDeleteAsync();
+        var deleted = await MyAttachments.Where(a => a.Id == id).ExecuteDeleteAsync();
         return deleted == 0 ? NotFound() : NoContent();
     }
 }

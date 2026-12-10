@@ -1,5 +1,6 @@
 using Kanbular.Api.Data;
 using Kanbular.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,8 @@ namespace Kanbular.Api.Controllers;
 
 // Cada task pertence a um projeto, e as colunas (status) são por projeto:
 // posições, reordenação e movimentação nunca misturam tasks de projetos diferentes.
+// só quem está logado (tem o cookie de sessão) passa; os outros recebem 401
+[Authorize]
 [ApiController]
 [Route("api/tasks")]
 public class TasksController : ControllerBase
@@ -18,6 +21,13 @@ public class TasksController : ControllerBase
         _db = db;
     }
 
+    // quem está logado (o id que está no crachá do cookie)
+    private int UserId => User.GetUserId();
+
+    // só o que é de quem está logado: task de outra pessoa devolve 404
+    private IQueryable<Project> MyProjects => _db.ProjectsOf(UserId);
+    private IQueryable<TaskItem> MyTasks => _db.TasksOf(UserId);
+
     // GET /api/tasks?projectId=1
     // sem projectId devolve as tasks de todos os projetos (busca da página "Meus Projetos")
     [HttpGet]
@@ -25,13 +35,13 @@ public class TasksController : ControllerBase
     {
         if (projectId is null)
         {
-            return await _db.Tasks
+            return await MyTasks
                 .OrderBy(t => t.ProjectId)
                 .ThenBy(t => t.Position)
                 .ToListAsync();
         }
 
-        if (!await _db.Projects.AnyAsync(p => p.Id == projectId)) return NotFound();
+        if (!await MyProjects.AnyAsync(p => p.Id == projectId)) return NotFound();
 
         return await _db.Tasks
             .Where(t => t.ProjectId == projectId)
@@ -44,11 +54,11 @@ public class TasksController : ControllerBase
     [HttpGet("events")]
     public async Task<ActionResult<List<TaskEvent>>> GetEvents([FromQuery] int? projectId)
     {
-        var events = _db.TaskEvents.AsQueryable();
+        var events = _db.TaskEventsOf(UserId);
 
         if (projectId is not null)
         {
-            if (!await _db.Projects.AnyAsync(p => p.Id == projectId)) return NotFound();
+            if (!await MyProjects.AnyAsync(p => p.Id == projectId)) return NotFound();
             events = events.Where(e => e.ProjectId == projectId);
         }
 
@@ -59,7 +69,7 @@ public class TasksController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TaskItem>> Create(CreateTaskRequest request)
     {
-        if (!await _db.Projects.AnyAsync(p => p.Id == request.ProjectId))
+        if (!await MyProjects.AnyAsync(p => p.Id == request.ProjectId))
             return BadRequest("Projeto não encontrado.");
 
         // a task nova entra no fim da primeira coluna do projeto
@@ -89,7 +99,7 @@ public class TasksController : ControllerBase
         // o id só existe depois de salvar
         _db.TaskEvents.Add(TaskEvent.Created(task));
         await _db.SaveChangesAsync();
-        await InlineImages.SyncAsync(_db, task);
+        await InlineImages.SyncAsync(_db, task, UserId);
 
         return task;
     }
@@ -98,7 +108,7 @@ public class TasksController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<TaskItem>> Update(int id, UpdateTaskRequest request)
     {
-        var task = await _db.Tasks.FindAsync(id);
+        var task = await MyTasks.FirstOrDefaultAsync(t => t.Id == id);
         if (task is null) return NotFound();
 
         task.Title = request.Title;
@@ -106,7 +116,7 @@ public class TasksController : ControllerBase
         task.Priority = request.Priority;
 
         await _db.SaveChangesAsync();
-        await InlineImages.SyncAsync(_db, task);
+        await InlineImages.SyncAsync(_db, task, UserId);
 
         return task;
     }
@@ -119,7 +129,8 @@ public class TasksController : ControllerBase
     {
         if (request.TaskIds.Count == 0) return BadRequest("A lista de tasks está vazia.");
 
-        var moved = await _db.Tasks.Where(t => request.TaskIds.Contains(t.Id)).ToListAsync();
+        // só tasks de quem está logado: se alguma for de outra pessoa, a conta não fecha e dá 404
+        var moved = await MyTasks.Where(t => request.TaskIds.Contains(t.Id)).ToListAsync();
         if (moved.Count != request.TaskIds.Distinct().Count()) return NotFound();
 
         // o projeto vem das próprias tasks; todas precisam ser do mesmo
@@ -182,7 +193,7 @@ public class TasksController : ControllerBase
     [HttpPut("{id}/move")]
     public async Task<IActionResult> Move(int id, MoveTaskRequest request)
     {
-        var task = await _db.Tasks.FindAsync(id);
+        var task = await MyTasks.FirstOrDefaultAsync(t => t.Id == id);
         if (task is null) return NotFound();
 
         if (!await ColumnExistsAsync(task.ProjectId, request.Status)) return BadRequest("Coluna inválida.");

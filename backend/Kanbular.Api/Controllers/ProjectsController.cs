@@ -1,10 +1,13 @@
 using Kanbular.Api.Data;
 using Kanbular.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Controllers;
 
+// só quem está logado (tem o cookie de sessão) passa; os outros recebem 401
+[Authorize]
 [ApiController]
 [Route("api/projects")]
 public class ProjectsController : ControllerBase
@@ -16,6 +19,13 @@ public class ProjectsController : ControllerBase
         _db = db;
     }
 
+    // quem está logado (o id que está no crachá do cookie)
+    private int UserId => User.GetUserId();
+
+    // só os projetos de quem está logado: toda consulta começa por aqui.
+    // Projeto de outra pessoa nem aparece, então devolve 404 como se não existisse.
+    private IQueryable<Project> MyProjects => _db.ProjectsOf(UserId);
+
     // GET /api/projects
     // o principal vem primeiro; os outros, do mais novo pro mais antigo
     [HttpGet]
@@ -23,7 +33,7 @@ public class ProjectsController : ControllerBase
     {
         await EnsureMainProjectAsync();
 
-        return await _db.Projects
+        return await MyProjects
             .Include(p => p.Columns.OrderBy(c => c.Position))
             .OrderByDescending(p => p.IsMain)
             .ThenByDescending(p => p.CreatedAt)
@@ -39,6 +49,7 @@ public class ProjectsController : ControllerBase
 
         var project = new Project
         {
+            OwnerId = UserId,
             Name = request.Name.Trim(),
             Color = request.Color,
             Style = request.Style,
@@ -55,7 +66,7 @@ public class ProjectsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<Project>> Update(int id, UpdateProjectRequest request)
     {
-        var project = await _db.Projects
+        var project = await MyProjects
             .Include(p => p.Columns.OrderBy(c => c.Position))
             .FirstOrDefaultAsync(p => p.Id == id);
         if (project is null) return NotFound();
@@ -77,7 +88,7 @@ public class ProjectsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var project = await _db.Projects.FindAsync(id);
+        var project = await MyProjects.FirstOrDefaultAsync(p => p.Id == id);
         if (project is null) return NotFound();
         if (project.IsMain) return BadRequest("O projeto principal não pode ser excluído.");
 
@@ -91,7 +102,7 @@ public class ProjectsController : ControllerBase
     [HttpPost("{id}/columns")]
     public async Task<ActionResult<BoardColumn>> CreateColumn(int id, CreateColumnRequest request)
     {
-        var project = await _db.Projects.Include(p => p.Columns).FirstOrDefaultAsync(p => p.Id == id);
+        var project = await MyProjects.Include(p => p.Columns).FirstOrDefaultAsync(p => p.Id == id);
         if (project is null) return NotFound();
         if (project.IsMain) return BadRequest("As colunas do projeto principal não podem ser alteradas.");
 
@@ -173,17 +184,18 @@ public class ProjectsController : ControllerBase
 
     private async Task<(Project? Project, BoardColumn? Column)> FindColumnAsync(int projectId, int columnId)
     {
-        var project = await _db.Projects.Include(p => p.Columns).FirstOrDefaultAsync(p => p.Id == projectId);
+        var project = await MyProjects.Include(p => p.Columns).FirstOrDefaultAsync(p => p.Id == projectId);
         return (project, project?.Columns.FirstOrDefault(c => c.Id == columnId));
     }
 
-    // o app sempre tem um projeto principal: se ainda não existe, cria
+    // cada usuário sempre tem um projeto principal: se ainda não tem, cria
     private async Task EnsureMainProjectAsync()
     {
-        if (await _db.Projects.AnyAsync(p => p.IsMain)) return;
+        if (await MyProjects.AnyAsync(p => p.IsMain)) return;
 
         _db.Projects.Add(new Project
         {
+            OwnerId = UserId,
             Name = "Principal",
             Color = "purple",
             Style = "gradient",
@@ -199,7 +211,7 @@ public class ProjectsController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            // duas requisições ao mesmo tempo: a outra já criou (índice único em IsMain)
+            // duas requisições ao mesmo tempo: a outra já criou (índice único em OwnerId + IsMain)
             _db.ChangeTracker.Clear();
         }
     }

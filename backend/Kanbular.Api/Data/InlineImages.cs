@@ -17,13 +17,15 @@ public static partial class InlineImages
             .ToList();
 
     // depois de salvar a descrição: liga à task as imagens novas que estão no texto
-    // e apaga as que estavam na task mas foram removidas do texto
-    public static async Task SyncAsync(AppDbContext db, TaskItem task)
+    // e apaga as que estavam na task mas foram removidas do texto.
+    // ownerId: só liga imagens que a própria pessoa colou (ninguém "pega" a
+    // imagem de outro usuário escrevendo [[img:ID]] com o id dela)
+    public static async Task SyncAsync(AppDbContext db, TaskItem task, int ownerId)
     {
         var ids = IdsIn(task.Description);
 
         await db.Attachments
-            .Where(a => a.Inline && a.TaskId == null && ids.Contains(a.Id))
+            .Where(a => a.Inline && a.TaskId == null && a.OwnerId == ownerId && ids.Contains(a.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.TaskId, task.Id));
 
         await db.Attachments
