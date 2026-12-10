@@ -1,8 +1,13 @@
+using System.Threading.RateLimiting;
+using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// endereço do Angular: pra onde o login com Google volta e quem o CORS libera
+var frontendUrl = builder.Configuration["FrontendUrl"] ?? "http://localhost:4200";
 
 builder.Services.AddControllers();
 
@@ -12,12 +17,35 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Angular", policy =>
-        policy.WithOrigins("http://localhost:4200")
+        policy.WithOrigins(frontendUrl)
               .AllowAnyHeader()
-              .AllowAnyMethod());
+              .AllowAnyMethod()
+              .AllowCredentials());
 });
 
-builder.Services
+// captcha: o CaptchaVerifier pergunta à Cloudflare se o token do Turnstile é
+// de uma pessoa. AddHttpClient dá a ele um HttpClient pronto pra isso.
+builder.Services.AddHttpClient<CaptchaVerifier>();
+
+// Limite de tentativas: cada endereço (IP) pode tentar entrar ou criar conta
+// 5 vezes por minuto. A 6ª recebe 429 ("Too Many Requests"). Isso atrapalha
+// quem tenta adivinhar senhas na força bruta, testando milhares por minuto.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy(AuthSchemes.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+});
+
+var authentication = builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -32,8 +60,46 @@ builder.Services
             context.Response.StatusCode = 401;
             return Task.CompletedTask;
         };
+    })
+    // cookie de passagem do login com Google: guarda por alguns minutos o que
+    // o Google respondeu, até o AuthController criar a sessão de verdade
+    .AddCookie(AuthSchemes.External, options =>
+    {
+        options.Cookie.Name = "kanbular_external";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
     });
 
+// Login com Google: só liga se o Client ID e o Client Secret existirem.
+// Eles NUNCA entram no git (o repositório é público): ficam no user-secrets
+// em desenvolvimento e em variáveis de ambiente no servidor.
+var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+
+if (!string.IsNullOrEmpty(googleClientId) && !string.IsNullOrEmpty(googleClientSecret))
+{
+    authentication.AddGoogle(options =>
+    {
+        options.ClientId = googleClientId;
+        options.ClientSecret = googleClientSecret;
+
+        // o resultado vai pro cookie de passagem, não direto pra sessão
+        options.SignInScheme = AuthSchemes.External;
+
+        // endereço pra onde o Google devolve a pessoa (cadastre no Google Cloud:
+        // https://localhost:7287/api/auth/google/callback)
+        options.CallbackPath = "/api/auth/google/callback";
+
+        // a pessoa cancelou no Google ou algo falhou: volta pro login com aviso
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.Response.Redirect($"{frontendUrl}/login?google=erro");
+            context.HandleResponse();
+            return Task.CompletedTask;
+        };
+    });
+}
 
 builder.Services.AddOpenApi();
 
@@ -47,6 +113,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors("Angular");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 
