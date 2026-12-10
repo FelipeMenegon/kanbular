@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { API_URL } from '../config/api.config';
 import { Attachment } from '../models/attachment';
 
 @Injectable({
@@ -7,7 +8,7 @@ import { Attachment } from '../models/attachment';
 })
 export class AttachmentService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:5057/api';
+  private apiUrl = API_URL;
 
   // GET /api/tasks/{taskId}/attachments
   list(taskId: number) {

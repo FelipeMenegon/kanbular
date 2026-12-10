@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
-import { AUTH_API } from '../../shared/config/auth.config';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { AuthService } from '../../shared/services/auth.service';
+import { AUTH_API } from '../../shared/config/api.config';
+import { CAPTCHA_SITE_KEY } from '../../shared/config/captcha.config';
 import { ThemeService } from '../../shared/services/theme.service';
 import { Auth } from './auth';
 
@@ -13,6 +15,8 @@ function setup() {
       provideRouter([{ path: 'my-projects', children: [] }]),
       provideHttpClient(),
       provideHttpClientTesting(),
+      // sem captcha nos testes (não baixa o script da Cloudflare)
+      { provide: CAPTCHA_SITE_KEY, useValue: '' },
     ],
   });
   const fixture = TestBed.createComponent(Auth);
@@ -91,15 +95,19 @@ describe('Auth page', () => {
     expect(passwordError()).toBeUndefined();
   });
 
-  it('posts the credentials over HTTPS, keeping the session cookie', () => {
+  it('posts the credentials to the same address as the page, so the session cookie goes along', () => {
     const { submitLogin } = setup();
     const request = submitLogin();
 
-    expect(AUTH_API.startsWith('https://')).toBe(true);
+    // caminho relativo: o proxy do Angular repassa pra API em HTTPS
+    expect(AUTH_API.startsWith('/')).toBe(true);
     expect(request.request.method).toBe('POST');
-    expect(request.request.withCredentials).toBe(true);
     // o e-mail vai sem espaços e em minúsculas
-    expect(request.request.body).toEqual({ email: 'ana@example.com', password: 'qualquer senha' });
+    expect(request.request.body).toEqual({
+      email: 'ana@example.com',
+      password: 'qualquer senha',
+      captchaToken: '',
+    });
     request.flush(null);
   });
 
@@ -140,5 +148,51 @@ describe('Auth page', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('.form-error')?.textContent).toContain('E-mail ou senha incorretos.');
+  });
+
+  it('says when the captcha was refused', async () => {
+    const { fixture, el, submitLogin } = setup();
+
+    submitLogin().flush(
+      { error: 'captcha', message: 'Confirme que você não é um robô.' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.form-error')?.textContent).toContain('não é um robô');
+  });
+
+  it('sends the Google button to the API', () => {
+    const { el } = setup();
+    const auth = TestBed.inject(AuthService);
+    const spy = vi.spyOn(auth, 'loginWithGoogle').mockImplementation(() => undefined);
+
+    el.querySelector<HTMLButtonElement>('.google')!.click();
+
+    expect(spy).toHaveBeenCalled();
+  });
+});
+
+describe('Auth page after a failed Google login', () => {
+  it('explains what happened', () => {
+    TestBed.configureTestingModule({
+      imports: [Auth],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CAPTCHA_SITE_KEY, useValue: '' },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ google: 'erro' }) } },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Auth);
+    fixture.detectChanges();
+
+    const error = (fixture.nativeElement as HTMLElement).querySelector('.form-error');
+    expect(error?.textContent).toContain('Não foi possível entrar com o Google');
   });
 });

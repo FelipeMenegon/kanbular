@@ -41,7 +41,6 @@ interface SettingsFile {
 }
 
 const NAME_MAX = 60;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DEFAULT_APPEARANCE: AppearanceDraft = {
   theme: 'system',
@@ -114,13 +113,16 @@ export class SettingsDraft {
   readonly dirty = computed(() => this.changed().size > 0);
 
   readonly accountErrors = computed(() => {
-    const { name, email } = this.account();
+    const name = this.account().name.trim();
     return {
-      name: name.trim().length > NAME_MAX ? `Use no máximo ${NAME_MAX} caracteres.` : null,
-      email:
-        email.trim() && !EMAIL_PATTERN.test(email.trim())
-          ? 'Digite um e-mail válido, como voce@empresa.com.'
+      // o nome é salvo na API, que exige um nome
+      name: !name
+        ? 'Como podemos te chamar?'
+        : name.length > NAME_MAX
+          ? `Use no máximo ${NAME_MAX} caracteres.`
           : null,
+      // o e-mail é o do login e não dá pra editar aqui
+      email: null,
     };
   });
 

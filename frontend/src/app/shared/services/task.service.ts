@@ -1,10 +1,12 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { API_URL } from '../config/api.config';
 import { Observable, catchError, concatMap, finalize, forkJoin, from, map, of, toArray } from 'rxjs';
 import { Task } from '../models/task';
 import { ToastService } from './toast.service';
 import { AttachmentService } from './attachment.service';
 import { ProjectService } from './project.service';
+import { AuthService } from './auth.service';
 import { matchesTask } from '../utils/search';
 
 // tempo mínimo do loader na tela: com a API local a resposta chega em poucos ms
@@ -19,7 +21,8 @@ export class TaskService {
   private toast = inject(ToastService);
   private attachments = inject(AttachmentService);
   private projects = inject(ProjectService);
-  private apiUrl = 'http://localhost:5057/api/tasks';
+  private auth = inject(AuthService);
+  private apiUrl = `${API_URL}/tasks`;
 
   tasks = signal<Task[]>([]);
 
@@ -86,6 +89,16 @@ export class TaskService {
   private loadedProjectId: number | null = null;
 
   constructor() {
+    // saiu da conta: esquece as tasks, pra quem entrar depois neste navegador não vê-las
+    effect(() => {
+      if (this.auth.loggedIn()) return;
+      untracked(() => {
+        this.tasks.set([]);
+        this.allTasks.set([]);
+        this.loadedProjectId = null;
+      });
+    });
+
     // cada projeto tem as próprias tasks: troca de projeto = recarrega o quadro.
     // Espera a lista de projetos chegar; se não houver nenhum, o quadro fica vazio.
     effect(() => {

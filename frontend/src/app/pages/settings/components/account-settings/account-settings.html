@@ -139,18 +139,11 @@
               class="ui-input"
               type="email"
               autocomplete="email"
-              placeholder="voce@empresa.com"
+              readonly
               [value]="account.email"
-              [attr.aria-invalid]="touched().email && !!errors.email"
-              [attr.aria-describedby]="errors.email ? 'account-email-error' : 'account-email-hint'"
-              (input)="set('email', $any($event.target).value)"
-              (blur)="touch('email')"
+              aria-describedby="account-email-hint"
             />
-            @if (touched().email && errors.email) {
-              <p class="field-error" id="account-email-error">{{ errors.email }}</p>
-            } @else {
-              <p class="field-hint" id="account-email-hint">Vai ser usado pra entrar quando o Kanbular tiver login.</p>
-            }
+            <p class="field-hint" id="account-email-hint">É o e-mail que você usa pra entrar. Ainda não dá pra trocar.</p>
           </div>
         </div>
       </div>

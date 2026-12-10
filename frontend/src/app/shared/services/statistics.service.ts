@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { API_URL } from '../config/api.config';
 import { forkJoin } from 'rxjs';
 import { Task } from '../models/task';
 import { TaskEvent } from '../models/task-event';
@@ -13,7 +14,7 @@ import { ToastService } from './toast.service';
 export class StatisticsService {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
-  private apiUrl = 'http://localhost:5057/api/tasks';
+  private apiUrl = `${API_URL}/tasks`;
 
   readonly tasks = signal<Task[]>([]);
   readonly events = signal<TaskEvent[]>([]);
