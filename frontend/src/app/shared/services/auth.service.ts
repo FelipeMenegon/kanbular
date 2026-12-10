@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Service, inject, signal } from '@angular/core';
+import { DOCUMENT, Service, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_API } from '../config/auth.config';
+import { AUTH_API } from '../config/api.config';
 
 // Login no jeito padrão:
 // 1. o navegador manda e-mail e senha pro servidor. Quem protege o caminho é o
@@ -25,10 +25,19 @@ type AuthPurpose = 'login' | 'register';
 export interface LoginCredentials {
   email: string;
   password: string;
+  // token do captcha (Turnstile); a API confere com a Cloudflare
+  captchaToken: string;
 }
 
 export interface RegisterCredentials extends LoginCredentials {
   name: string;
+}
+
+// quem está logado, como a API devolve no login, no cadastro e no /me
+export interface SessionUser {
+  id: number;
+  name: string;
+  email: string;
 }
 
 // Mensagens genéricas de propósito: "e-mail ou senha incorretos" nunca diz
@@ -37,7 +46,8 @@ const MESSAGES = {
   unavailable: 'O servidor de login não está disponível agora. Tente de novo daqui a pouco.',
   credentials: 'E-mail ou senha incorretos.',
   register: 'Não foi possível criar a conta com esses dados.',
-  throttled: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
+  throttled: 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
+  captcha: 'Não conseguimos confirmar que você não é um robô. Tente de novo.',
   unknown: 'Algo deu errado. Tente de novo.',
 };
 
@@ -53,16 +63,71 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 @Service()
 export class AuthService {
   private http = inject(HttpClient);
+  private document = inject(DOCUMENT);
 
   // em que etapa o login está (o quadro da página anda conforme isso muda)
   readonly progress = signal<AuthProgress>('idle');
   readonly failedStep = signal<AuthStep | null>(null);
 
+  // quem está logado agora (null = ninguém). O cookie é HttpOnly, então o
+  // Angular não consegue lê-lo: quem diz se há sessão é o servidor, no /me.
+  readonly user = signal<SessionUser | null>(null);
+
+  // só muda quando alguém entra ou sai (trocar o nome não conta): é o que os
+  // outros services observam pra buscar ou esquecer os dados
+  readonly loggedIn = computed(() => this.user() !== null);
+
+  // GET /api/auth/me: pergunta ao servidor se o cookie ainda vale.
+  // Depois da primeira resposta positiva, não pergunta de novo a cada troca de
+  // página; se a sessão expirar, a próxima chamada da API volta 401 e o
+  // sessionInterceptor manda pro login.
+  async checkSession(): Promise<boolean> {
+    if (this.user()) return true;
+
+    try {
+      this.user.set(await firstValueFrom(this.http.get<SessionUser>(`${AUTH_API}/me`)));
+      return true;
+    } catch {
+      this.user.set(null);
+      return false;
+    }
+  }
+
+  // POST /api/auth/logout: o servidor manda o navegador apagar o cookie
+  async logout() {
+    try {
+      await firstValueFrom(this.http.post(`${AUTH_API}/logout`, null));
+    } finally {
+      // mesmo se a chamada falhar, o app esquece quem estava logado
+      this.user.set(null);
+    }
+  }
+
+  // PUT /api/auth/me: troca o nome (o e-mail não muda por aqui)
+  async updateName(name: string) {
+    const user = await firstValueFrom(
+      this.http.put<SessionUser>(`${AUTH_API}/me`, { name: name.trim() }),
+    );
+    this.user.set(user);
+  }
+
+  // Login com Google: a página inteira vai pra API, que manda pro Google.
+  // Na volta, a API já criou a sessão e devolve pra /my-projects (ou pra
+  // /login?google=erro). Não dá pra fazer com HttpClient porque a tela de
+  // login do Google precisa abrir no navegador.
+  loginWithGoogle() {
+    this.document.location.assign(`${AUTH_API}/google`);
+  }
+
   // stepDelay: tempo mínimo por etapa, só pra animação do quadro dar pra ver
   login(credentials: LoginCredentials, stepDelay = 0) {
     return this.run(
       'login',
-      { email: normalizeEmail(credentials.email), password: credentials.password },
+      {
+        email: normalizeEmail(credentials.email),
+        password: credentials.password,
+        captchaToken: credentials.captchaToken,
+      },
       stepDelay,
     );
   }
@@ -74,6 +139,7 @@ export class AuthService {
         name: credentials.name.trim(),
         email: normalizeEmail(credentials.email),
         password: credentials.password,
+        captchaToken: credentials.captchaToken,
       },
       stepDelay,
     );
@@ -91,11 +157,12 @@ export class AuthService {
       this.progress.set('send');
       if (stepDelay) await wait(stepDelay);
 
-      // POST /api/auth/login (ou /register). withCredentials deixa o navegador
-      // guardar o cookie de sessão que vem na resposta.
-      await firstValueFrom(
-        this.http.post<void>(`${AUTH_API}/${purpose}`, body, { withCredentials: true }),
+      // POST /api/auth/login (ou /register). Se der certo, a resposta traz o
+      // cookie de sessão (o navegador guarda sozinho) e os dados de quem entrou.
+      const user = await firstValueFrom(
+        this.http.post<SessionUser | null>(`${AUTH_API}/${purpose}`, body),
       );
+      this.user.set(user);
 
       this.progress.set('session');
       if (stepDelay) await wait(stepDelay);
@@ -120,8 +187,16 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
     if (error.status === 0 || error.status >= 500) return new AuthError(MESSAGES.unavailable);
     // 429 = "Too Many Requests": o servidor está barrando tentativas demais
     if (error.status === 429) return new AuthError(MESSAGES.throttled);
-    if (error.status === 400 || error.status === 401 || error.status === 409) {
-      return new AuthError(purpose === 'login' ? MESSAGES.credentials : MESSAGES.register);
+    // a API marca o erro do captcha com { error: "captcha" }
+    if (error.status === 400 && error.error?.error === 'captcha') {
+      return new AuthError(MESSAGES.captcha);
+    }
+    if (purpose === 'login' && (error.status === 400 || error.status === 401)) {
+      return new AuthError(MESSAGES.credentials);
+    }
+    // no cadastro a API explica o problema em texto (ex.: "Esse email já está cadastrado")
+    if (purpose === 'register' && (error.status === 400 || error.status === 409)) {
+      return new AuthError(typeof error.error === 'string' ? `${error.error}.` : MESSAGES.register);
     }
   }
 

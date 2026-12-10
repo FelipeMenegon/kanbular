@@ -1,11 +1,11 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { AccountService } from '../../../shared/services/account.service';
+import { AuthService } from '../../../shared/services/auth.service';
 
-// Menu que desce ao clicar no avatar do header. Trocar conta, gerenciar conta e
-// sair dependem de login, que o app ainda não tem: ficam visíveis, mas marcados
-// como "Em breve" e sem ação.
+// Menu que desce ao clicar no avatar do header. Trocar conta e gerenciar conta
+// ainda não existem: ficam visíveis, mas marcados como "Em breve" e sem ação.
 @Component({
   selector: 'app-account-menu',
   imports: [Avatar, RouterLink],
@@ -18,6 +18,8 @@ import { AccountService } from '../../../shared/services/account.service';
 })
 export class AccountMenu {
   readonly account = inject(AccountService);
+  private auth = inject(AuthService);
+  private router = inject(Router);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
@@ -40,6 +42,13 @@ export class AccountMenu {
     if (!this.open()) return;
     this.open.set(false);
     if (restoreFocus) this.trigger().nativeElement.focus();
+  }
+
+  // apaga o cookie no servidor e volta pra tela de login
+  async logout() {
+    this.close();
+    await this.auth.logout();
+    await this.router.navigateByUrl('/login');
   }
 
   onDocumentPointerDown(event: PointerEvent) {

@@ -1,5 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { API_URL } from '../config/api.config';
 import { Observable, tap } from 'rxjs';
 import {
   BoardColumn,
@@ -9,6 +10,7 @@ import {
   ProjectColor,
   ProjectStyle,
 } from '../models/project';
+import { AuthService } from './auth.service';
 import { ThemeService } from './theme.service';
 import { ToastService } from './toast.service';
 
@@ -31,7 +33,8 @@ export class ProjectService {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
   private theme = inject(ThemeService);
-  private apiUrl = 'http://localhost:5057/api/projects';
+  private auth = inject(AuthService);
+  private apiUrl = `${API_URL}/projects`;
 
   // os projetos como vieram da API (é daqui que sai o que volta pra ela)
   private readonly saved = signal<Project[]>([]);
@@ -87,7 +90,20 @@ export class ProjectService {
   readonly creating = signal(false);
 
   constructor() {
-    this.load();
+    // a API só entrega projetos com login: busca quando alguém entra e
+    // esquece tudo quando sai (assim a tela de login não leva 401)
+    effect(() => {
+      const loggedIn = this.auth.loggedIn();
+
+      untracked(() => {
+        if (loggedIn) {
+          this.load();
+        } else {
+          this.saved.set([]);
+          this.loaded.set(false);
+        }
+      });
+    });
   }
 
   // GET /api/projects

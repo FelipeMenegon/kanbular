@@ -1,6 +1,8 @@
-import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { Component, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { FieldTree, FormField, submit } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Captcha } from '../../../../shared/components/captcha/captcha';
+import { CAPTCHA_SITE_KEY } from '../../../../shared/config/captcha.config';
 import { AuthError, AuthService } from '../../../../shared/services/auth.service';
 import { ThemeService } from '../../../../shared/services/theme.service';
 import {
@@ -24,9 +26,15 @@ const STATUS: Record<string, string> = {
   done: 'Tudo certo. Entrando…',
 };
 
+// a API devolve pra /login?google=... quando o login com Google não deu certo
+const GOOGLE_ERRORS: Record<string, string> = {
+  indisponivel: 'O login com Google ainda não foi configurado no servidor.',
+  erro: 'Não foi possível entrar com o Google. Tente de novo.',
+};
+
 @Component({
   selector: 'app-auth-form',
-  imports: [FormField],
+  imports: [FormField, Captcha],
   templateUrl: './auth-form.html',
   styleUrl: './auth-form.scss',
 })
@@ -39,7 +47,14 @@ export class AuthForm {
   readonly mode = model.required<AuthMode>();
 
   protected readonly showPassword = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<string | null>(
+    GOOGLE_ERRORS[inject(ActivatedRoute).snapshot.queryParamMap.get('google') ?? ''] ?? null,
+  );
+
+  // captcha: o token que o widget entrega quando confirma que é uma pessoa
+  private captchaEnabled = !!inject(CAPTCHA_SITE_KEY);
+  private captcha = viewChild(Captcha);
+  protected readonly captchaToken = signal('');
 
   protected readonly isRegister = computed(() => this.mode() === 'register');
   protected readonly busy = computed(() => this.form()().submitting());
@@ -71,9 +86,9 @@ export class AuthForm {
     if (this.auth.progress() !== 'idle') this.auth.reset();
   }
 
-  // ainda não ligado: falta o Client ID no Google Cloud e a rota no backend
+  // a página vai pra API, que leva ao Google e volta já logada
   loginWithGoogle() {
-    this.error.set('Entrar com o Google ainda não está disponível.');
+    this.auth.loginWithGoogle();
   }
 
   errorOf(field: FieldTree<string>) {
@@ -89,9 +104,17 @@ export class AuthForm {
 
     await submit(this.form(), async (form) => {
       const { name, email, password } = form().value();
+      const captchaToken = this.captchaToken();
+
+      // o widget ainda não confirmou (ou a pessoa ainda não marcou a caixinha)
+      if (this.captchaEnabled && !captchaToken) {
+        this.error.set('Confirme que você não é um robô e tente de novo.');
+        return undefined;
+      }
+
       try {
-        if (this.mode() === 'login') await this.auth.login({ email, password }, delay);
-        else await this.auth.register({ name, email, password }, delay);
+        if (this.mode() === 'login') await this.auth.login({ email, password, captchaToken }, delay);
+        else await this.auth.register({ name, email, password, captchaToken }, delay);
 
         // a senha não fica no estado do app depois de usada
         form.password().value.set('');
@@ -102,6 +125,8 @@ export class AuthForm {
         this.error.set(
           error instanceof AuthError ? error.message : 'Algo deu errado. Tente de novo.',
         );
+        // cada token do captcha vale uma tentativa só: pede outro
+        this.captcha()?.reset();
       }
       return undefined;
     });

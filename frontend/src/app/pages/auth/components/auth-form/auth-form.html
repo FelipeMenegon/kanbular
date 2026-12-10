@@ -159,6 +159,9 @@
       </div>
     }
 
+    <!-- captcha (Cloudflare Turnstile): quase sempre passa sozinho -->
+    <app-captcha class="captcha" [(token)]="captchaToken"></app-captcha>
+
     @if (error(); as message) {
       <p class="form-error" role="alert">
         <span class="material-symbols-outlined" aria-hidden="true">error</span>

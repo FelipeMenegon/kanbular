@@ -1,9 +1,14 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PROJECT_COLORS, ProjectColor } from '../models/project';
+import { AuthService, SessionUser } from './auth.service';
+import { ToastService } from './toast.service';
 
-// Perfil local: enquanto o app não tem login, nome, e-mail e foto ficam só
-// neste navegador. Quando tiver autenticação, isso passa a vir da sessão.
+// Perfil de quem está logado:
+// - nome e e-mail vêm da sessão (a API, no /me). Trocar o nome salva na API.
+// - cargo, cor e foto ainda ficam só neste navegador, guardados por usuário
+//   ("kanbular-account-7"), pra duas pessoas no mesmo navegador não se misturarem.
 const STORAGE_KEY = 'kanbular-account';
+const storageKey = (userId: number) => `${STORAGE_KEY}-${userId}`;
 
 export interface Account {
   name: string;
@@ -34,29 +39,61 @@ export function initialsOf(name: string) {
   providedIn: 'root',
 })
 export class AccountService {
-  readonly account = signal<Account>(this.saved());
+  private auth = inject(AuthService);
+  private toast = inject(ToastService);
+
+  readonly account = signal<Account>(EMPTY_ACCOUNT);
 
   readonly initials = computed(() => initialsOf(this.account().name));
 
+  constructor() {
+    // entrou, saiu ou mudou o nome: o perfil acompanha a sessão
+    effect(() => {
+      const user = this.auth.user();
+      untracked(() => this.account.set(user ? this.fromSession(user) : EMPTY_ACCOUNT));
+    });
+  }
+
   save(account: Account) {
+    const user = this.auth.user();
+    if (!user) return;
+
     const clean: Account = {
       ...account,
       name: account.name.trim(),
-      email: account.email.trim(),
+      email: user.email, // o e-mail é o do login: não muda por aqui
       role: account.role.trim(),
     };
     this.account.set(clean);
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+      // nome e e-mail não vão pro navegador: quem guarda é a API
+      const { role, color, photo } = clean;
+      localStorage.setItem(storageKey(user.id), JSON.stringify({ role, color, photo }));
     } catch {
       // storage cheio ou bloqueado: o perfil só vale até fechar a aba
     }
+
+    if (clean.name !== user.name) {
+      this.auth.updateName(clean.name).catch(() => {
+        this.toast.error('Não foi possível salvar o nome. Tente de novo.');
+        // volta pro nome que a API tem
+        this.account.update((current) => ({ ...current, name: user.name }));
+      });
+    }
   }
 
-  private saved(): Account {
+  private fromSession(user: SessionUser): Account {
+    return { ...this.saved(user.id), name: user.name, email: user.email };
+  }
+
+  // cargo, cor e foto salvos neste navegador. Na primeira vez, aproveita o
+  // perfil antigo (de antes do login), que ficava em "kanbular-account".
+  private saved(userId: number): Account {
     try {
-      const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+      const raw: unknown = JSON.parse(
+        localStorage.getItem(storageKey(userId)) ?? localStorage.getItem(STORAGE_KEY) ?? 'null',
+      );
       if (!raw || typeof raw !== 'object') return EMPTY_ACCOUNT;
 
       const value = raw as Partial<Account>;
