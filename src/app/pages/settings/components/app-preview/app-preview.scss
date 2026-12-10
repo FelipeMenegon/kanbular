@@ -420,15 +420,6 @@ app-theme-icon.p-icon {
   font-weight: 600;
   white-space: nowrap;
 
-  i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    // cor da coluna na paleta escolhida (data-col-color: _column-colors.scss)
-    background-color: var(--tone);
-  }
-
   span {
     margin-left: auto;
     color: var(--text-muted);
@@ -444,19 +435,6 @@ app-theme-icon.p-icon {
   background-color: var(--card);
   border-radius: 4px;
   box-shadow: var(--shadow-sm);
-}
-
-// faixinha na cor da coluna, igual às tasks do quadro (opção "Cor da coluna
-// nas tarefas"); a classe .striped só existe quando a opção está ligada
-.striped .p-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 2px;
-  border-radius: 0 4px 4px 0;
-  background-color: var(--tone);
 }
 
 .p-line {

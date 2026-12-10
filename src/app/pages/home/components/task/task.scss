@@ -1,11 +1,7 @@
 // card de uma task dentro da coluna. Mesmo visual dos cards do quadro da
 // tela de login: borda fina e sombra leve.
 .task-container {
-  // a cor da coluna em que a task está (--tone, usada pela linha da direita)
-  // vem do data-col-color, no estilo global _column-colors.scss. Fica no card
-  // porque a cópia arrastada sai de dentro da coluna e não herdaria a cor dela.
-
-  position: relative; // referência pra faixinha (::after)
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -69,20 +65,6 @@
   &.done h3 {
     color: var(--text-muted);
   }
-
-  // linha fina na cor da coluna (opção "Cor da coluna nas tarefas" em
-  // Configurações > Aparência), na borda direita, de cima a baixo do card.
-  // É uma camada do tamanho do card com só a borda direita pintada: assim a
-  // linha acompanha o canto arredondado e afina nas pontas.
-  &.striped::after {
-    content: '';
-    position: absolute;
-    inset: -1px; // por cima da borda de 1px do card
-    border-radius: inherit; // mesmo arredondado do card
-    border-right: 4px solid var(--tone);
-    transition: border-color 0.3s ease; // troca de tema, etc.: muda suave
-    pointer-events: none; // cliques passam pro card
-  }
 }
 
 // ---------- durante o arrasto ----------
@@ -125,33 +107,6 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
     rotate: 0deg;
     scale: 1;
     box-shadow: var(--shadow-sm);
-  }
-}
-
-// a linha da cor da coluna nunca some. Enquanto a task é arrastada ela não
-// "pertence" a coluna nenhuma, então a linha desbota pro cinza ao pegar
-// (stripe-lift), fica cinza no voo e no pouso, e o card que pousa volta do
-// cinza pra cor da coluna nova (stripe-land; a classe .landing vem do kanban).
-$stripe-neutral: var(--text-faint); // o mesmo cinza da coluna Backlog
-
-:host(.cdk-drag-preview) .task-container.striped::after {
-  border-right-color: $stripe-neutral;
-  animation: stripe-lift 220ms ease-out;
-}
-
-:host(.landing:not(.cdk-drag-preview)) .task-container.striped::after {
-  animation: stripe-land 450ms ease-out;
-}
-
-@keyframes stripe-lift {
-  from {
-    border-right-color: var(--tone);
-  }
-}
-
-@keyframes stripe-land {
-  from {
-    border-right-color: $stripe-neutral;
   }
 }
 

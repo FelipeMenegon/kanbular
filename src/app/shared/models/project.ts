@@ -18,8 +18,8 @@ export interface Project {
   columns: BoardColumn[];
 }
 
-// cores das colunas (os valores ficam no CSS: styles/_column-colors.scss),
-// na ordem do arco-íris, com o cinza (neutro) primeiro
+// cor guardada em cada coluna no backend (ColumnRules.Colors). A tela não
+// mostra mais cor nas colunas; as novas são criadas como "gray".
 export type ColumnColor =
   | 'gray'
   | 'red'
@@ -40,50 +40,6 @@ export interface BoardColumn {
   position: number;
 }
 
-// na ordem do arco-íris, com o cinza (neutro) primeiro
-export const COLUMN_COLORS: { value: ColumnColor; label: string }[] = [
-  { value: 'gray', label: 'Cinza' },
-  { value: 'red', label: 'Vermelho' },
-  { value: 'amber', label: 'Amarelo' },
-  { value: 'green', label: 'Verde' },
-  { value: 'teal', label: 'Turquesa' },
-  { value: 'blue', label: 'Azul' },
-  { value: 'purple', label: 'Roxo' },
-  { value: 'pink', label: 'Rosa' },
-];
-
-type ColumnColorOption = { value: ColumnColor; label: string };
-
-// O nome guardado na coluna (blue, amber...) não muda, mas a cor que ele
-// mostra depende da paleta (Configurações > Aparência; styles/_column-colors.scss).
-// Por isso o seletor de cor muda a ordem e os nomes conforme a paleta:
-const PALETTE_OPTIONS: Record<string, ColumnColorOption[]> = {
-  // "Tema": todas viram vizinhas da cor de destaque. Na ordem do círculo das
-  // cores, com a própria cor de destaque no meio.
-  theme: [
-    { value: 'gray', label: 'Neutro' },
-    { value: 'purple', label: 'Vizinha 1' },
-    { value: 'red', label: 'Vizinha 2' },
-    { value: 'blue', label: 'Vizinha 3' },
-    { value: 'green', label: 'Cor de destaque' },
-    { value: 'amber', label: 'Vizinha 4' },
-    { value: 'teal', label: 'Vizinha 5' },
-    { value: 'pink', label: 'Vizinha 6' },
-  ],
-  // "Neutro": as 4 das colunas padrão viram cinzas, do mais claro ao mais escuro
-  neutral: [
-    { value: 'gray', label: 'Cinza claro' },
-    { value: 'blue', label: 'Cinza médio' },
-    { value: 'amber', label: 'Cinza escuro' },
-    { value: 'green', label: 'Cinza forte' },
-    ...COLUMN_COLORS.filter((c) => !['gray', 'blue', 'amber', 'green'].includes(c.value)),
-  ],
-};
-
-export function columnColorOptions(palette: string): ColumnColorOption[] {
-  return PALETTE_OPTIONS[palette] ?? COLUMN_COLORS;
-}
-
 export const MAX_COLUMN_NAME = 30; // ColumnRules.MaxNameLength no backend
 export const MAX_COLUMNS = 10; // ColumnRules.MaxColumns no backend
 
@@ -94,13 +50,6 @@ export const DEFAULT_COLUMN_NAMES: Record<string, string> = {
   todo: 'A Fazer',
   'in-progress': 'Em Andamento',
   done: 'Concluído',
-};
-
-export const DEFAULT_COLUMN_COLORS: Record<string, ColumnColor> = {
-  backlog: 'gray',
-  todo: 'blue',
-  'in-progress': 'amber',
-  done: 'green',
 };
 
 // as cores e estilos ficam no CSS (styles/_project-colors.scss)

@@ -4,7 +4,6 @@ import { Observable, tap } from 'rxjs';
 import {
   BoardColumn,
   ColumnColor,
-  DEFAULT_COLUMN_COLORS,
   DEFAULT_COLUMN_NAMES,
   Project,
   ProjectColor,
@@ -153,18 +152,10 @@ export class ProjectService {
     return this.projects().find((p) => p.id === projectId)?.columns ?? [];
   }
 
-  // nome e cor da coluna de uma task (com as 4 padrão como reserva)
+  // nome da coluna de uma task (com as 4 padrão como reserva)
   columnName(projectId: number, key: string): string {
     return (
       this.columnsOf(projectId).find((c) => c.key === key)?.name ?? DEFAULT_COLUMN_NAMES[key] ?? key
-    );
-  }
-
-  columnColor(projectId: number, key: string): ColumnColor {
-    return (
-      this.columnsOf(projectId).find((c) => c.key === key)?.color ??
-      DEFAULT_COLUMN_COLORS[key] ??
-      'gray'
     );
   }
 

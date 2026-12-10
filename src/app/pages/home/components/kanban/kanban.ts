@@ -1,19 +1,16 @@
 
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { CdkDragDrop, CdkDragEnd, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
 import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { ToastService } from '../../../../shared/services/toast.service';
-import { ThemeService } from '../../../../shared/services/theme.service';
 import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
 import {
   BoardColumn,
-  ColumnColor,
-  columnColorOptions,
   MAX_COLUMN_NAME,
   MAX_COLUMNS,
 } from '../../../../shared/models/project';
@@ -43,7 +40,6 @@ export class Kanban {
   public taskService = inject(TaskService);
   public projects = inject(ProjectService);
   private toast = inject(ToastService);
-  private theme = inject(ThemeService);
 
   // as colunas vêm do projeto aberto (o principal tem sempre as 4 padrão)
   readonly columns = computed(() => this.projects.active()?.columns ?? []);
@@ -53,8 +49,6 @@ export class Kanban {
   readonly canAddColumn = computed(() => this.editable() && this.columns().length < MAX_COLUMNS);
 
   readonly sortOptions = SORT_OPTIONS;
-  // as 8 cores do seletor; a ordem e os nomes mudam conforme a paleta
-  readonly columnColors = computed(() => columnColorOptions(this.theme.columnPalette()));
   readonly maxColumnName = MAX_COLUMN_NAME;
 
   // menu "⋯" aberto (a Key da coluna)
@@ -205,10 +199,6 @@ export class Kanban {
     if (name && name !== column.name) this.projects.updateColumn(column, name, column.color);
   }
 
-  setColor(column: BoardColumn, color: ColumnColor) {
-    if (color !== column.color) this.projects.updateColumn(column, column.name, color);
-  }
-
   askDelete(column: BoardColumn) {
     this.showSortMenu.set(null);
     this.deleteMode.set('move');
@@ -239,15 +229,10 @@ export class Kanban {
       return;
     }
 
-    this.projects.addColumn(project.id, name, this.nextColor());
+    // as colunas não têm mais cor na tela, mas o backend ainda guarda uma
+    this.projects.addColumn(project.id, name, 'gray');
     input.value = '';
     if (this.columns().length + 1 >= MAX_COLUMNS) this.addingColumn.set(false);
-  }
-
-  // a primeira cor que nenhuma coluna usa ainda (todas usadas: cinza)
-  private nextColor(): ColumnColor {
-    const used = new Set(this.columns().map((c) => c.color));
-    return this.columnColors().find((c) => !used.has(c.value))?.value ?? 'gray';
   }
 
   ngOnInit() {
@@ -284,28 +269,12 @@ export class Kanban {
     this.swing.stop();
   }
 
-  // task que acabou de pousar: a linha da direita volta do cinza pra cor da
-  // coluna nova (animação "stripe-land" em task.scss)
-  landingTaskId = signal<number | null>(null);
-  private landingTimer?: ReturnType<typeof setTimeout>;
-
-  onTaskDragEnded(event: CdkDragEnd<Task>) {
+  onTaskDragEnded() {
     this.onDragEnded();
-
-    // soltou na mesma coluna: o card continua sendo o mesmo elemento, então a
-    // classe entra já, antes da tela ser desenhada (senão a cor piscaria por um
-    // instante). Em outra coluna o Angular cria um card novo, que já nasce com ela.
-    event.source.element.nativeElement.classList.add('landing');
-    this.landingTaskId.set(event.source.data.id);
-
-    // depois da animação tira a classe, pra ela poder tocar de novo no próximo drop
-    clearTimeout(this.landingTimer);
-    this.landingTimer = setTimeout(() => this.landingTaskId.set(null), 600);
   }
 
   ngOnDestroy() {
     this.swing.stop();
-    clearTimeout(this.landingTimer);
   }
 
   openTask(task: Task) {

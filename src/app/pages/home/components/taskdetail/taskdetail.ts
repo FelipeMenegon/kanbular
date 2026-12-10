@@ -46,12 +46,11 @@ export class Taskdetail implements OnInit {
   priority: Task['priority'] = 'medium';
   status: Task['status'] = 'backlog';
 
-  // as colunas do projeto da task; color vira data-col-color (a bolinha)
+  // as colunas do projeto da task
   readonly statuses = computed(() =>
     this.projects.columnsOf(this.task().projectId).map((c) => ({
       value: c.key,
       label: c.name,
-      color: c.color,
     })),
   );
 
@@ -139,7 +138,7 @@ export class Taskdetail implements OnInit {
   get currentStatus() {
     // coluna que não existe mais (não deveria acontecer): mostra a Key
     const status = this.task().status;
-    return this.statuses().find((s) => s.value === status) ?? { value: status, label: status, color: 'gray' };
+    return this.statuses().find((s) => s.value === status) ?? { value: status, label: status };
   }
 
   get createdAtLabel() {

@@ -55,19 +55,12 @@
 
 <div class="cards" cdkDropListGroup cdkScrollable>
   <!-- as colunas vêm do projeto aberto (kanban.ts: columns). A "key" é o que
-       a task guarda em status; data-col-color dá a cor (_column-colors.scss) -->
+       a task guarda em status -->
   @for (column of columns(); track column.key) {
     @let tasks = sortedTasks(column.key);
 
-    <div
-      class="card"
-      [attr.data-col-color]="column.color"
-      cdkDropList
-      (cdkDropListDropped)="drop($event, column.key)"
-    >
+    <div class="card" cdkDropList (cdkDropListDropped)="drop($event, column.key)">
       <div class="card-header">
-        <span class="dot"></span>
-
         @if (renamingKey() === column.key) {
           <input
             #renameInput
@@ -129,34 +122,7 @@
                 </button>
               }
 
-              <div class="menu-divider"></div>
-
               @if (editable()) {
-                <!-- cor: uma caixa com as 8 cores numa linha (na ordem do
-                     arco-íris) -->
-                <div class="color-picker" role="group" aria-label="Cor da coluna">
-                  <div class="color-heading">Cor</div>
-
-                  <div class="color-row">
-                    @for (color of columnColors(); track color.value) {
-                      @let selected = column.color === color.value;
-
-                      <button
-                        class="swatch"
-                        [attr.data-col-color]="color.value"
-                        [class.active]="selected"
-                        [attr.aria-pressed]="selected"
-                        [attr.aria-label]="'Cor ' + color.label"
-                        (click)="setColor(column, color.value)"
-                      >
-                        @if (selected) {
-                          <span class="material-symbols-outlined">check</span>
-                        }
-                      </button>
-                    }
-                  </div>
-                </div>
-
                 @if (columns().length > 1) {
                   <div class="menu-divider"></div>
 
@@ -166,6 +132,8 @@
                   </button>
                 }
               } @else {
+                <div class="menu-divider"></div>
+
                 <p class="menu-note">
                   <span class="material-symbols-outlined">lock</span>
                   As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.
@@ -238,8 +206,7 @@
           (pointerdown)="onTaskPointerDown()"
           (cdkDragStarted)="onTaskDragStarted($event)"
           (cdkDragReleased)="onTaskDragReleased()"
-          (cdkDragEnded)="onTaskDragEnded($event)"
-          [class.landing]="landingTaskId() === task.id"
+          (cdkDragEnded)="onTaskDragEnded()"
           (click)="openTask(task)">
         </app-task>
       }
