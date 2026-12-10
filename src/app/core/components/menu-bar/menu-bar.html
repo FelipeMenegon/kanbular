@@ -39,20 +39,20 @@
               tabindex="0"
               [attr.title]="collapsed() ? null : project.name"
               [attr.data-tip]="project.name"
-              [attr.data-tip-color]="project.color"
-              [attr.data-tip-style]="project.style"
               [class.active]="onBoard() && section.id === 'open'"
               [attr.aria-current]="onBoard() && section.id === 'open' ? 'page' : null"
               (mousedown)="$event.preventDefault()"
               (click)="open(project.id)"
               (keydown.enter)="open(project.id)"
             >
-              <span class="swatch-slot" aria-hidden="true">
-                <span
-                  class="swatch project-cover"
-                  [attr.data-color]="project.color"
-                  [attr.data-style]="project.style"
-                ></span>
+              <!-- miniatura do quadro: uma barrinha por coluna do projeto
+                   (no máximo 4), como um kanban visto de longe -->
+              <span class="board-slot" aria-hidden="true">
+                <span class="mini-board">
+                  @for (column of project.columns.slice(0, 4); track column.id) {
+                    <span class="mini-column"></span>
+                  }
+                </span>
               </span>
               <span class="label">{{ project.name }}</span>
             </li>
@@ -89,15 +89,7 @@
 <div class="cursor-tip" #cursorTip aria-hidden="true">
   @if (tip(); as tip) {
     <div class="tip-bubble" [class.visible]="tipVisible()">
-      @if (tip.color) {
-        <span
-          class="tip-swatch project-cover"
-          [attr.data-color]="tip.color"
-          [attr.data-style]="tip.style"
-        ></span>
-      } @else {
-        <span class="tip-mark"></span>
-      }
+      <span class="tip-mark"></span>
       <span class="tip-label">{{ tip.label }}</span>
     </div>
   }

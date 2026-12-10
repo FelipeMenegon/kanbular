@@ -21,11 +21,9 @@ import { ProjectService } from '../../../shared/services/project.service';
 const TIP_OFFSET_X = 16;
 const TIP_MARGIN = 8; // folga mínima até a borda da janela
 
-// conteúdo da dica: vem dos atributos data-tip* do item sob o cursor
+// conteúdo da dica: vem do atributo data-tip do item sob o cursor
 interface CursorTip {
   label: string;
-  color: string | null; // cor do projeto, mostrada num quadradinho
-  style: string | null;
 }
 
 @Component({
@@ -134,14 +132,9 @@ export class MenuBar {
       return;
     }
 
-    const { tip, tipColor, tipStyle } = target.dataset;
-    const current = this.tip();
-    if (current?.label !== tip || current?.color !== (tipColor ?? null)) {
-      this.tip.set({
-        label: tip ?? '',
-        color: tipColor ?? null,
-        style: tipStyle ?? null,
-      });
+    const label = target.dataset['tip'] ?? '';
+    if (this.tip()?.label !== label) {
+      this.tip.set({ label });
     }
 
     this.placeTip(e.clientX, e.clientY);
