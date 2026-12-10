@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/services/theme.service';
 import { SettingsDraft } from '../../settings-draft';
 import { AppPreview } from '../app-preview/app-preview';
+import { ThemeIcon } from '../../../../shared/components/theme-icon/theme-icon';
 
 const THEMES: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: 'Claro', hint: 'Fundo branco' },
@@ -25,7 +26,7 @@ const ACCENTS: { value: AccentColor; label: string }[] = [
 
 @Component({
   selector: 'app-appearance-settings',
-  imports: [AppPreview],
+  imports: [AppPreview, ThemeIcon],
   templateUrl: './appearance-settings.html',
   styleUrl: './appearance-settings.scss',
 })

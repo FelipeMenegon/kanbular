@@ -5,13 +5,14 @@ import { ThemeService } from '../../shared/services/theme.service';
 import { AuthBoard, FormFill } from './components/auth-board/auth-board';
 import { AuthForm } from './components/auth-form/auth-form';
 import { AuthMode, EMPTY_AUTH, authSchema } from './auth-form.model';
+import { ThemeIcon } from '../../shared/components/theme-icon/theme-icon';
 
 // Tela de entrar / criar conta. Fica fora do layout do app (sem header nem
 // menu lateral, ver App.bare): à esquerda o login vira um quadro kanban, à
 // direita o formulário é um card de tarefa.
 @Component({
   selector: 'app-auth',
-  imports: [AuthBoard, AuthForm],
+  imports: [AuthBoard, AuthForm, ThemeIcon],
   templateUrl: './auth.html',
   styleUrl: './auth.scss',
 })

@@ -12,9 +12,7 @@
       [title]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
       (click)="theme.toggle(themeButton)"
     >
-      <span class="material-symbols-outlined" aria-hidden="true">{{
-        theme.isDark() ? 'light_mode' : 'dark_mode'
-      }}</span>
+      <app-theme-icon [icon]="theme.isDark() ? 'sun' : 'moon'" />
     </button>
 
     <app-auth-form [form]="authForm" [(mode)]="mode" />

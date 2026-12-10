@@ -43,8 +43,8 @@
                     <span class="thumb win front" [attr.data-theme]="front" [attr.data-accent]="appearance.accent">
                       <i class="t-side"></i><i class="t-card"></i><i class="t-card b"></i><i class="t-btn"></i>
                     </span>
-                    <span class="now material-symbols-outlined">
-                      {{ front === 'dark' ? 'dark_mode' : 'light_mode' }}
+                    <span class="now">
+                      <app-theme-icon [icon]="front === 'dark' ? 'moon' : 'sun'" />
                     </span>
                   </span>
                 } @else {
