@@ -1,8 +1,8 @@
 import { Component, booleanAttribute, input } from '@angular/core';
 
 // O selo do logo (o quadrado arredondado do "K") com o sol ou a lua no lugar da letra.
-// Fica suave (fundo clarinho da cor de destaque) e "acende" no hover do botão,
-// virando o selo cheio igual ao do logo. O tamanho segue o font-size do pai (1em).
+// Fica cinza como os outros ícones e ganha um toque da cor de destaque no hover.
+// O tamanho segue o font-size do pai (1em).
 @Component({
   selector: 'app-theme-icon',
   template: `
@@ -33,13 +33,19 @@ import { Component, booleanAttribute, input } from '@angular/core';
       height: 1em;
       line-height: 0;
 
+      // neutro, igual aos outros ícones do header (sino, busca)
+      --tile: var(--chip);
+      --glyph: var(--text-muted);
+    }
+
+    // no hover ganha só um toque da cor de destaque
+    :host-context(button:hover) {
       --tile: var(--accent-tint);
       --glyph: var(--accent-text);
     }
 
-    // selo cheio: sempre (filled) ou quando o mouse passa no botão
-    :host(.filled),
-    :host-context(button:hover) {
+    // selo cheio na cor de destaque (o marcador em Configurações > Aparência)
+    :host(.filled) {
       --tile: var(--accent);
       --glyph: var(--text-on-accent);
     }
