@@ -24,8 +24,17 @@
     <!-- atalhos pros projetos: favoritos, o projeto aberto e, abaixo, os recentes -->
     @for (section of sections(); track section.id) {
       <section class="projects" [attr.aria-labelledby]="'menu-' + section.id + '-title'">
-        <p class="section-label" [id]="'menu-' + section.id + '-title'">
+        <!-- recolhido, o título dá lugar ao ícone do grupo (estrela, relógio...)
+             e o nome aparece na dica do cursor -->
+        <p
+          class="section-label with-icon"
+          [id]="'menu-' + section.id + '-title'"
+          [attr.data-tip]="section.title"
+        >
           <span>{{ section.title }}</span>
+          <span class="section-icon material-symbols-outlined" aria-hidden="true">{{
+            section.icon
+          }}</span>
         </p>
 
         <ul class="menu-itens">
