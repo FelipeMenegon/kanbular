@@ -20,11 +20,8 @@ $page-x: 32px;
   padding: 28px $page-x 24px;
 }
 
-// título igual ao de Meus Projetos e Estatísticas
+// nome do projeto e a quantidade de tarefas embaixo
 .page-heading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
   min-width: 0;
 
   h1 {
@@ -41,22 +38,6 @@ $page-x: 32px;
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
   }
-}
-
-// a cor vem do tema (--accent), igual ao ícone das outras páginas
-.page-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-
-  width: 46px;
-  height: 46px;
-
-  font-size: 26px;
-  color: var(--text-on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--menu-indicator));
-  border-radius: 12px;
-  box-shadow: 0 6px 16px var(--accent-ring);
 }
 
 .cards {
@@ -610,12 +591,6 @@ app-task.cdk-drag-placeholder {
   }
 
   .page-heading h1 {
-    font-size: 22px;
-  }
-
-  .page-icon {
-    width: 40px;
-    height: 40px;
     font-size: 22px;
   }
 
