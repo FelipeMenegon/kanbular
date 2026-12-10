@@ -75,7 +75,7 @@ $item-padding-collapsed: 13.5px;
     transition: opacity 0.2s ease;
   }
 
-  // traço que substitui o título "Menu" com o menu recolhido
+  // traço que substitui o título com o menu recolhido
   &::after {
     content: '';
     position: absolute;
@@ -90,30 +90,6 @@ $item-padding-collapsed: 13.5px;
     opacity: 0;
     transition: opacity 0.2s ease;
   }
-
-  // os grupos de projetos usam o próprio ícone no lugar do traço
-  &.with-icon::after {
-    display: none;
-  }
-}
-
-// ícone do grupo (Favoritos, Aberto, Recentes): só aparece com o menu
-// recolhido, centralizado na coluna dos ícones dos itens
-.section-label .section-icon {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-
-  font-size: 15px;
-  // bem fino e apagado: é um rótulo, não um botão
-  font-variation-settings:
-    'wght' 300,
-    'opsz' 20;
-  letter-spacing: normal;
-  text-transform: none;
-
-  opacity: 0;
-  transform: translate(-50%, -50%);
 }
 
 .menu-itens {
@@ -512,7 +488,7 @@ $item-padding-collapsed: 13.5px;
       pointer-events: none;
     }
 
-    // títulos viram uma linha baixinha: o traço ou o ícone do grupo
+    // títulos viram uma linha baixinha, só com o traço
     .section-label {
       height: 22px;
       margin-top: 10px;
@@ -520,10 +496,6 @@ $item-padding-collapsed: 13.5px;
 
       &::after {
         bottom: 50%;
-        opacity: 1;
-      }
-
-      .section-icon {
         opacity: 1;
       }
     }
