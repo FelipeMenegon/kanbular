@@ -5,6 +5,9 @@
     {
       "type": "npm",
       "script": "start",
+      // o package.json do Angular fica em frontend/
+      "path": "frontend",
+      "label": "npm: start",
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
@@ -23,6 +26,8 @@
     {
       "type": "npm",
       "script": "test",
+      "path": "frontend",
+      "label": "npm: test",
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
