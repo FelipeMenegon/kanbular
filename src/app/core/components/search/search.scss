@@ -217,6 +217,22 @@ kbd {
   }
 }
 
+// inicial do projeto; cor e estilo vêm do .project-cover global
+.project-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  width: 28px;
+  height: 28px;
+  margin: -10px -2px;
+
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+}
+
 .result-body {
   display: flex;
   flex: 1;

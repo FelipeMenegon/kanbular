@@ -1,4 +1,5 @@
 import { Task } from '../models/task';
+import { Project } from '../models/project';
 import { plainDescription } from './description';
 
 export interface TextSegment {
@@ -19,6 +20,13 @@ export function matchesTask(task: Task, query: string): boolean {
   if (!q) return true;
 
   return normalize(task.title).includes(q) || normalize(plainDescription(task.description)).includes(q);
+}
+
+export function matchesProject(project: Project, query: string): boolean {
+  const q = normalize(query.trim());
+  if (!q) return true;
+
+  return normalize(project.name).includes(q);
 }
 
 /**

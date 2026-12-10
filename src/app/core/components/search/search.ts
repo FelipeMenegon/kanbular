@@ -16,10 +16,11 @@ import { ShortcutService } from '../../../shared/services/shortcut.service';
 import { ProjectService } from '../../../shared/services/project.service';
 import { Task } from '../../../shared/models/task';
 import { Project } from '../../../shared/models/project';
-import { highlight, matchesTask } from '../../../shared/utils/search';
+import { highlight, matchesProject, matchesTask } from '../../../shared/utils/search';
 import { plainDescription } from '../../../shared/utils/description';
 
 const MAX_RESULTS = 6;
+const MAX_PROJECTS = 3;
 
 @Component({
   selector: 'app-search',
@@ -64,6 +65,36 @@ export class Search {
 
   readonly total = computed(() => this.matches().length);
 
+  // projetos cujo nome bate com a busca: aparecem antes das tarefas
+  private readonly projectMatches = computed(() => {
+    const query = this.query();
+    if (!query.trim()) return [];
+    return this.projectService.sorted().filter((project) => matchesProject(project, query));
+  });
+
+  readonly projectTotal = computed(() => this.projectMatches().length);
+
+  readonly projectResults = computed(() => {
+    const query = this.query();
+    return this.projectMatches()
+      .slice(0, MAX_PROJECTS)
+      .map((project) => ({ project, name: highlight(project.name, query) }));
+  });
+
+  // as setas navegam numa lista só: primeiro os projetos, depois as tarefas
+  private readonly optionCount = computed(
+    () => this.projectResults().length + this.results().length,
+  );
+
+  readonly activeOptionId = computed(() => {
+    const i = this.activeIndex();
+    const projects = this.projectResults();
+    if (i < 0) return null;
+    if (i < projects.length) return 'search-project-' + projects[i].project.id;
+    const result = this.results()[i - projects.length];
+    return result ? 'search-option-' + result.task.id : null;
+  });
+
   readonly results = computed(() => {
     const query = this.query();
     const projects = this.projectsById();
@@ -103,7 +134,7 @@ export class Search {
   }
 
   onKeydown(event: KeyboardEvent) {
-    const count = this.results().length;
+    const count = this.optionCount();
 
     switch (event.key) {
       case 'ArrowDown':
@@ -119,10 +150,8 @@ export class Search {
 
       case 'Enter': {
         event.preventDefault();
-        const active = this.results()[this.activeIndex()];
         // Enter sem item selecionado abre o primeiro resultado
-        const target = active ?? this.results()[0];
-        if (target) this.select(target.task);
+        this.selectAt(Math.max(this.activeIndex(), 0));
         break;
       }
 
@@ -165,6 +194,25 @@ export class Search {
     this.taskService.clearSearch();
     this.activeIndex.set(-1);
     this.input().nativeElement.focus();
+  }
+
+  private selectAt(index: number) {
+    const projects = this.projectResults();
+    if (index < projects.length) {
+      this.selectProject(projects[index].project);
+      return;
+    }
+    const result = this.results()[index - projects.length];
+    if (result) this.select(result.task);
+  }
+
+  selectProject(project: Project) {
+    this.open.set(false);
+    this.activeIndex.set(-1);
+    this.input().nativeElement.blur();
+
+    this.projectService.setActive(project.id);
+    if (this.router.url !== '/') this.router.navigateByUrl('/');
   }
 
   select(task: Task) {
