@@ -52,7 +52,12 @@
   @for (column of columns(); track column.key) {
     @let tasks = sortedTasks(column.key);
 
-    <div class="card" cdkDropList (cdkDropListDropped)="drop($event, column.key)">
+    <div
+      class="card"
+      cdkDropList
+      (cdkDropListEntered)="onListEntered(column.key)"
+      (cdkDropListDropped)="drop($event, column.key)"
+    >
       <div class="card-header">
         @if (renamingKey() === column.key) {
           <input
@@ -78,7 +83,7 @@
           } @else {
             <span class="column-label">{{ column.name }}</span>
           }
-          <span class="count">{{ tasks.length }}</span>
+          <span class="count">{{ columnCount(column.key, tasks.length) }}</span>
         }
 
         <div class="sort-container">
@@ -197,7 +202,7 @@
           [cdkDragStartDelay]="dragStartDelay"
           [cdkDragData]="task"
           (pointerdown)="onTaskPointerDown()"
-          (cdkDragStarted)="onTaskDragStarted($event)"
+          (cdkDragStarted)="onTaskDragStarted($event, column.key)"
           (cdkDragReleased)="onTaskDragReleased()"
           (cdkDragEnded)="onTaskDragEnded()"
           (click)="openTask(task)">
