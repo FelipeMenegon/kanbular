@@ -6,22 +6,12 @@
 >
   <span class="board-name">{{ project().name }}</span>
 
-  <span class="board-badges">
-    <!-- o principal tem as colunas fixas e não pode ser excluído -->
-    @if (project().isMain) {
-      <span class="board-badge" title="Colunas fixas; é o projeto das estatísticas">
-        <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-        Principal
-      </span>
-    }
-
-    @if (active()) {
-      <span class="board-badge">
-        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-        Aberto
-      </span>
-    }
-  </span>
+  @if (active()) {
+    <span class="board-badge">
+      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+      Aberto
+    </span>
+  }
 </button>
 
 <div class="board-actions">
