@@ -86,6 +86,9 @@ namespace Kanbular.Api.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Style")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -93,7 +96,9 @@ namespace Kanbular.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IsMain")
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("OwnerId", "IsMain")
                         .IsUnique()
                         .HasFilter("\"IsMain\"");
 
@@ -126,6 +131,9 @@ namespace Kanbular.Api.Migrations
                     b.Property<bool>("Inline")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
                     b.Property<long>("Size")
                         .HasColumnType("bigint");
 
@@ -133,6 +141,8 @@ namespace Kanbular.Api.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("TaskId");
 
@@ -254,8 +264,23 @@ namespace Kanbular.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Kanbular.Api.Models.Project", b =>
+                {
+                    b.HasOne("Kanbular.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Kanbular.Api.Models.TaskAttachment", b =>
                 {
+                    b.HasOne("Kanbular.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Kanbular.Api.Models.TaskItem", null)
                         .WithMany()
                         .HasForeignKey("TaskId")
