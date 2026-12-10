@@ -38,7 +38,8 @@
               role="link"
               tabindex="0"
               [attr.title]="collapsed() ? null : project.name"
-              [attr.data-tip]="section.title + ' · ' + project.name"
+              [attr.data-tip]="project.name"
+              [attr.data-tip-group]="section.title"
               [class.active]="onBoard() && section.id === 'open'"
               [attr.aria-current]="onBoard() && section.id === 'open' ? 'page' : null"
               (mousedown)="$event.preventDefault()"
@@ -91,6 +92,9 @@
     <div class="tip-bubble" [class.visible]="tipVisible()">
       <span class="tip-mark"></span>
       <span class="tip-label">{{ tip.label }}</span>
+      @if (tip.group) {
+        <span class="tip-group">{{ tip.group }}</span>
+      }
     </div>
   }
 </div>

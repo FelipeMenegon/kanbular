@@ -457,6 +457,13 @@ $item-padding-collapsed: 13.5px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  // grupo do projeto: menor e apagado, separado só pelo estilo
+  .tip-group {
+    font-size: 11px;
+    font-weight: 450;
+    color: var(--text-faint);
+  }
 }
 
 // barrinha roxa, a mesma que marca o item ativo
