@@ -88,7 +88,29 @@ export class Kanban {
     });
   }
 
+  // o CDK só dispara o drop depois da animação da task pousando ($drop-time no scss),
+  // então o contador atrasaria. Pra ele mudar na hora em que o usuário solta a task,
+  // guardamos a coluna em que ela está durante o arraste e, ao soltar, "landing"
+  // diz de onde ela saiu e onde vai cair até o drop de verdade chegar.
+  private dragFrom: string | null = null;
+  private dragOver: string | null = null;
+  landing = signal<{ from: string; to: string } | null>(null);
+
+  onListEntered(status: string) {
+    this.dragOver = status;
+  }
+
+  // quantidade mostrada no cabeçalho da coluna, já contando a task que está pousando
+  columnCount(status: string, count: number) {
+    const landing = this.landing();
+    if (!landing || landing.from === landing.to) return count;
+    if (landing.to === status) return count + 1;
+    if (landing.from === status) return count - 1;
+    return count;
+  }
+
   drop(event: CdkDragDrop<Task[]>, newStatus: string) {
+    this.landing.set(null);
     const task: Task = event.item.data;
 
     // o índice do drop é relativo ao que está na tela (ordenado por data e/ou filtrado
@@ -259,18 +281,24 @@ export class Kanban {
   // balanço da task arrastada (ver drag-swing.ts)
   private swing = new DragSwing();
 
-  onTaskDragStarted(event: CdkDragStart) {
+  onTaskDragStarted(event: CdkDragStart, status: string) {
     this.dragged = true;
+    this.dragFrom = status;
+    this.dragOver = status;
     this.onDragStarted();
     this.swing.start(event.event);
   }
 
   onTaskDragReleased() {
     this.swing.stop();
+    if (this.dragFrom && this.dragOver) {
+      this.landing.set({ from: this.dragFrom, to: this.dragOver });
+    }
   }
 
   onTaskDragEnded() {
     this.onDragEnded();
+    this.landing.set(null);
   }
 
   ngOnDestroy() {
