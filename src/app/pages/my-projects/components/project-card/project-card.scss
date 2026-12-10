@@ -27,7 +27,9 @@
 @media (hover: hover) {
   :host(:hover) {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px var(--accent-ring);
+    // brilho na cor do próprio projeto (cai na cor do tema se não tiver cor)
+    box-shadow: 0 10px 24px
+      color-mix(in srgb, var(--project-solid, var(--accent)) 40%, transparent);
 
     &::before {
       background-color: rgba(0, 0, 0, 0.12);
