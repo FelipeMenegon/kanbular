@@ -6,6 +6,7 @@
   [attr.aria-label]="description()"
   [attr.data-theme]="theme()"
   [attr.data-accent]="accent()"
+  [attr.data-column-palette]="columnPalette()"
   [class.collapsed]="collapsed()"
 >
   <div class="chrome">
@@ -87,9 +88,13 @@
         <p class="p-title">{{ boardTitle() }}</p>
         <div class="p-columns">
           @for (column of columns; track column.title) {
-            <div class="p-column" [attr.data-stripe]="columnColor() ? column.tone : null">
+            <div
+              class="p-column"
+              [attr.data-col-color]="column.tone"
+              [class.striped]="columnColor()"
+            >
               <p class="p-column-title">
-                <i [attr.data-tone]="column.tone"></i>
+                <i></i>
                 {{ column.title }}
                 <span>{{ column.cards.length }}</span>
               </p>

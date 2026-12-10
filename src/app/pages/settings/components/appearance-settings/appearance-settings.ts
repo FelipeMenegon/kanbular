@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import {
   AccentColor,
+  ColumnPalette,
   ThemePreference,
   ThemeService,
 } from '../../../../shared/services/theme.service';
@@ -24,6 +25,17 @@ const ACCENTS: { value: AccentColor; label: string }[] = [
   { value: 'red', label: 'Vermelho' },
 ];
 
+// predefinições das cores das colunas (styles/_column-colors.scss)
+const PALETTES: { value: ColumnPalette; label: string; hint: string }[] = [
+  { value: 'theme', label: 'Tema', hint: 'Tons da cor de destaque' },
+  { value: 'neutral', label: 'Neutro', hint: 'Só cinzas, o mais discreto' },
+  { value: 'soft', label: 'Suave', hint: 'Cores diferentes, mais apagadas' },
+  { value: 'vivid', label: 'Colorido', hint: 'Uma cor forte pra cada coluna' },
+];
+
+// as 4 colunas padrão, pra mostrar as bolinhas de cada paleta
+const SAMPLE_COLORS = ['gray', 'blue', 'amber', 'green'];
+
 @Component({
   selector: 'app-appearance-settings',
   imports: [AppPreview, ThemeIcon],
@@ -38,6 +50,8 @@ export class AppearanceSettings {
 
   readonly themes = THEMES;
   readonly accents = ACCENTS;
+  readonly palettes = PALETTES;
+  readonly sampleColors = SAMPLE_COLORS;
 
   setTheme(theme: ThemePreference) {
     this.draft.appearance.update((a) => ({ ...a, theme }));
@@ -49,6 +63,10 @@ export class AppearanceSettings {
 
   setColumnColor(columnColor: boolean) {
     this.draft.appearance.update((a) => ({ ...a, columnColor }));
+  }
+
+  setColumnPalette(columnPalette: ColumnPalette) {
+    this.draft.appearance.update((a) => ({ ...a, columnPalette }));
   }
 
   setReducedMotion(reducedMotion: boolean) {

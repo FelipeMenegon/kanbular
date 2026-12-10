@@ -138,7 +138,7 @@
                   <div class="color-heading">Cor</div>
 
                   <div class="color-row">
-                    @for (color of columnColors; track color.value) {
+                    @for (color of columnColors(); track color.value) {
                       @let selected = column.color === color.value;
 
                       <button

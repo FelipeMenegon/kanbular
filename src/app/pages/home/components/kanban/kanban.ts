@@ -6,13 +6,14 @@ import { TaskComponent } from '../task/task';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { ThemeService } from '../../../../shared/services/theme.service';
 import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
 import {
   BoardColumn,
-  COLUMN_COLORS,
   ColumnColor,
+  columnColorOptions,
   MAX_COLUMN_NAME,
   MAX_COLUMNS,
 } from '../../../../shared/models/project';
@@ -42,6 +43,7 @@ export class Kanban {
   public taskService = inject(TaskService);
   public projects = inject(ProjectService);
   private toast = inject(ToastService);
+  private theme = inject(ThemeService);
 
   // as colunas vêm do projeto aberto (o principal tem sempre as 4 padrão)
   readonly columns = computed(() => this.projects.active()?.columns ?? []);
@@ -51,7 +53,10 @@ export class Kanban {
   readonly canAddColumn = computed(() => this.editable() && this.columns().length < MAX_COLUMNS);
 
   readonly sortOptions = SORT_OPTIONS;
-  readonly columnColors = COLUMN_COLORS;
+  // as 8 cores do seletor; nas paletas de tons (Tema, Neutro) os nomes mudam
+  readonly columnColors = computed(() =>
+    columnColorOptions(['theme', 'neutral'].includes(this.theme.columnPalette())),
+  );
   readonly maxColumnName = MAX_COLUMN_NAME;
 
   // menu "⋯" aberto (a Key da coluna)
@@ -244,7 +249,7 @@ export class Kanban {
   // a primeira cor que nenhuma coluna usa ainda (todas usadas: cinza)
   private nextColor(): ColumnColor {
     const used = new Set(this.columns().map((c) => c.color));
-    return COLUMN_COLORS.find((c) => !used.has(c.value))?.value ?? 'gray';
+    return this.columnColors().find((c) => !used.has(c.value))?.value ?? 'gray';
   }
 
   ngOnInit() {

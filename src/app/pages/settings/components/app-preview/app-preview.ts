@@ -4,7 +4,7 @@ import { ThemeIcon } from '../../../../shared/components/theme-icon/theme-icon';
 import { MENU_ITEMS } from '../../../../shared/models/menu';
 import { Account } from '../../../../shared/services/account.service';
 import { ProjectService } from '../../../../shared/services/project.service';
-import { AccentColor, Theme, logoSrc } from '../../../../shared/services/theme.service';
+import { AccentColor, ColumnPalette, Theme, logoSrc } from '../../../../shared/services/theme.service';
 import { MenuDraft } from '../../settings-draft';
 
 const ACCENT_NAMES: Record<AccentColor, string> = {
@@ -21,7 +21,7 @@ const ACCENT_NAMES: Record<AccentColor, string> = {
 const COLUMNS = [
   {
     title: 'A fazer',
-    tone: 'todo',
+    tone: 'blue',
     cards: [
       { width: 78, priority: 'high' },
       { width: 56, priority: 'low' },
@@ -30,7 +30,7 @@ const COLUMNS = [
   },
   {
     title: 'Fazendo',
-    tone: 'doing',
+    tone: 'amber',
     cards: [
       { width: 70, priority: 'medium' },
       { width: 48, priority: 'high' },
@@ -38,7 +38,7 @@ const COLUMNS = [
   },
   {
     title: 'Concluído',
-    tone: 'done',
+    tone: 'green',
     cards: [
       { width: 60, priority: 'low' },
       { width: 74, priority: 'low' },
@@ -61,6 +61,7 @@ export class AppPreview {
   readonly theme = input.required<Theme>();
   readonly accent = input.required<AccentColor>();
   readonly columnColor = input.required<boolean>();
+  readonly columnPalette = input.required<ColumnPalette>();
   readonly menu = input.required<MenuDraft>();
   readonly account = input.required<Account>();
 

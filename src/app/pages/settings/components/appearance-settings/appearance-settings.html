@@ -113,6 +113,43 @@
             <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
             Quadro
           </h2>
+          <p>Cores das colunas (Backlog, A Fazer, Em Andamento, Concluído...).</p>
+        </div>
+      </div>
+
+      <!-- predefinições de cor das colunas: as bolinhas são as 4 colunas padrão
+           desenhadas com a paleta, no tema e destaque do rascunho -->
+      <div class="card-body">
+        <div class="palettes" role="radiogroup" aria-label="Cores das colunas">
+          @for (palette of palettes; track palette.value) {
+            <label class="palette">
+              <input
+                type="radio"
+                name="column-palette"
+                class="ui-sr-only"
+                [value]="palette.value"
+                [checked]="appearance.columnPalette === palette.value"
+                (change)="setColumnPalette(palette.value)"
+              />
+
+              <span
+                class="palette-dots"
+                aria-hidden="true"
+                [attr.data-theme]="draft.previewTheme()"
+                [attr.data-accent]="appearance.accent"
+                [attr.data-column-palette]="palette.value"
+              >
+                @for (color of sampleColors; track color) {
+                  <i [attr.data-col-color]="color"></i>
+                }
+              </span>
+
+              <span class="option-text">
+                <span class="option-label">{{ palette.label }}</span>
+                <span class="option-hint">{{ palette.hint }}</span>
+              </span>
+            </label>
+          }
         </div>
       </div>
 
@@ -183,6 +220,7 @@
       [theme]="draft.previewTheme()"
       [accent]="appearance.accent"
       [columnColor]="appearance.columnColor"
+      [columnPalette]="appearance.columnPalette"
       [menu]="draft.menu()"
       [account]="draft.account()"
     ></app-preview>
