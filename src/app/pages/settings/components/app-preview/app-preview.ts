@@ -86,10 +86,7 @@ export class AppPreview {
       sections.push({ id: 'open', title: 'Aberto', items: [open] });
     }
     if (showRecent) {
-      const recent = this.projects
-        .sorted()
-        .filter((p) => p.id !== open?.id && (!showFavorites || !p.favorite));
-      sections.push({ id: 'recent', title: 'Recentes', items: recent });
+      sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
     }
 
     return sections
