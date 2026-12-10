@@ -8,16 +8,9 @@
 }
 
 <div class="header">
-  <!-- nome do projeto e, embaixo, a quantidade de tarefas em texto discreto -->
+  <!-- nome do projeto -->
   <div class="page-heading">
     <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
-
-    @if (projects.active()) {
-      <p>
-        {{ taskService.tasks().length }}
-        {{ taskService.tasks().length === 1 ? 'Tarefa' : 'Tarefas' }}
-      </p>
-    }
   </div>
 
   <!-- nova coluna (fora do projeto principal): o campo abre num menu abaixo do botão -->
