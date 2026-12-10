@@ -73,24 +73,14 @@ export class MenuBar {
     const sections = [];
 
     if (showFavorites) {
-      sections.push({
-        id: 'favorites',
-        title: 'Favoritos',
-        icon: 'star',
-        items: this.projects.favorites(),
-      });
+      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
     }
     const open = this.projects.active();
     if (open) {
-      sections.push({ id: 'open', title: 'Aberto', icon: 'radio_button_checked', items: [open] });
+      sections.push({ id: 'open', title: 'Aberto', items: [open] });
     }
     if (showRecent) {
-      sections.push({
-        id: 'recent',
-        title: 'Recentes',
-        icon: 'history',
-        items: this.projects.recent(),
-      });
+      sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
     }
 
     return sections
