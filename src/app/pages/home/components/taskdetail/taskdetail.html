@@ -10,7 +10,6 @@
     <div class="detail-topbar">
       <div class="breadcrumb">
         <span class="breadcrumb-column">
-          <span class="status-dot" [attr.data-col-color]="currentStatus.color"></span>
           {{ currentStatus.label }}
         </span>
         <span class="material-symbols-outlined breadcrumb-sep">chevron_right</span>
@@ -120,7 +119,6 @@
                 [class.selected]="status === option.value"
                 [attr.aria-checked]="status === option.value"
                 (click)="status = option.value">
-                <span class="status-dot" [attr.data-col-color]="option.color"></span>
                 {{ option.label }}
                 @if (status === option.value) {
                   <span class="material-symbols-outlined check">check</span>

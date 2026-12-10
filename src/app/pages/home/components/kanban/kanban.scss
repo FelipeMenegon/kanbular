@@ -56,8 +56,9 @@ $page-x: 32px;
 // ---------- coluna ----------
 
 .card {
-  // a cor da coluna (--tone e --tone-bg: bolinha, contador, contorno ao
-  // arrastar) vem do data-col-color, no estilo global _column-colors.scss
+  // cinza neutro do contador e do contorno ao arrastar (as colunas não têm cor)
+  --tone: var(--text-faint);
+  --tone-bg: var(--chip);
   --pad: 12px;
   --gap: 10px;
 
@@ -121,17 +122,6 @@ $page-x: 32px;
   background-color: inherit;
 }
 
-// bolinha com um halo suave da mesma cor
-.dot {
-  flex-shrink: 0;
-  width: 10px;
-  height: 10px;
-  margin-right: 2px;
-  border-radius: 50%;
-  background-color: var(--tone);
-  box-shadow: 0 0 0 3px var(--tone-bg);
-}
-
 .column-label {
   min-width: 0;
   overflow: hidden;
@@ -177,7 +167,7 @@ $page-x: 32px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--tone);
+  color: var(--text-muted);
   background-color: var(--tone-bg);
   border-radius: 999px;
 }
@@ -206,7 +196,7 @@ $drop-time: 260ms;
   cursor: grabbing;
 }
 
-// o espaço onde a task vai cair: uma vaga tracejada na cor da coluna
+// o espaço onde a task vai cair: uma vaga tracejada em cinza
 // (o conteúdo da task some, ver task.scss)
 app-task.cdk-drag-placeholder {
   box-sizing: border-box;
@@ -217,7 +207,7 @@ app-task.cdk-drag-placeholder {
   outline-offset: -1.5px;
 }
 
-// coluna que vai receber a task: fundo mais forte e contorno na cor dela
+// coluna que vai receber a task: fundo mais forte e contorno cinza
 .cdk-drop-list-dragging {
   background-color: var(--column-dragging);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 40%, transparent);
@@ -409,66 +399,6 @@ app-task.cdk-drag-placeholder {
 
   &:hover {
     background-color: var(--high-bg);
-  }
-}
-
-// "Cor": uma caixa um pouco mais funda que o menu, pra agrupar o que é de cor.
-// Em cima o nome da cor atual, embaixo as 8 cores (uma linha, espaçadas por igual).
-.color-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 4px 4px 2px;
-  padding: 10px;
-
-  background-color: var(--surface-sunken);
-  border-radius: 10px;
-}
-
-.color-heading {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-faint);
-}
-
-.color-row {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  justify-items: center;
-}
-
-// bolinha de cor; a escolhida ganha um ✓ (na cor do fundo do menu, que
-// contrasta nos dois temas)
-.sort-menu .swatch {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  background-color: var(--tone);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
-  transition: scale 0.15s;
-
-  .material-symbols-outlined {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--surface);
-  }
-}
-
-.sort-menu .swatch {
-  &:hover {
-    background-color: var(--tone);
-    scale: 1.15;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--accent-ring);
   }
 }
 

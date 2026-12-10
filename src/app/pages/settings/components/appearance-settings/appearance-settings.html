@@ -105,77 +105,6 @@
       </div>
     </section>
 
-    <!-- quadro -->
-    <section class="card" aria-labelledby="board-title">
-      <div class="card-head">
-        <div>
-          <h2 id="board-title">
-            <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
-            Quadro
-          </h2>
-          <p>Cores das colunas (Backlog, A Fazer, Em Andamento, Concluído...).</p>
-        </div>
-      </div>
-
-      <!-- predefinições de cor das colunas: as bolinhas são as 4 colunas padrão
-           desenhadas com a paleta, no tema e destaque do rascunho -->
-      <div class="card-body">
-        <div class="palettes" role="radiogroup" aria-label="Cores das colunas">
-          @for (palette of palettes; track palette.value) {
-            <label class="palette">
-              <input
-                type="radio"
-                name="column-palette"
-                class="ui-sr-only"
-                [value]="palette.value"
-                [checked]="appearance.columnPalette === palette.value"
-                (change)="setColumnPalette(palette.value)"
-              />
-
-              <span
-                class="palette-dots"
-                aria-hidden="true"
-                [attr.data-theme]="draft.previewTheme()"
-                [attr.data-accent]="appearance.accent"
-                [attr.data-column-palette]="palette.value"
-              >
-                @for (color of sampleColors; track color) {
-                  <i [attr.data-col-color]="color"></i>
-                }
-              </span>
-
-              <span class="option-text">
-                <span class="option-label">{{ palette.label }}</span>
-                <span class="option-hint">{{ palette.hint }}</span>
-              </span>
-            </label>
-          }
-        </div>
-      </div>
-
-      <ul class="rows">
-        <li class="row">
-          <span class="row-text">
-            <span class="row-title" id="column-color-label">Cor da coluna nas tarefas</span>
-            <span class="row-hint" id="column-color-hint">
-              Uma linha fina no lado direito de cada tarefa, na cor da coluna em que ela está.
-            </span>
-          </span>
-          <label class="ui-switch">
-            <input
-              type="checkbox"
-              role="switch"
-              aria-labelledby="column-color-label"
-              aria-describedby="column-color-hint"
-              [checked]="appearance.columnColor"
-              (change)="setColumnColor($any($event.target).checked)"
-            />
-            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
-          </label>
-        </li>
-      </ul>
-    </section>
-
     <!-- movimento -->
     <section class="card" aria-labelledby="motion-title">
       <div class="card-head">
@@ -219,8 +148,6 @@
     <app-preview
       [theme]="draft.previewTheme()"
       [accent]="appearance.accent"
-      [columnColor]="appearance.columnColor"
-      [columnPalette]="appearance.columnPalette"
       [menu]="draft.menu()"
       [account]="draft.account()"
     ></app-preview>

@@ -7,8 +7,6 @@ import { NotificationService } from '../../shared/services/notification.service'
 import {
   ACCENT_COLORS,
   AccentColor,
-  COLUMN_PALETTES,
-  ColumnPalette,
   Theme,
   ThemePreference,
   ThemeService,
@@ -21,8 +19,6 @@ export interface AppearanceDraft {
   theme: ThemePreference;
   accent: AccentColor;
   reducedMotion: boolean;
-  columnColor: boolean; // faixinha na cor da coluna nas tasks do quadro
-  columnPalette: ColumnPalette; // cores das colunas do quadro
 }
 
 export interface MenuDraft {
@@ -51,8 +47,6 @@ const DEFAULT_APPEARANCE: AppearanceDraft = {
   theme: 'system',
   accent: 'purple',
   reducedMotion: false,
-  columnColor: true,
-  columnPalette: 'theme',
 };
 
 // O que a pessoa mexe na página fica aqui como rascunho, e só vai pros
@@ -75,8 +69,6 @@ export class SettingsDraft {
     theme: this.themeService.preference(),
     accent: this.themeService.accent(),
     reducedMotion: this.themeService.reducedMotion(),
-    columnColor: this.themeService.columnColor(),
-    columnPalette: this.themeService.columnPalette(),
   }));
 
   private savedMenu = computed<MenuDraft>(() => ({
@@ -170,8 +162,6 @@ export class SettingsDraft {
     if (changed.has('appearance')) {
       this.themeService.setAccent(appearance.accent);
       this.themeService.setReducedMotion(appearance.reducedMotion);
-      this.themeService.setColumnColor(appearance.columnColor);
-      this.themeService.setColumnPalette(appearance.columnPalette);
       // por último: a bolha "fotografa" a tela já com a cor nova
       if (appearance.theme !== this.themeService.preference()) {
         this.themeService.setPreference(appearance.theme, origin);
@@ -225,12 +215,6 @@ export class SettingsDraft {
         theme: themes.find((t) => t === appearance.theme) ?? DEFAULT_APPEARANCE.theme,
         accent: ACCENT_COLORS.find((c) => c === appearance.accent) ?? DEFAULT_APPEARANCE.accent,
         reducedMotion: appearance.reducedMotion === true,
-        // arquivo antigo, sem essa opção: fica ligada (o padrão)
-        columnColor: appearance.columnColor !== false,
-        // arquivo antigo, sem paleta: fica a padrão
-        columnPalette:
-          COLUMN_PALETTES.find((p) => p === appearance.columnPalette) ??
-          DEFAULT_APPEARANCE.columnPalette,
       });
     }
 

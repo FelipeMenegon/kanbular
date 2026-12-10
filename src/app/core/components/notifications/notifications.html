@@ -101,17 +101,9 @@
                     @switch (item.type) {
                       @case ('moved') {
                         <span class="detail">
-                          <span
-                            class="status"
-                            [attr.data-col-color]="projects.columnColor(item.project.id, item.from!)"
-                            >{{ projects.columnName(item.project.id, item.from!) }}</span
-                          >
+                          <span class="status">{{ projects.columnName(item.project.id, item.from!) }}</span>
                           <span class="arrow material-symbols-outlined" aria-label="para">east</span>
-                          <span
-                            class="status"
-                            [attr.data-col-color]="projects.columnColor(item.project.id, item.to!)"
-                            >{{ projects.columnName(item.project.id, item.to!) }}</span
-                          >
+                          <span class="status">{{ projects.columnName(item.project.id, item.to!) }}</span>
                         </span>
                       }
                       @case ('priority') {

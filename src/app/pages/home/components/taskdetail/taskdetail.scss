@@ -58,15 +58,6 @@ $side-bg: var(--surface-muted);
   color: $text-muted;
 }
 
-// bolinha na cor da coluna (no lugar dos emojis), como a do topo das colunas
-.status-dot {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--tone);
-}
-
 .breadcrumb-column {
   display: inline-flex;
   align-items: center;
