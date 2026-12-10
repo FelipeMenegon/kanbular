@@ -1,5 +1,6 @@
 import { Task } from '../models/task';
-import { highlight, matchesTask, normalize } from './search';
+import { Project } from '../models/project';
+import { highlight, matchesProject, matchesTask, normalize } from './search';
 
 const task = (title: string, description = ''): Task => ({
   id: 1,
@@ -22,6 +23,12 @@ describe('search utils', () => {
     expect(matchesTask(task('Deploy', 'Configurar produção'), 'PRODUCAO')).toBe(true);
     expect(matchesTask(task('Deploy'), 'banco')).toBe(false);
     expect(matchesTask(task('Deploy'), '   ')).toBe(true);
+  });
+
+  it('encontra projetos pelo nome ignorando acentos', () => {
+    const project = { name: 'Gestão Financeira' } as Project;
+    expect(matchesProject(project, 'GESTAO')).toBe(true);
+    expect(matchesProject(project, 'marketing')).toBe(false);
   });
 
   it('marca os trechos encontrados preservando o texto original', () => {

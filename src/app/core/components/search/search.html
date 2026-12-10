@@ -20,14 +20,12 @@
       role="combobox"
       autocomplete="off"
       spellcheck="false"
-      [placeholder]="allProjects() ? 'Procurar em todos os projetos...' : 'Procurar tarefas...'"
-      [attr.aria-label]="allProjects() ? 'Procurar tarefas em todos os projetos' : 'Procurar tarefas'"
+      [placeholder]="allProjects() ? 'Procurar em todos os projetos...' : 'Procurar tarefas e projetos...'"
+      [attr.aria-label]="allProjects() ? 'Procurar projetos e tarefas de todos os projetos' : 'Procurar tarefas e projetos'"
       aria-controls="search-results"
       aria-autocomplete="list"
       [attr.aria-expanded]="showDropdown()"
-      [attr.aria-activedescendant]="
-        activeIndex() >= 0 ? 'search-option-' + results()[activeIndex()]?.task?.id : null
-      "
+      [attr.aria-activedescendant]="activeOptionId()"
       [value]="query()"
       (input)="onInput($event)"
       (focus)="onFocus()"
@@ -45,15 +43,57 @@
 
   @if (showDropdown()) {
     <div class="dropdown" id="search-results" role="listbox" aria-label="Resultados da busca">
-      @if (results().length) {
-        <div class="dropdown-header">
-          {{ total() }} {{ total() === 1 ? 'tarefa encontrada' : 'tarefas encontradas' }}
-          @if (allProjects()) {
-            em todos os projetos
-          }
-        </div>
+      @if (projectResults().length || results().length) {
+        @if (projectResults().length) {
+          <div class="dropdown-header">
+            {{ projectTotal() }} {{ projectTotal() === 1 ? 'projeto encontrado' : 'projetos encontrados' }}
+          </div>
 
-        @for (result of results(); track result.task.id; let i = $index) {
+          @for (item of projectResults(); track item.project.id; let i = $index) {
+            <button
+              type="button"
+              role="option"
+              class="result"
+              [id]="'search-project-' + item.project.id"
+              [class.active]="i === activeIndex()"
+              [attr.aria-selected]="i === activeIndex()"
+              (mousedown)="$event.preventDefault()"
+              (mouseenter)="activeIndex.set(i)"
+              (click)="selectProject(item.project)"
+            >
+              <span
+                class="project-icon project-cover"
+                [attr.data-color]="item.project.color"
+                [attr.data-style]="item.project.style"
+                aria-hidden="true"
+              >
+                {{ item.project.name.charAt(0).toUpperCase() }}
+              </span>
+
+              <span class="result-body">
+                <span class="result-title">
+                  @for (seg of item.name; track $index) {
+                    @if (seg.match) {<mark>{{ seg.text }}</mark>} @else {{{ seg.text }}}
+                  }
+                </span>
+              </span>
+
+              <span class="status-badge">{{ item.project.isMain ? 'Principal' : 'Projeto' }}</span>
+            </button>
+          }
+        }
+
+        @if (results().length) {
+          <div class="dropdown-header">
+            {{ total() }} {{ total() === 1 ? 'tarefa encontrada' : 'tarefas encontradas' }}
+            @if (allProjects()) {
+              em todos os projetos
+            }
+          </div>
+        }
+
+        @for (result of results(); track result.task.id; let j = $index) {
+          @let i = projectResults().length + j;
           <button
             type="button"
             role="option"
@@ -96,7 +136,11 @@
 
         <div class="dropdown-footer">
           @if (total() > results().length) {
-            <span>+{{ total() - results().length }} {{ allProjects() ? 'nos projetos' : 'no quadro' }}</span>
+            <span>
+              +{{ total() - results().length }}
+              {{ total() - results().length === 1 ? 'tarefa' : 'tarefas' }}
+              {{ allProjects() ? 'nos projetos' : 'no quadro' }}
+            </span>
           }
           <span class="hints">
             <kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> abrir <kbd>esc</kbd> fechar
@@ -105,7 +149,7 @@
       } @else {
         <div class="empty">
           <span class="material-symbols-outlined">search_off</span>
-          <p>Nenhuma tarefa encontrada para <strong>"{{ query() }}"</strong></p>
+          <p>Nenhuma tarefa ou projeto encontrado para <strong>"{{ query() }}"</strong></p>
         </div>
       }
     </div>
