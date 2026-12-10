@@ -495,10 +495,12 @@ $item-padding-collapsed: 13.5px;
       pointer-events: none;
     }
 
-    // títulos viram uma linha baixinha, só com o traço
+    // títulos viram uma linha baixinha, só com o traço. Sem margin-top e com
+    // o traço no meio da altura, sobra o mesmo espaço em cima e embaixo dele,
+    // então os ícones ficam centralizados entre os traços
     .section-label {
-      height: 22px;
-      margin-top: 10px;
+      height: 32px;
+      margin-top: 0;
       padding-top: 0;
 
       &::after {
