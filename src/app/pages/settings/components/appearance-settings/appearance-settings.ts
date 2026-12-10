@@ -27,7 +27,7 @@ const ACCENTS: { value: AccentColor; label: string }[] = [
 
 // predefinições das cores das colunas (styles/_column-colors.scss)
 const PALETTES: { value: ColumnPalette; label: string; hint: string }[] = [
-  { value: 'theme', label: 'Tema', hint: 'Tons da cor de destaque' },
+  { value: 'theme', label: 'Tema', hint: 'Cores vizinhas da cor de destaque' },
   { value: 'neutral', label: 'Neutro', hint: 'Só cinzas, o mais discreto' },
   { value: 'soft', label: 'Suave', hint: 'Cores diferentes, mais apagadas' },
   { value: 'vivid', label: 'Colorido', hint: 'Uma cor forte pra cada coluna' },

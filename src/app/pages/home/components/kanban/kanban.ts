@@ -53,10 +53,8 @@ export class Kanban {
   readonly canAddColumn = computed(() => this.editable() && this.columns().length < MAX_COLUMNS);
 
   readonly sortOptions = SORT_OPTIONS;
-  // as 8 cores do seletor; nas paletas de tons (Tema, Neutro) os nomes mudam
-  readonly columnColors = computed(() =>
-    columnColorOptions(['theme', 'neutral'].includes(this.theme.columnPalette())),
-  );
+  // as 8 cores do seletor; a ordem e os nomes mudam conforme a paleta
+  readonly columnColors = computed(() => columnColorOptions(this.theme.columnPalette()));
   readonly maxColumnName = MAX_COLUMN_NAME;
 
   // menu "⋯" aberto (a Key da coluna)
