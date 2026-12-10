@@ -31,9 +31,7 @@
         Buscar
       </span>
       <span class="p-spacer"></span>
-      <span class="p-icon material-symbols-outlined">{{
-        theme() === 'dark' ? 'light_mode' : 'dark_mode'
-      }}</span>
+      <app-theme-icon class="p-icon" [icon]="theme() === 'dark' ? 'sun' : 'moon'" />
       <span class="p-icon material-symbols-outlined">notifications</span>
       <app-avatar [account]="account()" [size]="16"></app-avatar>
       <span class="p-new">

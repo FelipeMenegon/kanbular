@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
+import { ThemeIcon } from '../../../../shared/components/theme-icon/theme-icon';
 import { MENU_ITEMS } from '../../../../shared/models/menu';
 import { Account } from '../../../../shared/services/account.service';
 import { ProjectService } from '../../../../shared/services/project.service';
@@ -50,7 +51,7 @@ const COLUMNS = [
 // fazem ela usar o tema do rascunho, mesmo que a página esteja em outro.
 @Component({
   selector: 'app-preview',
-  imports: [Avatar],
+  imports: [Avatar, ThemeIcon],
   templateUrl: './app-preview.html',
   styleUrl: './app-preview.scss',
 })

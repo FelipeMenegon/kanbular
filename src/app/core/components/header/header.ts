@@ -9,9 +9,10 @@ import { ProjectService } from '../../../shared/services/project.service';
 import { Search } from '../search/search';
 import { Notifications } from '../notifications/notifications';
 import { AccountMenu } from '../account-menu/account-menu';
+import { ThemeIcon } from '../../../shared/components/theme-icon/theme-icon';
 
 @Component({
-  imports: [RouterLink, Search, Notifications, AccountMenu],
+  imports: [RouterLink, Search, Notifications, AccountMenu, ThemeIcon],
   selector: 'app-header',
   styleUrl: './header.scss',
   templateUrl: './header.html',
