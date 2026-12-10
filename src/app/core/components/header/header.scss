@@ -101,17 +101,13 @@ h3 {
   color: var(--text-muted);
   background: transparent;
   border: none;
-  border-radius: 50%;
+  border-radius: 12px; // contorno do foco acompanha o selo
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
 
+  // no hover quem reage é o selo (acende na cor de destaque), sem fundo no botão
   app-theme-icon {
-    font-size: 22px;
-  }
-
-  &:hover {
-    color: var(--text);
-    background-color: var(--hover-overlay);
+    font-size: 28px;
   }
 
   &:focus-visible {

@@ -1,29 +1,30 @@
-import { Component, input } from '@angular/core';
+import { Component, booleanAttribute, input } from '@angular/core';
 
-// Sol e lua desenhados no mesmo estilo do logo: quadrados de cantos arredondados,
-// como o selo do "K" e os cards do quadro. O tamanho segue o font-size do pai (1em).
+// O selo do logo (o quadrado arredondado do "K") com o sol ou a lua no lugar da letra.
+// Fica suave (fundo clarinho da cor de destaque) e "acende" no hover do botão,
+// virando o selo cheio igual ao do logo. O tamanho segue o font-size do pai (1em).
 @Component({
   selector: 'app-theme-icon',
   template: `
     <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect class="tile" x="2.5" y="2.5" width="19" height="19" rx="6" />
+
       @if (icon() === 'sun') {
-        <g class="sun">
-          <rect x="8" y="8" width="8" height="8" rx="2.5" />
-          <!-- os raios são tracinhos curtos, como mini cards em volta do selo -->
-          <path
-            class="rays"
-            d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M5.1 18.9l1.4-1.4M17.5 6.5l1.4-1.4"
-          />
+        <!-- sol nascendo atrás de uma linha de horizonte -->
+        <g class="sunrise">
+          <path class="disc" d="M8.6 16.5a3.4 3.4 0 0 1 6.8 0Z" />
+          <path class="rays" d="M12 7.6v1.5M7.4 9.6l1 1M16.6 9.6l-1 1" />
         </g>
+        <path d="M6.5 16.5h11" />
       } @else {
-        <g class="moon">
-          <!-- o selo do logo com uma "mordida" redonda no canto: vira uma lua crescente -->
-          <path d="M10.6 4H9a5 5 0 0 0-5 5v6a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-1.6A8.5 8.5 0 0 1 10.6 4Z" />
-          <path class="star" d="M19 2.8q0 2.2 2.2 2.2q-2.2 0-2.2 2.2q0-2.2-2.2-2.2q2.2 0 2.2-2.2Z" />
-        </g>
+        <path class="crescent" d="M15.8 14.6a5 5 0 1 1-5.4-7.4a3.9 3.9 0 0 0 5.4 7.4Z" />
+        <path class="star" d="M15.6 6.4q0 1.6 1.6 1.6q-1.6 0-1.6 1.6q0-1.6-1.6-1.6q1.6 0 1.6-1.6Z" />
       }
     </svg>
   `,
+  host: {
+    '[class.filled]': 'filled()',
+  },
   styles: `
     :host {
       display: inline-block;
@@ -31,6 +32,16 @@ import { Component, input } from '@angular/core';
       width: 1em;
       height: 1em;
       line-height: 0;
+
+      --tile: var(--accent-tint);
+      --glyph: var(--accent-text);
+    }
+
+    // selo cheio: sempre (filled) ou quando o mouse passa no botão
+    :host(.filled),
+    :host-context(button:hover) {
+      --tile: var(--accent);
+      --glyph: var(--text-on-accent);
     }
 
     svg {
@@ -38,66 +49,96 @@ import { Component, input } from '@angular/core';
       height: 100%;
       overflow: visible;
 
+      color: var(--glyph);
       fill: none;
       stroke: currentColor;
-      stroke-width: 2;
+      stroke-width: 1.8;
       stroke-linecap: round;
       stroke-linejoin: round;
+      transition: color 0.2s;
+    }
+
+    .tile {
+      fill: var(--tile);
+      stroke: none;
+      transition: fill 0.2s;
+    }
+
+    .disc,
+    .crescent,
+    .star {
+      fill: currentColor;
     }
 
     .star {
-      fill: currentColor;
-      stroke-width: 1;
+      stroke-width: 0.8;
     }
 
-    // ao trocar de tema o ícone novo entra girando de leve
-    .sun,
-    .moon,
-    .rays {
-      transform-box: view-box;
+    .sunrise,
+    .rays,
+    .crescent,
+    .star {
+      transform-box: fill-box;
       transform-origin: center;
     }
 
-    .sun {
-      animation: sun-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    .rays {
+      transform-origin: center bottom;
     }
 
-    .moon {
-      animation: moon-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    // ao trocar de tema: o sol sobe do horizonte; a lua desce balançando e a estrela pisca
+    .sunrise {
+      animation: rise 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    // no hover do botão os raios dão um giro e a lua balança
+    .crescent {
+      animation: swing-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .star {
+      animation: twinkle 0.5s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    // hover: os raios crescem e a lua inclina
     .rays,
-    .moon {
-      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    .crescent {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     :host-context(button:hover) .rays {
-      transform: rotate(45deg);
+      transform: scale(1.25);
     }
 
-    :host-context(button:hover) .moon {
-      transform: rotate(-12deg);
+    :host-context(button:hover) .crescent {
+      transform: rotate(-14deg);
     }
 
-    @keyframes sun-in {
+    @keyframes rise {
       from {
         opacity: 0;
-        transform: rotate(-90deg) scale(0.5);
+        transform: translateY(5px);
       }
     }
 
-    @keyframes moon-in {
+    @keyframes swing-in {
       from {
         opacity: 0;
-        transform: rotate(40deg) scale(0.5);
+        transform: translateY(-4px) rotate(35deg);
+      }
+    }
+
+    @keyframes twinkle {
+      from {
+        opacity: 0;
+        transform: scale(0) rotate(-90deg);
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .sun,
-      .moon,
-      .rays {
+      .sunrise,
+      .rays,
+      .crescent,
+      .star {
         animation: none;
         transition: none;
       }
@@ -107,4 +148,7 @@ import { Component, input } from '@angular/core';
 export class ThemeIcon {
   // "sun" ou "moon": quem usa decide qual mostrar
   readonly icon = input.required<'sun' | 'moon'>();
+
+  // selo sempre cheio na cor de destaque (sem precisar de hover)
+  readonly filled = input(false, { transform: booleanAttribute });
 }
