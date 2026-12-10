@@ -15,6 +15,10 @@ import { ToastService } from './toast.service';
 // projeto aberto no quadro: só a escolha fica no navegador, os projetos vêm da API
 const ACTIVE_KEY = 'kanbular-active-project';
 
+// histórico dos últimos projetos abertos (seção "Recentes" do menu)
+const RECENT_KEY = 'kanbular-recent-projects';
+const RECENT_LIMIT = 3;
+
 // chave antiga, de quando os projetos ficavam só no localStorage
 const LEGACY_PROJECTS_KEY = 'kanbular-projects';
 
@@ -43,6 +47,16 @@ export class ProjectService {
   readonly loaded = signal(false);
 
   private readonly activeId = signal<number | null>(this.loadActive());
+
+  // ids dos últimos projetos abertos, o mais novo primeiro
+  private readonly recentIds = signal<number[]>(this.loadRecent());
+
+  // os projetos do histórico (pula os que foram apagados)
+  readonly recent = computed(() =>
+    this.recentIds()
+      .map((id) => this.projects().find((p) => p.id === id))
+      .filter((p) => p !== undefined),
+  );
 
   // o principal sempre primeiro; os outros, mais recentes primeiro, como no Trello
   readonly sorted = computed(() =>
@@ -135,6 +149,7 @@ export class ProjectService {
     const before = this.saved();
     this.saved.update((projects) => projects.filter((p) => p.id !== id));
     if (this.activeId() === id) this.setActive(null);
+    this.saveRecent(this.recentIds().filter((r) => r !== id));
 
     this.http.delete(`${this.apiUrl}/${id}`).subscribe({
       next: () => this.toast.success('Projeto excluído'),
@@ -222,6 +237,32 @@ export class ProjectService {
       else localStorage.removeItem(ACTIVE_KEY);
     } catch {
       // storage bloqueado: só não lembra o projeto aberto
+    }
+
+    // o aberto vai pro topo do histórico; passou do limite, o mais antigo sai
+    if (id !== null) {
+      const others = this.recentIds().filter((r) => r !== id);
+      this.saveRecent([id, ...others].slice(0, RECENT_LIMIT));
+    }
+  }
+
+  private saveRecent(ids: number[]) {
+    this.recentIds.set(ids);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+    } catch {
+      // storage bloqueado: o histórico vale só até recarregar a página
+    }
+  }
+
+  private loadRecent(): number[] {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+      return Array.isArray(saved)
+        ? saved.filter((id) => Number.isInteger(id) && id > 0).slice(0, RECENT_LIMIT)
+        : [];
+    } catch {
+      return [];
     }
   }
 
