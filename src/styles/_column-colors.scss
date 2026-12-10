@@ -1,5 +1,6 @@
 @use 'sass:list';
 @use 'sass:map';
+@use 'sass:string';
 
 // Cores das colunas do quadro (Backlog, A Fazer... e as criadas pela pessoa).
 //
@@ -15,7 +16,7 @@
 // da prévia das Configurações). A paleta vira variáveis --column-<nome> e
 // --column-<nome>-bg, que o data-col-color lê.
 //
-// Nas paletas "theme" e "neutral" só as 4 cores das colunas padrão (cinza,
+// Na paleta "neutral" só as 4 cores das colunas padrão (cinza,
 // azul, amarelo, verde) viram tons de uma cor só; as outras (vermelho, roxo...)
 // a pessoa escolheu de propósito, então ficam como são.
 
@@ -39,17 +40,36 @@ $vivid: (
   @return color-mix(in srgb, #{$color} #{$percent}, var(--text-faint));
 }
 
+// A cor de destaque girada $degrees graus no círculo das cores. O oklch(from
+// ...) pega a cor e troca só o h (matiz, a "posição" no círculo), mantendo a
+// claridade (l) e a intensidade (c): por isso combina com o destaque.
+// Devolve o par (cor, fundo suave).
+@function neighbor($degrees) {
+  // unquote: devolve o texto como CSS puro, sem o Sass tentar calcular o oklch
+  @return (
+    string.unquote('oklch(from var(--accent-text) l c calc(h + #{$degrees}))'),
+    string.unquote('oklch(from var(--accent-soft) l c calc(h + #{$degrees}) / alpha)')
+  );
+}
+
 $palettes: (
-  // "Tema" (padrão): do cinza até a cor de destaque, ficando mais forte a
-  // cada etapa (Backlog → A Fazer → Em Andamento → Concluído)
+  // "Tema" (padrão): cores diferentes, mas todas vizinhas da cor de destaque
+  // no círculo das cores (ex.: rosa → roxo, magenta, coral; nunca verde).
+  // Concluído fica na própria cor de destaque; o Backlog, num cinza puxado
+  // pra ela. Vale também pras cores extras das colunas criadas pela pessoa.
   'theme':
-    map.merge(
-      $vivid,
-      (
-        'blue': (fade(var(--accent-text), 50%), var(--accent-soft)),
-        'amber': (fade(var(--accent-text), 75%), var(--accent-soft)),
-        'green': (var(--accent-text), var(--accent-tint)),
-      )
+    (
+      'gray': (
+        color-mix(in oklch, var(--text-faint) 85%, var(--accent-text)),
+        color-mix(in oklch, var(--chip) 90%, var(--accent-text))
+      ),
+      'purple': neighbor(-100),
+      'red': neighbor(-70),
+      'blue': neighbor(-40),
+      'green': (var(--accent-text), var(--accent-tint)),
+      'amber': neighbor(40),
+      'teal': neighbor(70),
+      'pink': neighbor(100),
     ),
 
   // "Neutro": só cinzas, do mais claro ao mais escuro
