@@ -59,12 +59,12 @@
             </p>
             @for (project of section.items; track project.id) {
               <span class="p-item" [class.active]="section.id === 'open'">
-                <span class="p-swatch-slot">
-                  <span
-                    class="p-swatch project-cover"
-                    [attr.data-color]="project.color"
-                    [attr.data-style]="project.style"
-                  ></span>
+                <span class="p-board-slot">
+                  <span class="p-mini-board">
+                    @for (column of project.columns.slice(0, 4); track column.id) {
+                      <span class="p-mini-column"></span>
+                    }
+                  </span>
                 </span>
                 <span class="p-text">{{ project.name }}</span>
               </span>

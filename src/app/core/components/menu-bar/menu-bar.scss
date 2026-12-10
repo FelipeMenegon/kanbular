@@ -190,8 +190,8 @@ $item-padding-collapsed: 13.5px;
 
 /* ---------- atalhos de projeto ---------- */
 
-// mesmo tamanho do ícone, pra cor ficar na coluna dos ícones
-.swatch-slot {
+// mesmo tamanho do ícone, pra miniatura ficar na coluna dos ícones
+.board-slot {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -199,15 +199,72 @@ $item-padding-collapsed: 13.5px;
   height: $icon-size;
 }
 
-.swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
+// moldura do quadro; usa currentColor, então segue a cor do texto do item
+// (apagada, mais forte no hover e na cor de destaque quando ativo)
+.mini-board {
+  display: flex;
+  align-items: flex-start; // colunas "penduradas" no topo, como no kanban
+  gap: 1.5px;
 
-  // o tracejado do card fica pesado num quadradinho: só uma borda fina
-  &[data-style='dashed'] {
-    border-width: 1.5px;
+  width: 17px;
+  height: 15px;
+  padding: 2px;
+
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+// cada coluna tem uma altura, como se tivesse uma quantidade de cards
+.mini-column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background-color: currentColor;
+  border-radius: 1px;
+  opacity: 0.55;
+  transition:
+    height 0.25s $ease,
+    opacity 0.2s ease;
+
+  &:nth-child(2) {
+    height: 60%;
   }
+
+  &:nth-child(3) {
+    height: 80%;
+  }
+
+  &:nth-child(4) {
+    height: 40%;
+  }
+}
+
+// no hover as colunas "mexem", como se os cards trocassem de lugar
+@media (hover: hover) {
+  .project-item:hover .mini-column {
+    opacity: 0.8;
+
+    &:nth-child(1) {
+      height: 60%;
+    }
+
+    &:nth-child(2) {
+      height: 100%;
+    }
+
+    &:nth-child(3) {
+      height: 45%;
+    }
+
+    &:nth-child(4) {
+      height: 75%;
+    }
+  }
+}
+
+.project-item.active .mini-column {
+  opacity: 0.9;
 }
 
 /* ---------- botão de abrir/recolher, no pé do menu ---------- */
@@ -406,18 +463,6 @@ $item-padding-collapsed: 13.5px;
   border-radius: 3px;
 }
 
-// cor do projeto, igual ao quadradinho do menu
-.tip-swatch {
-  flex-shrink: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-
-  &[data-style='dashed'] {
-    border-width: 1.5px;
-  }
-}
-
 /* ---------- estado recolhido (só ícones) ---------- */
 
 // só vale fora do celular, onde o menu é a barra do rodapé
@@ -523,7 +568,8 @@ $item-padding-collapsed: 13.5px;
   .section-label::after,
   .toggle-text,
   .toggle-orb,
-  .toggle-orb .material-symbols-outlined {
+  .toggle-orb .material-symbols-outlined,
+  .mini-column {
     transition: none;
   }
 }
