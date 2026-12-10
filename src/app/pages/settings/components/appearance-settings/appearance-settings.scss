@@ -285,6 +285,70 @@
   color: var(--text-muted);
 }
 
+/* ---------- cores das colunas ---------- */
+
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.palette {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  cursor: pointer;
+
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--accent-text);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+
+    .option-label {
+      color: var(--accent-text);
+    }
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+}
+
+// o data-theme/data-accent/data-column-palette aqui fazem o --tone de cada
+// bolinha ser a cor daquela paleta, no tema do rascunho
+.palette-dots {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 6px;
+  background-color: var(--column);
+  border-radius: 8px;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--tone);
+  }
+}
+
+// a linha "Cor da coluna nas tarefas" logo abaixo das paletas
+.card-body + .rows {
+  border-top: 1px solid var(--border);
+}
+
 @media (max-width: 560px) {
   .theme-options {
     gap: 10px;

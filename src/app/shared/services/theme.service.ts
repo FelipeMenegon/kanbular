@@ -16,12 +16,18 @@ export type ThemePreference = Theme | 'system';
 export const ACCENT_COLORS = ['purple', 'blue', 'teal', 'green', 'orange', 'pink', 'red'] as const;
 export type AccentColor = (typeof ACCENT_COLORS)[number];
 
+// paleta das cores das colunas do quadro (styles/_column-colors.scss).
+// "theme" (padrão) usa tons da cor de destaque, pra não encher a tela de cor.
+export const COLUMN_PALETTES = ['theme', 'neutral', 'soft', 'vivid'] as const;
+export type ColumnPalette = (typeof COLUMN_PALETTES)[number];
+
 // mesmas chaves lidas pelo script inline do index.html, que aplica o tema
 // antes do Angular carregar (evita piscar branco ao abrir no modo escuro)
 const STORAGE_KEY = 'kanbular-theme';
 const ACCENT_KEY = 'kanbular-accent';
 const MOTION_KEY = 'kanbular-reduce-motion';
 const COLUMN_COLOR_KEY = 'kanbular-column-color';
+const COLUMN_PALETTE_KEY = 'kanbular-column-palette';
 
 // Logos com o selo do "K" na cor de destaque. O roxo é o arquivo original;
 // as outras cores são cópias com só o selo recolorido (logo-blue.png etc.).
@@ -72,6 +78,9 @@ export class ThemeService {
   // Ligada por padrão: só fica desligada se a pessoa desligou nas Configurações.
   readonly columnColor = signal(this.read(COLUMN_COLOR_KEY) !== 'false');
 
+  // cores das colunas: tons da cor de destaque, cinzas, suaves ou coloridas
+  readonly columnPalette = signal<ColumnPalette>(this.savedColumnPalette());
+
   constructor() {
     const root = this.document.documentElement;
 
@@ -81,6 +90,10 @@ export class ThemeService {
 
     effect(() => {
       root.dataset['accent'] = this.accent();
+    });
+
+    effect(() => {
+      root.dataset['columnPalette'] = this.columnPalette();
     });
 
     effect(() => {
@@ -137,6 +150,11 @@ export class ThemeService {
   setColumnColor(enabled: boolean) {
     this.columnColor.set(enabled);
     this.write(COLUMN_COLOR_KEY, String(enabled));
+  }
+
+  setColumnPalette(palette: ColumnPalette) {
+    this.columnPalette.set(palette);
+    this.write(COLUMN_PALETTE_KEY, palette);
   }
 
   setReducedMotion(reduced: boolean) {
@@ -204,6 +222,11 @@ export class ThemeService {
   private savedAccent(): AccentColor {
     const saved = this.read(ACCENT_KEY);
     return ACCENT_COLORS.find((color) => color === saved) ?? 'purple';
+  }
+
+  private savedColumnPalette(): ColumnPalette {
+    const saved = this.read(COLUMN_PALETTE_KEY);
+    return COLUMN_PALETTES.find((palette) => palette === saved) ?? 'theme';
   }
 
   private readSystemTheme(): Theme {

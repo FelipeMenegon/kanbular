@@ -52,6 +52,27 @@ export const COLUMN_COLORS: { value: ColumnColor; label: string }[] = [
   { value: 'pink', label: 'Rosa' },
 ];
 
+// Nas paletas "Tema" e "Neutro" (Configurações > Aparência), cinza, azul,
+// amarelo e verde viram tons de uma cor só (styles/_column-colors.scss). Aí o
+// seletor mostra esses quatro primeiro, do mais claro ao mais forte, com nomes
+// de tom em vez do nome da cor.
+const TONE_LABELS: Partial<Record<ColumnColor, string>> = {
+  gray: 'Tom neutro',
+  blue: 'Tom claro',
+  amber: 'Tom médio',
+  green: 'Tom forte',
+};
+
+export function columnColorOptions(toned: boolean): { value: ColumnColor; label: string }[] {
+  if (!toned) return COLUMN_COLORS;
+
+  const tones = (Object.keys(TONE_LABELS) as ColumnColor[]).map((value) => ({
+    value,
+    label: TONE_LABELS[value]!,
+  }));
+  return [...tones, ...COLUMN_COLORS.filter((c) => !(c.value in TONE_LABELS))];
+}
+
 export const MAX_COLUMN_NAME = 30; // ColumnRules.MaxNameLength no backend
 export const MAX_COLUMNS = 10; // ColumnRules.MaxColumns no backend
 

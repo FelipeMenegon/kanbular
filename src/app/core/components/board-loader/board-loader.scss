@@ -402,7 +402,8 @@ $k-arm-down-angle: -41deg;
   animation: stageIn 0.4s 0.1s $ease both;
 }
 
-// três pontinhos nas cores dos status (a fazer, andamento, concluído)
+// três pontinhos nas cores das colunas (a fazer, andamento, concluído), na
+// paleta escolhida (_column-colors.scss)
 .dots {
   display: inline-flex;
   gap: 4px;
@@ -415,16 +416,16 @@ $k-arm-down-angle: -41deg;
     animation: dot 1.2s ease-in-out infinite;
 
     &:nth-child(1) {
-      background-color: var(--todo);
+      background-color: var(--column-blue);
     }
 
     &:nth-child(2) {
-      background-color: var(--doing);
+      background-color: var(--column-amber);
       animation-delay: 0.15s;
     }
 
     &:nth-child(3) {
-      background-color: var(--done);
+      background-color: var(--column-green);
       animation-delay: 0.3s;
     }
   }
