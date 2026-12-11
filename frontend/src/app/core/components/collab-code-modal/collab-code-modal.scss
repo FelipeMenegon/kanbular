@@ -38,8 +38,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 24px;
+  gap: 24px; // espaço entre os blocos (o "ou" fica no meio, à mesma distância dos dois)
+  padding: 28px 24px;
 
   min-height: 0;
   overflow-y: auto;
@@ -85,12 +85,23 @@
   }
 }
 
-// "Seu código" / "Use o QR code": título pequeno, colado no que vem embaixo
-.section-label {
-  margin-bottom: -8px; // o gap do .modal-body é 16px; aqui fica só 8px
+// um bloco = título + conteúdo. Espaço pequeno dentro do bloco (12px) e
+// grande entre os blocos (o gap de 24px do .modal-body): é essa diferença
+// que faz o olho ver "dois grupos" em vez de itens soltos
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
 
-  font-size: 13px;
-  font-weight: 500;
+// "Seu código" / "Use o QR code": título pequeno em caixa alta
+.block-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -117,7 +128,7 @@
 // com um fundo leve ao passar o mouse pra mostrar que dá pra clicar
 .code {
   padding: 4px 12px;
-
+  margin: -4px 0; // o padding é só pro fundo do hover: não empurra o resto
   font-family: inherit;
   font-size: 26px;
   font-weight: 700;

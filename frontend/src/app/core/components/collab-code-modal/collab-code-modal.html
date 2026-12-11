@@ -8,38 +8,43 @@
   >
     <div class="modal-body">
       @if (qr(); as qr) {
-        <!-- primeiro o código, pra digitar ou ditar; depois o QR, pra câmera -->
-        <p class="section-label">Seu código</p>
-        <!-- o próprio código é o botão: um clique copia -->
-        <button
-          type="button"
-          class="code"
-          title="Clique para copiar"
-          [attr.aria-label]="'Copiar o código ' + shownCode()"
-          (click)="copy(shownCode(), 'Código')"
-        >
-          {{ shownCode() }}
-        </button>
+        <!-- primeiro o código, pra digitar ou ditar; depois o QR, pra câmera.
+             cada <section> é um bloco: título + conteúdo, sempre com o mesmo espaço -->
+        <section class="block">
+          <p class="block-label">Seu código</p>
+          <!-- o próprio código é o botão: um clique copia -->
+          <button
+            type="button"
+            class="code"
+            title="Clique para copiar"
+            [attr.aria-label]="'Copiar o código ' + shownCode()"
+            (click)="copy(shownCode(), 'Código')"
+          >
+            {{ shownCode() }}
+          </button>
+        </section>
 
         <div class="or-divider" aria-hidden="true"><span>ou</span></div>
 
-        <p class="section-label">Use o QR code</p>
-        <!-- sempre escuro no branco, mesmo no tema escuro: é o que as câmeras leem melhor -->
-        <svg
-          class="qr"
-          role="img"
-          [attr.aria-label]="'QR code do convite: ' + link()"
-          [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size"
-          shape-rendering="crispEdges"
-        >
-          <rect [attr.width]="qr.size" [attr.height]="qr.size" fill="#fff" />
-          <path [attr.d]="qr.path" fill="#111" />
-        </svg>
+        <section class="block">
+          <p class="block-label">Use o QR code</p>
+          <!-- sempre escuro no branco, mesmo no tema escuro: é o que as câmeras leem melhor -->
+          <svg
+            class="qr"
+            role="img"
+            [attr.aria-label]="'QR code do convite: ' + link()"
+            [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size"
+            shape-rendering="crispEdges"
+          >
+            <rect [attr.width]="qr.size" [attr.height]="qr.size" fill="#fff" />
+            <path [attr.d]="qr.path" fill="#111" />
+          </svg>
 
-        <button type="button" class="link-button" (click)="copy(link(), 'Link do convite')">
-          <span class="material-symbols-outlined" aria-hidden="true">link</span>
-          <span class="link-text">{{ link() }}</span>
-        </button>
+          <button type="button" class="link-button" (click)="copy(link(), 'Link do convite')">
+            <span class="material-symbols-outlined" aria-hidden="true">link</span>
+            <span class="link-text">{{ link() }}</span>
+          </button>
+        </section>
       } @else if (collab.codeError(); as error) {
         <div class="qr failed" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">error</span>
