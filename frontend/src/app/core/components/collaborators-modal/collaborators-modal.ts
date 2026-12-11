@@ -1,17 +1,20 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { CollabPerson, withAvatar } from '../../../../shared/models/collaboration';
-import { CollaborationService } from '../../../../shared/services/collaboration.service';
+import { Avatar } from '../../../shared/components/avatar/avatar';
+import { CollabPerson, withAvatar } from '../../../shared/models/collaboration';
+import { CollaborationService } from '../../../shared/services/collaboration.service';
 
-// Aba Colaboradores: quem já colabora com você (com o botão de desfazer) e os
-// pedidos que ainda esperam resposta. Tudo aqui salva na hora, fora do rascunho.
+// Janela "Colaboradores" (menu do perfil): quem já colabora com você, com o
+// botão de desfazer, e os pedidos que ainda esperam resposta.
 @Component({
-  selector: 'app-collaborator-settings',
+  selector: 'app-collaborators-modal',
   imports: [Avatar],
-  templateUrl: './collaborator-settings.html',
-  styleUrl: './collaborator-settings.scss',
+  templateUrl: './collaborators-modal.html',
+  styleUrl: './collaborators-modal.scss',
+  host: {
+    '(document:keydown.escape)': 'close()',
+  },
 })
-export class CollaboratorSettings {
+export class CollaboratorsModal {
   readonly collab = inject(CollaborationService);
 
   readonly collaborators = computed(() => this.collab.collaborators().map(withAvatar));
@@ -24,19 +27,6 @@ export class CollaboratorSettings {
 
   private dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 
-  constructor() {
-    // abriu a aba: pega a lista mais nova (alguém pode ter aceitado agora há pouco)
-    this.collab.load();
-  }
-
-  askRemove(person: CollabPerson) {
-    this.confirming.set(person.requestId);
-  }
-
-  cancelRemove() {
-    this.confirming.set(null);
-  }
-
   async remove(person: CollabPerson, message: string) {
     if (this.removing() !== null) return;
 
@@ -46,7 +36,17 @@ export class CollaboratorSettings {
     this.confirming.set(null);
   }
 
+  // troca esta janela pela do QR code
+  showCode() {
+    this.close();
+    this.collab.openCode();
+  }
+
   formatDate(iso: string) {
     return this.dateFormat.format(new Date(iso));
+  }
+
+  close() {
+    this.collab.closeList();
   }
 }

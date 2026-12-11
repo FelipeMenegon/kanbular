@@ -114,10 +114,10 @@
         <span class="material-symbols-outlined" aria-hidden="true">person</span>
         <span class="label">Perfil</span>
       </a>
-      <a role="menuitem" class="item" routerLink="/settings/collaborators" (click)="close()">
+      <button type="button" role="menuitem" class="item" aria-haspopup="dialog" (click)="openCollaborators()">
         <span class="material-symbols-outlined" aria-hidden="true">group</span>
         <span class="label">Colaboradores</span>
-      </a>
+      </button>
       <a role="menuitem" class="item" routerLink="/settings/appearance" (click)="close()">
         <span class="material-symbols-outlined" aria-hidden="true">settings</span>
         <span class="label">Configurações</span>

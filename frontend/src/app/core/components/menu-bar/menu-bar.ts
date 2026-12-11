@@ -18,6 +18,7 @@ import { CollaborationService } from '../../../shared/services/collaboration.ser
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
 import { CollabCodeModal } from '../collab-code-modal/collab-code-modal';
+import { CollaboratorsModal } from '../collaborators-modal/collaborators-modal';
 import { CollabPanel } from '../collab-panel/collab-panel';
 
 // distância entre a ponta do cursor e a dica que o acompanha
@@ -31,7 +32,7 @@ interface CursorTip {
 }
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, CollabPanel, CollabCodeModal],
+  imports: [RouterLink, RouterLinkActive, CollabPanel, CollabCodeModal, CollaboratorsModal],
   selector: 'app-menu-bar',
   styleUrl: './menu-bar.scss',
   templateUrl: './menu-bar.html',

@@ -16,7 +16,6 @@ import { ToastService } from '../../shared/services/toast.service';
 
 export type SettingsSection =
   | 'account'
-  | 'collaborators'
   | 'manage'
   | 'appearance'
   | 'menu'

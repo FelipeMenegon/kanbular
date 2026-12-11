@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { AccountService, publicNameOf } from '../../../shared/services/account.service';
 import { AuthService } from '../../../shared/services/auth.service';
+import { CollaborationService } from '../../../shared/services/collaboration.service';
 import {
   KnownAccount,
   KnownAccountsService,
@@ -25,6 +26,7 @@ export class AccountMenu {
   readonly account = inject(AccountService);
   readonly known = inject(KnownAccountsService);
   private auth = inject(AuthService);
+  private collab = inject(CollaborationService);
   private router = inject(Router);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -70,6 +72,12 @@ export class AccountMenu {
 
   // Trocar de conta = sair desta e entrar na outra com a senha dela.
   // email: já vem preenchido no login; null = "Entrar com outra conta"
+  // abre a janela "Colaboradores" (fica no menu-bar, junto da do QR code)
+  openCollaborators() {
+    this.close();
+    this.collab.openList();
+  }
+
   async switchTo(email: string | null) {
     this.close();
     await this.auth.logout();
