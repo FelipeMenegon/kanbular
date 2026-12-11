@@ -1,4 +1,5 @@
 import { encode } from 'uqr';
+import { PROJECT_COLORS } from './project';
 
 // uma pessoa nas listas de colaboração (igual ao CollabPersonResponse da API)
 export interface CollabPerson {
@@ -12,6 +13,12 @@ export interface CollabOverview {
   collaborators: CollabPerson[];
   received: CollabPerson[]; // pedidos que chegaram pra mim
   sent: CollabPerson[]; // pedidos que eu mandei e ainda não aceitaram
+}
+
+// cada pessoa ganha uma cor fixa (pelo id), pra não mudar a cada visita
+export function withAvatar(person: CollabPerson) {
+  const color = PROJECT_COLORS[person.userId % PROJECT_COLORS.length].value;
+  return { ...person, avatar: { name: person.name, color, photo: null } };
 }
 
 export const EMPTY_OVERVIEW: CollabOverview = { collaborators: [], received: [], sent: [] };

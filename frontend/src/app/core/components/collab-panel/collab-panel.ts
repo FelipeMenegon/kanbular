@@ -1,7 +1,11 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Avatar } from '../../../shared/components/avatar/avatar';
-import { CollabPerson, COLLAB_CODE_LENGTH, normalizeCode } from '../../../shared/models/collaboration';
-import { PROJECT_COLORS } from '../../../shared/models/project';
+import {
+  CollabPerson,
+  COLLAB_CODE_LENGTH,
+  normalizeCode,
+  withAvatar,
+} from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 
 // quantos rostinhos aparecem na fileira de colaboradores
@@ -29,9 +33,8 @@ export class CollabPanel {
   readonly sending = signal(false);
   readonly invalid = signal(false);
 
-  // cada pessoa ganha uma cor fixa (pelo id), pra não mudar a cada visita
-  readonly received = computed(() => this.collab.received().map((p) => withAvatar(p)));
-  readonly collaborators = computed(() => this.collab.collaborators().map((p) => withAvatar(p)));
+  readonly received = computed(() => this.collab.received().map(withAvatar));
+  readonly collaborators = computed(() => this.collab.collaborators().map(withAvatar));
   readonly shownCollaborators = computed(() => this.collaborators().slice(0, AVATAR_LIMIT));
   readonly collaboratorNames = computed(() =>
     this.collaborators()
@@ -65,9 +68,4 @@ export class CollabPanel {
   refuse(person: CollabPerson) {
     this.collab.remove(person, `Solicitação de ${person.name} recusada.`);
   }
-}
-
-function withAvatar(person: CollabPerson) {
-  const color = PROJECT_COLORS[person.userId % PROJECT_COLORS.length].value;
-  return { ...person, avatar: { name: person.name, color, photo: null } };
 }
