@@ -162,6 +162,34 @@
   }
 }
 
+// "Seu código" / "Use o QR code": título pequeno, colado no que vem embaixo
+.section-label {
+  margin-bottom: -8px; // o gap do .modal-body é 16px; aqui fica só 8px
+
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+// linha — ou — linha, separando o código do QR
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch; // ocupa a largura toda (o .modal-body centraliza os filhos)
+
+  font-size: 12px;
+  color: var(--text-muted);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: var(--border);
+  }
+}
+
 .code-row {
   display: flex;
   align-items: center;
