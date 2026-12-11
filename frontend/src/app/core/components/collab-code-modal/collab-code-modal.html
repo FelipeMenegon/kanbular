@@ -23,6 +23,19 @@
 
     <div class="modal-body">
       @if (qr(); as qr) {
+        <!-- primeiro o código, pra digitar ou ditar; depois o QR, pra câmera -->
+        <p class="section-label">Seu código</p>
+        <div class="code-row">
+          <span class="code" aria-label="Código">{{ shownCode() }}</span>
+          <button type="button" class="ui-button" (click)="copy(shownCode(), 'Código')">
+            <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+            Copiar
+          </button>
+        </div>
+
+        <div class="or-divider" aria-hidden="true"><span>ou</span></div>
+
+        <p class="section-label">Use o QR code</p>
         <!-- sempre escuro no branco, mesmo no tema escuro: é o que as câmeras leem melhor -->
         <svg
           class="qr"
@@ -34,14 +47,6 @@
           <rect [attr.width]="qr.size" [attr.height]="qr.size" fill="#fff" />
           <path [attr.d]="qr.path" fill="#111" />
         </svg>
-
-        <div class="code-row">
-          <span class="code" aria-label="Código">{{ shownCode() }}</span>
-          <button type="button" class="ui-button" (click)="copy(shownCode(), 'Código')">
-            <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-            Copiar
-          </button>
-        </div>
 
         <button type="button" class="link-button" (click)="copy(link(), 'Link do convite')">
           <span class="material-symbols-outlined" aria-hidden="true">link</span>
