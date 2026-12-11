@@ -1,0 +1,109 @@
+@if (collapsed()) {
+  <!-- menu recolhido: só um botão, que abre o menu pra mostrar o painel -->
+  <button
+    type="button"
+    class="collapsed-button"
+    data-tip="Adicionar colaborador"
+    [attr.aria-label]="
+      received().length
+        ? 'Colaboradores: ' + received().length + ' solicitação(ões) nova(s)'
+        : 'Adicionar colaborador'
+    "
+    (click)="expand.emit()"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">group_add</span>
+    @if (received().length) {
+      <span class="badge" aria-hidden="true">{{ received().length }}</span>
+    }
+  </button>
+} @else {
+  <section class="collab" aria-labelledby="collab-title">
+    <!-- pedidos que chegaram: só aparece quando tem algum -->
+    @if (received().length) {
+      <div class="requests" aria-live="polite">
+        <p class="collab-label">
+          Solicitações <span class="count">{{ received().length }}</span>
+        </p>
+        <ul>
+          @for (person of received(); track person.requestId) {
+            <li class="request">
+              <app-avatar [account]="person.avatar" [size]="26" />
+              <span class="request-name" [title]="person.name">{{ person.name }}</span>
+              <button
+                type="button"
+                class="round-button accept"
+                [attr.aria-label]="'Aceitar ' + person.name"
+                title="Aceitar"
+                (click)="collab.accept(person)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">check</span>
+              </button>
+              <button
+                type="button"
+                class="round-button refuse"
+                [attr.aria-label]="'Recusar ' + person.name"
+                title="Recusar"
+                (click)="refuse(person)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <form class="add" novalidate (submit)="send($event)">
+      <label class="collab-label" id="collab-title" for="collab-code">Adicione um colaborador</label>
+      <div class="add-row">
+        <input
+          id="collab-code"
+          class="code-input"
+          type="text"
+          placeholder="Código, ex.: 7X3Q-9MKA"
+          maxlength="12"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          [value]="code()"
+          [attr.aria-invalid]="invalid()"
+          aria-describedby="collab-hint"
+          (input)="onInput($any($event.target).value)"
+        />
+        <button
+          type="submit"
+          class="send-button"
+          aria-label="Enviar solicitação"
+          title="Enviar solicitação"
+          [disabled]="sending() || !code().trim()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">send</span>
+        </button>
+      </div>
+      <p class="hint" id="collab-hint" [class.error]="invalid()">
+        {{ invalid() ? 'Confira o código: são 8 letras e números.' : 'Peça o código para a pessoa.' }}
+      </p>
+    </form>
+
+    <div class="divider" aria-hidden="true"><span>ou</span></div>
+
+    <button type="button" class="generate-button" (click)="collab.openCode()">
+      <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+      Gere um código
+    </button>
+
+    @if (collaborators().length) {
+      <div class="collaborators" [title]="collaboratorNames()">
+        <span class="faces" aria-hidden="true">
+          @for (person of shownCollaborators(); track person.requestId) {
+            <app-avatar [account]="person.avatar" [size]="22" />
+          }
+        </span>
+        <span class="collaborators-text">
+          {{ collaborators().length }}
+          {{ collaborators().length === 1 ? 'colaborador' : 'colaboradores' }}
+        </span>
+      </div>
+    }
+  </section>
+}

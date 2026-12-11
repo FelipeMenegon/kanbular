@@ -1,0 +1,246 @@
+// mesmo visual dos outros modais (new-project-modal.scss)
+
+.modal-background {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+
+  background-color: var(--overlay);
+  backdrop-filter: blur(4px);
+
+  animation: fadeIn 0.18s ease-out;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-modal);
+
+  overflow: hidden;
+  animation: slideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 22px 22px 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+}
+
+.modal-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 40px;
+  height: 40px;
+
+  font-size: 22px;
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+  border-radius: 10px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 34px;
+  height: 34px;
+  margin: -2px -4px 0 0;
+
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+
+  span {
+    font-size: 20px;
+  }
+
+  &:hover {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------- QR e código ---------- */
+
+.qr {
+  display: block;
+  width: 200px;
+  height: 200px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  &.placeholder {
+    background-color: var(--surface-muted);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.code-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.code {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  user-select: all; // um clique seleciona o código inteiro
+}
+
+.link-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  max-width: 100%;
+  padding: 6px 10px;
+
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--border-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+.link-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- rodapé ---------- */
+
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding: 14px 24px;
+  background-color: var(--surface-muted);
+  border-top: 1px solid var(--border);
+}
+
+.confirm-text {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.footer-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-background,
+  .modal,
+  .qr.placeholder {
+    animation: none;
+  }
+}

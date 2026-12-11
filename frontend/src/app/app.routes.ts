@@ -1,6 +1,6 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
 import { Kanban } from './pages/home/components/kanban/kanban';
-import { authGuard, guestGuard } from './shared/guards/auth.guard';
+import { authGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
 
 // Configurações guarda as alterações como rascunho até salvar. Trocar de aba
 // lá dentro não perde nada; sair da página com algo pendente é bloqueado e a
@@ -36,6 +36,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canDeactivate: [leaveSettings],
     title: 'Configurações | Kanbular',
+  },
+  // o QR code do "Gere um código" abre aqui (ver pages/invite)
+  {
+    path: 'invite/:code',
+    loadComponent: () => import('./pages/invite/invite').then((m) => m.Invite),
+    canActivate: [inviteGuard],
+    title: 'Convite | Kanbular',
   },
   { path: '**', redirectTo: '' },
 ];

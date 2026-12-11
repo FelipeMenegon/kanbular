@@ -1,17 +1,37 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { CollaborationService } from '../services/collaboration.service';
 
 // Guards são "porteiros" das rotas: o Angular roda antes de abrir a página.
 // Devolver true deixa entrar; devolver uma UrlTree manda pra outro endereço.
 
 // páginas do app: só com sessão. Sem sessão, vai pro login.
+// Acabou de entrar com um convite (QR) guardado? Volta pra ele primeiro.
+// Vale pro login com senha e pro do Google, que voltam pra /my-projects.
 export const authGuard: CanActivateFn = async () => {
   // inject() antes do await: depois dele o Angular já não sabe de onde injetar
   const auth = inject(AuthService);
   const router = inject(Router);
+  const collab = inject(CollaborationService);
 
-  return (await auth.checkSession()) || router.parseUrl('/login');
+  if (!(await auth.checkSession())) return router.parseUrl('/login');
+
+  const invite = collab.takePendingInvite();
+  return invite ? router.parseUrl(`/invite/${invite}`) : true;
+};
+
+// convite do QR code: sem sessão, guarda o código e vai pro login; o
+// authGuard traz a pessoa de volta pra cá quando o login terminar
+export const inviteGuard: CanActivateFn = async (route) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const collab = inject(CollaborationService);
+
+  if (await auth.checkSession()) return true;
+
+  collab.savePendingInvite(route.paramMap.get('code') ?? '');
+  return router.parseUrl('/login');
 };
 
 // tela de login: quem já está logado não precisa dela e vai direto pros quadros

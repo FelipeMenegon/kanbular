@@ -1,0 +1,47 @@
+<main class="invite-page">
+  <section class="card" aria-live="polite">
+    <!-- @let: um apelido pro estado atual, pra não chamar state() toda hora -->
+    @let s = state();
+
+    @if (s.step === 'loading') {
+      <div class="spinner" aria-label="Abrindo o convite"></div>
+    } @else if (s.step === 'ready') {
+      <app-avatar [account]="avatarOf(s.name)" [size]="64" />
+      <h1>Colaborar com {{ s.name }}?</h1>
+      <p>
+        Você abriu o convite de <strong>{{ s.name }}</strong> (código {{ shownCode }}). Envie uma
+        solicitação: quando {{ s.name }} aceitar, vocês viram colaboradores.
+      </p>
+      <div class="actions">
+        <button type="button" class="ui-button ghost" (click)="leave()">Agora não</button>
+        <button type="button" class="ui-button primary" [disabled]="sending()" (click)="send()">
+          <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+          Enviar solicitação
+        </button>
+      </div>
+    } @else if (s.step === 'done') {
+      <span class="status-icon material-symbols-outlined" aria-hidden="true">
+        {{ s.accepted ? 'handshake' : 'mark_email_read' }}
+      </span>
+      <h1>{{ s.accepted ? 'Agora vocês são colaboradores!' : 'Solicitação enviada' }}</h1>
+      <p>
+        @if (s.accepted) {
+          {{ s.name }} já tinha te enviado uma solicitação, então vocês já estão conectados.
+        } @else {
+          Quando {{ s.name }} aceitar, vocês viram colaboradores.
+        }
+      </p>
+      <div class="actions">
+        <button type="button" class="ui-button primary" (click)="leave()">Ir para meus projetos</button>
+      </div>
+    } @else {
+      <span class="status-icon error material-symbols-outlined" aria-hidden="true">link_off</span>
+      <h1>Convite indisponível</h1>
+      <p>{{ s.message }}</p>
+      <p class="muted">O código pode ter sido trocado. Peça um novo para a pessoa.</p>
+      <div class="actions">
+        <button type="button" class="ui-button primary" (click)="leave()">Ir para meus projetos</button>
+      </div>
+    }
+  </section>
+</main>

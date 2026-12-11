@@ -14,8 +14,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { MENU_ITEMS } from '../../../shared/models/menu';
+import { CollaborationService } from '../../../shared/services/collaboration.service';
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
+import { CollabCodeModal } from '../collab-code-modal/collab-code-modal';
+import { CollabPanel } from '../collab-panel/collab-panel';
 
 // distância entre a ponta do cursor e a dica que o acompanha
 const TIP_OFFSET_X = 16;
@@ -28,7 +31,7 @@ interface CursorTip {
 }
 
 @Component({
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, CollabPanel, CollabCodeModal],
   selector: 'app-menu-bar',
   styleUrl: './menu-bar.scss',
   templateUrl: './menu-bar.html',
@@ -42,6 +45,7 @@ export class MenuBar {
   private router = inject(Router);
 
   readonly projects = inject(ProjectService);
+  readonly collab = inject(CollaborationService);
 
   readonly collapsed = this.menu.collapsed;
 
