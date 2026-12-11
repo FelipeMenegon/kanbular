@@ -37,33 +37,6 @@
           </div>
 
           <div class="field">
-            <label class="field-label" for="manage-display-name">
-              Nome público <span class="optional">(opcional)</span>
-            </label>
-            <input
-              id="manage-display-name"
-              class="ui-input"
-              type="text"
-              autocomplete="nickname"
-              [placeholder]="firstName() || 'Ex.: Ana'"
-              [value]="account.displayName"
-              [attr.aria-invalid]="!!profileError('displayName')"
-              [attr.aria-describedby]="
-                profileError('displayName') ? 'manage-display-name-error' : 'manage-display-name-hint'
-              "
-              (input)="set('displayName', $any($event.target).value)"
-              (blur)="touch('displayName')"
-            />
-            @if (profileError('displayName'); as error) {
-              <p class="field-error" id="manage-display-name-error">{{ error }}</p>
-            } @else {
-              <p class="field-hint" id="manage-display-name-hint">
-                É o que aparece no menu e nas atividades. Vazio, usamos o seu primeiro nome.
-              </p>
-            }
-          </div>
-
-          <div class="field">
             <label class="field-label" for="manage-pronouns">
               Pronomes <span class="optional">(opcional)</span>
             </label>
@@ -87,6 +60,34 @@
             </datalist>
             @if (profileError('pronouns'); as error) {
               <p class="field-error" id="manage-pronouns-error">{{ error }}</p>
+            }
+          </div>
+
+          <!-- fica na última linha: o texto de ajuda não abre buraco ao lado -->
+          <div class="field">
+            <label class="field-label" for="manage-display-name">
+              Nome público <span class="optional">(opcional)</span>
+            </label>
+            <input
+              id="manage-display-name"
+              class="ui-input"
+              type="text"
+              autocomplete="nickname"
+              [placeholder]="firstName() || 'Ex.: Ana'"
+              [value]="account.displayName"
+              [attr.aria-invalid]="!!profileError('displayName')"
+              [attr.aria-describedby]="
+                profileError('displayName') ? 'manage-display-name-error' : 'manage-display-name-hint'
+              "
+              (input)="set('displayName', $any($event.target).value)"
+              (blur)="touch('displayName')"
+            />
+            @if (profileError('displayName'); as error) {
+              <p class="field-error" id="manage-display-name-error">{{ error }}</p>
+            } @else {
+              <p class="field-hint" id="manage-display-name-hint">
+                É o que aparece no menu e nas atividades. Vazio, usamos o seu primeiro nome.
+              </p>
             }
           </div>
 
