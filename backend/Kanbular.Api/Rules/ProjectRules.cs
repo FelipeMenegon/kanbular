@@ -1,7 +1,4 @@
-namespace Kanbular.Api.Models;
-
-public record CreateProjectRequest(string Name, string Color, string Style);
-public record UpdateProjectRequest(string Name, string Color, string Style, bool Favorite);
+namespace Kanbular.Api.Rules;
 
 public static class ProjectRules
 {

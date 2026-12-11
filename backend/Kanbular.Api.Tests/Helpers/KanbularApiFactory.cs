@@ -1,0 +1,99 @@
+using System.Net;
+using System.Text;
+using Kanbular.Api.Auth;
+using Kanbular.Api.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Kanbular.Api.Tests.Helpers;
+
+// Sobe a API inteira dentro do teste (sem abrir porta de rede nenhuma), com
+// três trocas pra ela não depender de nada de fora:
+// 1. o PostgreSQL vira um SQLite em memória;
+// 2. a Cloudflare (captcha) vira uma resposta falsa;
+// 3. o ambiente é "Testing", então o user-secrets (com as chaves de verdade) não é lido.
+//
+// WebApplicationFactory<Program>: a ferramenta do ASP.NET pra isso; Program é o Program.cs.
+public class KanbularApiFactory : WebApplicationFactory<Program>
+{
+    private readonly SqliteConnection _connection = new("DataSource=:memory:;Foreign Keys=True");
+
+    // false = a "Cloudflare" responde que é um robô
+    public bool CaptchaPasses { get; set; } = true;
+
+    public KanbularApiFactory()
+    {
+        _connection.Open();
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+
+        // qualquer chave serve: quem responde é o FakeCaptchaHandler abaixo
+        builder.UseSetting("Captcha:SecretKey", "chave-de-teste");
+
+        builder.ConfigureServices(services =>
+        {
+            // tira o PostgreSQL que o Program.cs registrou e põe o SQLite no lugar
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+            services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
+
+            // o CaptchaVerifier continua o mesmo; só a "internet" dele é falsa
+            services.AddHttpClient<CaptchaVerifier>()
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeCaptchaHandler(this));
+        });
+    }
+
+    // depois que a API sobe, cria as tabelas no SQLite
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+
+        using var scope = host.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+
+        return host;
+    }
+
+    // Um "navegador" novo: cada cliente guarda os próprios cookies, então dois
+    // clientes são duas pessoas diferentes. https porque o cookie de sessão é
+    // Secure (só viaja em HTTPS).
+    public HttpClient CreateBrowser() =>
+        CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing) _connection.Dispose();
+    }
+
+    // HttpMessageHandler: a peça que de fato manda a requisição pela rede.
+    // Esta não manda nada: responde na hora o que a Cloudflare responderia.
+    private class FakeCaptchaHandler : HttpMessageHandler
+    {
+        private readonly KanbularApiFactory _factory;
+
+        public FakeCaptchaHandler(KanbularApiFactory factory)
+        {
+            _factory = factory;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var json = _factory.CaptchaPasses ? """{"success":true}""" : """{"success":false}""";
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json"),
+            });
+        }
+    }
+}

@@ -1,6 +1,15 @@
-@Kanbular.Api_HostAddress = http://localhost:5057
+# Requisições de exemplo pro arquivo .http do VS Code / Visual Studio.
+# As rotas de dados pedem login (cookie); estas duas funcionam sem.
+@Kanbular.Api_HostAddress = https://localhost:7287
 
-GET {{Kanbular.Api_HostAddress}}/weatherforecast/
+# sem sessão: responde 401
+GET {{Kanbular.Api_HostAddress}}/api/auth/me
+Accept: application/json
+
+###
+
+# sem sessão: responde 401 (o [Authorize] barra antes do controller)
+GET {{Kanbular.Api_HostAddress}}/api/projects
 Accept: application/json
 
 ###

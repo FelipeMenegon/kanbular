@@ -1,4 +1,4 @@
-namespace Kanbular.Api.Models;
+namespace Kanbular.Api.Rules;
 
 // regras dos anexos: os mesmos valores ficam no front (shared/utils/attachments.ts)
 public static class AttachmentRules
@@ -33,4 +33,21 @@ public static class AttachmentRules
     // abrem direto no navegador; o resto sempre baixa
     public static bool OpensInline(string contentType) =>
         contentType.StartsWith("image/") || contentType == "application/pdf";
+
+    // Confere o arquivo que chegou. Devolve a mensagem de erro, ou null se
+    // estiver tudo certo. "out": além do retorno, a função entrega o nome limpo
+    // (sem pastas) e o content type que saiu da tabela acima.
+    public static string? Validate(string uploadedName, long size, out string fileName, out string contentType)
+    {
+        fileName = Path.GetFileName(uploadedName);
+        contentType = "";
+
+        if (size == 0) return "Arquivo vazio.";
+        if (size > MaxFileSize) return $"O arquivo passa de {MaxFileSize / 1024 / 1024} MB.";
+        if (!AllowedTypes.TryGetValue(Path.GetExtension(fileName), out var type))
+            return "Tipo de arquivo não permitido.";
+
+        contentType = type;
+        return null;
+    }
 }

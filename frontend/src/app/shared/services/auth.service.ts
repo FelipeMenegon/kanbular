@@ -194,9 +194,11 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
     if (purpose === 'login' && (error.status === 400 || error.status === 401)) {
       return new AuthError(MESSAGES.credentials);
     }
-    // no cadastro a API explica o problema em texto (ex.: "Esse email já está cadastrado")
+    // no cadastro a API explica o problema no campo "detail" do erro
+    // (ex.: { "detail": "Esse email já está cadastrado" })
     if (purpose === 'register' && (error.status === 400 || error.status === 409)) {
-      return new AuthError(typeof error.error === 'string' ? `${error.error}.` : MESSAGES.register);
+      const detail = error.error?.detail;
+      return new AuthError(typeof detail === 'string' ? `${detail}.` : MESSAGES.register);
     }
   }
 

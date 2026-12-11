@@ -1,6 +1,4 @@
-using System.Text.Json.Serialization;
-
-namespace Kanbular.Api.Models;
+namespace Kanbular.Api.Entities;
 
 // Um quadro da página "Meus Projetos". Cada task pertence a um projeto.
 public class Project
@@ -8,8 +6,7 @@ public class Project
     public int Id { get; set; }
 
     // dono do projeto (Users.Id): só ele vê o projeto, as tasks e os anexos.
-    // [JsonIgnore]: o front não precisa disso, ele só recebe os próprios projetos.
-    [JsonIgnore]
+    // Não vai pro front: o ProjectResponse (Dtos) não tem esse campo.
     public int OwnerId { get; set; }
 
     public string Name { get; set; } = "";

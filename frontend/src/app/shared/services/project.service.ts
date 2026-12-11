@@ -240,10 +240,11 @@ export class ProjectService {
     );
   }
 
-  // a API manda o motivo em texto (ex.: "Um projeto pode ter até 10 colunas.")
+  // a API manda o motivo no campo "detail" do erro
+  // (ex.: { "detail": "Um projeto pode ter até 10 colunas." })
   apiMessage(error: unknown, fallback: string): string {
-    const body = (error as { error?: unknown })?.error;
-    return typeof body === 'string' && body.length < 120 ? body : fallback;
+    const detail = (error as { error?: { detail?: unknown } })?.error?.detail;
+    return typeof detail === 'string' && detail.length < 120 ? detail : fallback;
   }
 
   setActive(id: number | null) {

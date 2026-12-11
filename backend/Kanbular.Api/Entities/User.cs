@@ -1,4 +1,4 @@
-namespace Kanbular.Api.Models;
+namespace Kanbular.Api.Entities;
 
 public class User
 {

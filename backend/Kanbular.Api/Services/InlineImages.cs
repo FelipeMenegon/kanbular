@@ -1,8 +1,9 @@
 using System.Text.RegularExpressions;
-using Kanbular.Api.Models;
+using Kanbular.Api.Data;
+using Kanbular.Api.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Kanbular.Api.Data;
+namespace Kanbular.Api.Services;
 
 // imagens coladas na descrição: ficam no texto como [[img:ID]], numa linha só delas
 public static partial class InlineImages

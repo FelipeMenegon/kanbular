@@ -1,4 +1,5 @@
-using Kanbular.Api.Models;
+using Kanbular.Api.Entities;
+using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Data;
