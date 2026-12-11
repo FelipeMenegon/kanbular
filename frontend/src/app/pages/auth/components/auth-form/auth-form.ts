@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { FieldTree, FormField, submit } from '@angular/forms/signals';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Captcha } from '../../../../shared/components/captcha/captcha';
 import { CAPTCHA_SITE_KEY } from '../../../../shared/config/captcha.config';
 import { AuthError, AuthService } from '../../../../shared/services/auth.service';
@@ -34,7 +34,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
 
 @Component({
   selector: 'app-auth-form',
-  imports: [FormField, Captcha],
+  imports: [FormField, Captcha, RouterLink],
   templateUrl: './auth-form.html',
   styleUrl: './auth-form.scss',
 })

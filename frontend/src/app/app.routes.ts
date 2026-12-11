@@ -44,5 +44,11 @@ export const routes: Routes = [
     canActivate: [inviteGuard],
     title: 'Convite | Kanbular',
   },
+  // termos de uso e privacidade: abre com ou sem login (o cadastro linka pra cá)
+  {
+    path: 'terms',
+    loadComponent: () => import('./pages/terms/terms').then((m) => m.Terms),
+    title: 'Termos de Uso e Privacidade | Kanbular',
+  },
   { path: '**', redirectTo: '' },
 ];
