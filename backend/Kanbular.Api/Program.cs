@@ -3,6 +3,7 @@ using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Rules;
 using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<AttachmentService>();
+builder.Services.AddScoped<CollaborationService>();
 
 // quem faz o hash das senhas (o AuthService recebe pronto pelo construtor)
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -61,6 +63,18 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+
+    // Códigos de colaboração: 20 por minuto por endereço. Folga pra quem erra
+    // a digitação, mas inviável pra testar os ~850 bilhões de códigos.
+    options.AddPolicy(CollabRules.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
             }));
