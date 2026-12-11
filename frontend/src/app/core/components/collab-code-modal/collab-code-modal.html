@@ -3,35 +3,23 @@
     class="modal"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="collab-code-title"
-    aria-describedby="collab-code-description"
+    aria-label="Seu código de colaborador"
     (click)="$event.stopPropagation()"
   >
-    <div class="modal-header">
-      <div class="modal-heading">
-        <span class="modal-icon material-symbols-outlined" aria-hidden="true">qr_code_2</span>
-        <div>
-          <h2 id="collab-code-title">Seu código de colaborador</h2>
-          <p id="collab-code-description">Quem tiver o código ou ler o QR code pode te enviar uma solicitação.</p>
-        </div>
-      </div>
-
-      <button type="button" class="icon-button" aria-label="Fechar" (click)="close()">
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </button>
-    </div>
-
     <div class="modal-body">
       @if (qr(); as qr) {
         <!-- primeiro o código, pra digitar ou ditar; depois o QR, pra câmera -->
         <p class="section-label">Seu código</p>
-        <div class="code-row">
-          <span class="code" aria-label="Código">{{ shownCode() }}</span>
-          <button type="button" class="ui-button" (click)="copy(shownCode(), 'Código')">
-            <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-            Copiar
-          </button>
-        </div>
+        <!-- o próprio código é o botão: um clique copia -->
+        <button
+          type="button"
+          class="code"
+          title="Clique para copiar"
+          [attr.aria-label]="'Copiar o código ' + shownCode()"
+          (click)="copy(shownCode(), 'Código')"
+        >
+          {{ shownCode() }}
+        </button>
 
         <div class="or-divider" aria-hidden="true"><span>ou</span></div>
 
