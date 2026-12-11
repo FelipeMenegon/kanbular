@@ -17,7 +17,8 @@
     }
   </button>
 } @else {
-  <section class="collab" aria-labelledby="collab-title">
+  <!-- ao recolher, o cartão encolhe até o lugar do botão antes de sair (ver "closing" no scss) -->
+  <section class="collab" aria-labelledby="collab-title" animate.leave="closing">
     <!-- pedidos que chegaram: só aparece quando tem algum -->
     @if (received().length) {
       <div class="requests" aria-live="polite">
