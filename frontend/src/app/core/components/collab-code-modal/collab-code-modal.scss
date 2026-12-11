@@ -136,6 +136,30 @@
     background-color: var(--surface-muted);
     animation: pulse 1.2s ease-in-out infinite;
   }
+
+  // não deu pra buscar o código: o aviso ocupa o lugar do QR
+  &.failed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+
+    text-align: center;
+    background-color: var(--surface-muted);
+
+    > .material-symbols-outlined {
+      font-size: 28px;
+      color: var(--high);
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+  }
 }
 
 .code-row {

@@ -47,6 +47,15 @@
           <span class="material-symbols-outlined" aria-hidden="true">link</span>
           <span class="link-text">{{ link() }}</span>
         </button>
+      } @else if (collab.codeError(); as error) {
+        <div class="qr failed" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ error }}</p>
+          <button type="button" class="ui-button" (click)="collab.fetchCode()">
+            <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            Tentar de novo
+          </button>
+        </div>
       } @else {
         <div class="qr placeholder" aria-label="Carregando o código"></div>
       }
