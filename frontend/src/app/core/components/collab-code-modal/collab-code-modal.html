@@ -39,11 +39,6 @@
             <rect [attr.width]="qr.size" [attr.height]="qr.size" fill="#fff" />
             <path [attr.d]="qr.path" fill="#111" />
           </svg>
-
-          <button type="button" class="link-button" (click)="copy(link(), 'Link do convite')">
-            <span class="material-symbols-outlined" aria-hidden="true">link</span>
-            <span class="link-text">{{ link() }}</span>
-          </button>
         </section>
       } @else if (collab.codeError(); as error) {
         <div class="qr failed" role="alert">
@@ -69,10 +64,23 @@
           </button>
         </div>
       } @else {
-        <button type="button" class="ui-button ghost" [disabled]="!code()" (click)="confirming.set(true)">
-          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-          Gerar novo código
-        </button>
+        <div class="footer-left">
+          <button type="button" class="ui-button ghost" [disabled]="!code()" (click)="confirming.set(true)">
+            <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            Gerar novo código
+          </button>
+          <!-- o link do convite (o mesmo que está dentro do QR), pra mandar por mensagem -->
+          <button
+            type="button"
+            class="ui-button ghost"
+            title="Copiar link de convite"
+            [disabled]="!code()"
+            (click)="copy(link(), 'Link do convite')"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">link</span>
+            Copiar link
+          </button>
+        </div>
         <button type="button" class="ui-button primary" (click)="close()">Pronto</button>
       }
     </div>
