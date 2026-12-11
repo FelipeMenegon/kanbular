@@ -64,19 +64,14 @@ public class AuthService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
 
         // conta criada pelo Google não tem senha: só entra pelo Google
-        var passwordOk =
-            user is not null &&
-            !string.IsNullOrEmpty(user.PasswordHash) &&
-            _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) != PasswordVerificationResult.Failed;
-
-        if (!passwordOk)
+        if (user is null || !PasswordMatches(user, request.Password))
         {
             // sem o e-mail no log: log não é lugar de dado pessoal
             _logger.LogWarning("Login recusado: e-mail ou senha incorretos");
             throw new UnauthorizedException(InvalidCredentials);
         }
 
-        _logger.LogInformation("Usuário {UserId} entrou com e-mail e senha", user!.Id);
+        _logger.LogInformation("Usuário {UserId} entrou com e-mail e senha", user.Id);
         return UserResponse.From(user);
     }
 
@@ -87,17 +82,68 @@ public class AuthService
         return user is null ? null : UserResponse.From(user);
     }
 
-    // por enquanto só o nome; trocar e-mail pediria confirmação por e-mail
-    public async Task<UserResponse> UpdateNameAsync(int userId, string name)
+    // nome completo, nome público, pronomes e cargo. Campo null fica como está.
+    public async Task<UserResponse> UpdateProfileAsync(int userId, UpdateProfileRequest request)
     {
-        if (AuthRules.ValidateName(name) is { } error) throw new BadRequestException(error);
+        if (AuthRules.ValidateProfile(request.Name, request.DisplayName, request.Pronouns, request.JobTitle) is { } error)
+            throw new BadRequestException(error);
 
-        var user = await _db.Users.FindAsync(userId)
-            ?? throw new UnauthorizedException("A conta não existe mais.");
+        var user = await FindUserAsync(userId);
 
-        user.Name = name.Trim();
+        user.Name = request.Name.Trim();
+        user.DisplayName = request.DisplayName?.Trim() ?? user.DisplayName;
+        user.Pronouns = request.Pronouns?.Trim() ?? user.Pronouns;
+        user.JobTitle = request.JobTitle?.Trim() ?? user.JobTitle;
         await _db.SaveChangesAsync();
 
+        return UserResponse.From(user);
+    }
+
+    // Senha errada aqui é 400, não 401: o 401 faria o front achar que a
+    // sessão acabou e mandar a pessoa pro login.
+    public async Task<UserResponse> ChangePasswordAsync(int userId, ChangePasswordRequest request)
+    {
+        var user = await FindUserAsync(userId);
+
+        // conta do Google sem senha ainda: pode criar a primeira sem a atual
+        if (!string.IsNullOrEmpty(user.PasswordHash) && !PasswordMatches(user, request.CurrentPassword))
+            throw new BadRequestException("Senha atual incorreta", code: "password");
+
+        if (AuthRules.ValidatePassword(request.NewPassword) is { } error)
+            throw new BadRequestException(error);
+
+        user.PasswordHash = _hasher.HashPassword(user, request.NewPassword);
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation("Usuário {UserId} trocou a senha", user.Id);
+        return UserResponse.From(user);
+    }
+
+    // Ainda não manda e-mail de confirmação pro endereço novo (a API não envia
+    // e-mails): por isso pede a senha, pra só a dona da conta conseguir trocar.
+    public async Task<UserResponse> ChangeEmailAsync(int userId, ChangeEmailRequest request)
+    {
+        var user = await FindUserAsync(userId);
+
+        if (string.IsNullOrEmpty(user.PasswordHash))
+            throw new BadRequestException("Crie uma senha antes de trocar o e-mail");
+
+        if (!PasswordMatches(user, request.Password))
+            throw new BadRequestException("Senha incorreta", code: "password");
+
+        if (AuthRules.ValidateEmail(request.NewEmail) is { } error)
+            throw new BadRequestException(error);
+
+        var email = AuthRules.NormalizeEmail(request.NewEmail);
+        if (email == user.Email) return UserResponse.From(user);
+
+        if (await _db.Users.AnyAsync(u => u.Email == email))
+            throw new ConflictException("Esse email já está cadastrado");
+
+        user.Email = email;
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation("Usuário {UserId} trocou o e-mail", user.Id);
         return UserResponse.From(user);
     }
 
@@ -122,4 +168,17 @@ public class AuthService
         _logger.LogInformation("Usuário {UserId} entrou pelo Google", user.Id);
         return UserResponse.From(user);
     }
+
+    // ---------- ajudantes (private: só esta classe usa) ----------
+
+    // a pessoa está logada, mas a conta pode ter sido apagada nesse meio tempo
+    private async Task<User> FindUserAsync(int userId) =>
+        await _db.Users.FindAsync(userId)
+            ?? throw new UnauthorizedException("A conta não existe mais.");
+
+    // conta sem senha (Google) nunca "acerta" a senha
+    private bool PasswordMatches(User user, string? password) =>
+        !string.IsNullOrEmpty(user.PasswordHash) &&
+        !string.IsNullOrEmpty(password) &&
+        _hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
 }

@@ -4,6 +4,7 @@ using Kanbular.Api.Data;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
 using Kanbular.Api.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Services: as regras do app. AddScoped = um objeto novo por requisição,
 // o mesmo tempo de vida do AppDbContext que eles usam.
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<AttachmentService>();
@@ -78,6 +80,28 @@ var authentication = builder.Services
         {
             context.Response.StatusCode = 401;
             return Task.CompletedTask;
+        };
+
+        // Roda em toda requisição que chega com o cookie, logo depois de ele
+        // ser decifrado: confere se a sessão do crachá ainda está na tabela.
+        // Se foi encerrada (em "Gerenciar conta" ou trocando a senha), o
+        // cookie deixa de valer e é apagado: a requisição segue como anônima
+        // e as rotas com [Authorize] respondem 401.
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var principal = context.Principal;
+            var sessionId = principal?.GetSessionId();
+            var sessions = context.HttpContext.RequestServices.GetRequiredService<SessionService>();
+
+            // sessionId null = cookie de antes das sessões existirem: pede login de novo
+            var valid = principal is not null && sessionId is not null &&
+                await sessions.ValidateAsync(principal.GetUserId(), sessionId.Value);
+
+            if (!valid)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
         };
     })
     // cookie de passagem do login com Google: guarda por alguns minutos o que

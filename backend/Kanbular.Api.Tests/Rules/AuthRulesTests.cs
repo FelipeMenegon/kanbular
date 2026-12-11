@@ -37,6 +37,16 @@ public class AuthRulesTests
         Assert.Equal("Nome pode ter no máximo 80 caracteres", AuthRules.ValidateName(name));
     }
 
+    [Theory]
+    [InlineData("Ana", "", "", "", null)]
+    [InlineData("", "Ana", "", "", "Nome é obrigatório")]
+    [InlineData("Ana", "Um nome público grande demais pro limite!", "", "", "Nome público pode ter no máximo 40 caracteres")]
+    [InlineData("Ana", "", "ela/dela e mais um monte de coisa", "", "Pronomes podem ter no máximo 30 caracteres")]
+    public void The_profile_checks_each_field(string name, string displayName, string pronouns, string jobTitle, string? expected)
+    {
+        Assert.Equal(expected, AuthRules.ValidateProfile(name, displayName, pronouns, jobTitle));
+    }
+
     [Fact]
     public void Emails_are_compared_without_spaces_and_case()
     {

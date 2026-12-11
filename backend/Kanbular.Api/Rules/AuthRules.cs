@@ -6,6 +6,9 @@ namespace Kanbular.Api.Rules;
 public static class AuthRules
 {
     public const int NameMaxLength = 80;
+    public const int DisplayNameMaxLength = 40;
+    public const int PronounsMaxLength = 30;
+    public const int JobTitleMaxLength = 80;
     public const int EmailMaxLength = 254;
     public const int PasswordMinLength = 6;
 
@@ -24,22 +27,44 @@ public static class AuthRules
     }
 
     // devolve a mensagem de erro, ou null se estiver tudo certo
-    public static string? ValidateRegister(string? name, string? email, string? password)
+    public static string? ValidateEmail(string? email)
     {
-        if (ValidateName(name) is { } nameError) return nameError;
-
         if (string.IsNullOrWhiteSpace(email)) return "Email é obrigatório";
 
         var normalized = NormalizeEmail(email);
         if (normalized.Length > EmailMaxLength) return $"Email pode ter no máximo {EmailMaxLength} caracteres";
         if (!new EmailAddressAttribute().IsValid(normalized)) return "Email inválido";
 
+        return null;
+    }
+
+    // devolve a mensagem de erro, ou null se estiver tudo certo
+    public static string? ValidatePassword(string? password)
+    {
         if (string.IsNullOrWhiteSpace(password)) return "Senha é obrigatória";
         if (password.Length < PasswordMinLength) return $"Senha deve ter pelo menos {PasswordMinLength} caracteres";
         if (password.Length > PasswordMaxLength) return $"Senha pode ter no máximo {PasswordMaxLength} caracteres";
         if (!password.Any(char.IsDigit)) return "Senha precisa ter pelo menos um número";
         if (!password.Any(c => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c)))
             return "Senha precisa ter pelo menos um caractere especial";
+
+        return null;
+    }
+
+    // devolve a mensagem de erro, ou null se estiver tudo certo
+    public static string? ValidateRegister(string? name, string? email, string? password) =>
+        ValidateName(name) ?? ValidateEmail(email) ?? ValidatePassword(password);
+
+    // nome público, pronomes e cargo são opcionais: só o tamanho importa
+    public static string? ValidateProfile(string? name, string? displayName, string? pronouns, string? jobTitle)
+    {
+        if (ValidateName(name) is { } nameError) return nameError;
+        if (displayName?.Trim().Length > DisplayNameMaxLength)
+            return $"Nome público pode ter no máximo {DisplayNameMaxLength} caracteres";
+        if (pronouns?.Trim().Length > PronounsMaxLength)
+            return $"Pronomes podem ter no máximo {PronounsMaxLength} caracteres";
+        if (jobTitle?.Trim().Length > JobTitleMaxLength)
+            return $"Cargo pode ter no máximo {JobTitleMaxLength} caracteres";
 
         return null;
     }

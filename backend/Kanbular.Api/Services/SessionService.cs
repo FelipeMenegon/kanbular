@@ -1,0 +1,96 @@
+using Kanbular.Api.Data;
+using Kanbular.Api.Dtos;
+using Kanbular.Api.Entities;
+using Kanbular.Api.Errors;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kanbular.Api.Services;
+
+// Sessões conectadas: cada login vira uma linha na tabela UserSessions, e o
+// id dessa linha vai no crachá do cookie (claim "sid", ver UserClaims).
+// A cada requisição o cookie é conferido com a tabela (ValidateAsync): apagar
+// a linha encerra aquela sessão, mesmo que o cookie ainda esteja no navegador.
+public class SessionService
+{
+    // de quanto em quanto tempo atualiza o "visto por último". Gravar a cada
+    // requisição pesaria no banco à toa: a tela só mostra "há 5 min", "há 2 h"...
+    private static readonly TimeSpan LastSeenStep = TimeSpan.FromMinutes(5);
+
+    private const int UserAgentMaxLength = 300;
+
+    private readonly AppDbContext _db;
+
+    public SessionService(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    // chamado no login, no cadastro e no Google: devolve o id da sessão nova
+    public async Task<Guid> CreateAsync(int userId, string? userAgent)
+    {
+        var agent = userAgent ?? "";
+        var session = new UserSession
+        {
+            UserId = userId,
+            UserAgent = agent.Length > UserAgentMaxLength ? agent[..UserAgentMaxLength] : agent,
+        };
+
+        _db.Sessions.Add(session);
+        await _db.SaveChangesAsync();
+
+        return session.Id;
+    }
+
+    // a sessão do cookie ainda existe? (false = foi encerrada ou a conta sumiu)
+    public async Task<bool> ValidateAsync(int userId, Guid sessionId)
+    {
+        var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId);
+        if (session is null) return false;
+
+        var now = DateTime.UtcNow;
+        if (now - session.LastSeenAt > LastSeenStep)
+        {
+            session.LastSeenAt = now;
+            await _db.SaveChangesAsync();
+        }
+
+        return true;
+    }
+
+    // a mais usada primeiro; "Current" marca a deste navegador
+    public async Task<List<SessionResponse>> ListAsync(int userId, Guid currentSessionId)
+    {
+        var sessions = await _db.Sessions
+            .Where(s => s.UserId == userId)
+            .ToListAsync();
+
+        return sessions
+            .OrderByDescending(s => s.Id == currentSessionId)
+            .ThenByDescending(s => s.LastSeenAt)
+            .Select(s => SessionResponse.From(s, currentSessionId))
+            .ToList();
+    }
+
+    // encerrar uma sessão de outro lugar. A própria sai pelo "Sair" (logout).
+    public async Task EndAsync(int userId, Guid sessionId, Guid currentSessionId)
+    {
+        if (sessionId == currentSessionId)
+            throw new BadRequestException("Pra encerrar esta sessão, use Sair");
+
+        var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId)
+            ?? throw new NotFoundException("Sessão não encontrada");
+
+        _db.Sessions.Remove(session);
+        await _db.SaveChangesAsync();
+    }
+
+    // "sair de todos os outros lugares" (e depois de trocar a senha)
+    public async Task<int> EndOthersAsync(int userId, Guid currentSessionId) =>
+        await _db.Sessions
+            .Where(s => s.UserId == userId && s.Id != currentSessionId)
+            .ExecuteDeleteAsync();
+
+    // logout: apaga a linha desta sessão (se ainda existir)
+    public async Task EndCurrentAsync(Guid sessionId) =>
+        await _db.Sessions.Where(s => s.Id == sessionId).ExecuteDeleteAsync();
+}
