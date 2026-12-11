@@ -4,10 +4,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ThemeIcon } from '../../shared/components/theme-icon/theme-icon';
 import { ThemeService } from '../../shared/services/theme.service';
 
-// Dados que aparecem no texto. Troque o e-mail pelo endereço real que vai
-// receber pedidos de privacidade (LGPD) antes de publicar o site.
+// Dados que aparecem no texto. Antes de publicar o site, troque:
+// - controller: quem responde pelos dados (LGPD, art. 9º, III). Pessoa física:
+//   nome completo. Empresa: razão social e CNPJ.
+// - contactEmail: o e-mail real que vai receber pedidos de privacidade.
+// Mudou o texto dos termos? Atualize updatedAt também.
 const LEGAL = {
   updatedAt: '10 de dezembro de 2026',
+  controller: 'Kanbular',
   contactEmail: 'contato@exemplo.com',
 };
 
