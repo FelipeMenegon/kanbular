@@ -11,7 +11,7 @@ import { TaskService } from './shared/services/task.service';
 import { ShortcutService } from './shared/services/shortcut.service';
 
 // telas que ocupam a janela toda, sem header, menu lateral nem loader do quadro
-const BARE_PAGES = ['/login'];
+const BARE_PAGES = ['/login', '/terms'];
 
 @Component({
   imports: [Header, MenuBar, RouterOutlet, ToastContainer, BoardLoader],

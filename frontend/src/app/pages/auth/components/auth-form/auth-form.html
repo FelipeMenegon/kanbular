@@ -192,6 +192,20 @@
       Continuar com o Google
     </button>
 
+    <!-- aceite dos termos: criar a conta (pelo botão ou pelo Google) vale como
+         concordância. Abre em outra aba pra não perder o que já foi digitado -->
+    @if (isRegister()) {
+      <div class="collapse" animate.enter="opening" animate.leave="closing">
+        <p class="legal">
+          Ao criar uma conta, você concorda com os
+          <a routerLink="/terms" target="_blank" rel="noopener">Termos de Uso</a>
+          e a
+          <a routerLink="/terms" fragment="privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+          do Kanbular.
+        </p>
+      </div>
+    }
+
     <p class="status" aria-live="polite">{{ status() }}</p>
   </form>
 </div>

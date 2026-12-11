@@ -1,0 +1,359 @@
+// Tela cheia como a do login: fundo pontilhado de quadro, o texto num card e
+// o índice fixo do lado. No celular o índice vira um bloco acima do texto.
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.terms {
+  --edge: clamp(20px, 5vw, 72px);
+
+  min-height: 100%;
+  background-color: var(--surface-muted);
+  background-image:
+    radial-gradient(circle at 12% 0%, var(--accent-soft), transparent 40%),
+    radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    18px 18px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px var(--edge);
+
+  background-color: color-mix(in srgb, var(--surface-muted) 82%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-link {
+  display: flex;
+  border-radius: 8px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.logo {
+  width: 140px;
+  height: auto;
+  // o PNG tem respiro transparente à esquerda (ver auth.scss)
+  margin-left: -17px;
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  app-theme-icon {
+    font-size: 28px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 1px;
+  }
+}
+
+.hero {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px var(--edge) 32px;
+
+  h1 {
+    max-width: 720px;
+    font-size: clamp(28px, 3.4vw, 40px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+}
+
+.lead {
+  max-width: 620px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip,
+.updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+.chip {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  color: var(--text-muted);
+  background-color: var(--chip);
+}
+
+.updated {
+  color: var(--accent-text);
+  background-color: var(--accent-tint);
+
+  .material-symbols-outlined {
+    font-size: 14px;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--edge) 48px;
+}
+
+.toc {
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: toc;
+  }
+
+  li {
+    counter-increment: toc;
+  }
+
+  a {
+    display: flex;
+    gap: 8px;
+    padding: 6px 10px;
+
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 8px;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+
+    &::before {
+      content: counter(toc);
+      min-width: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-faint);
+    }
+
+    &:hover {
+      color: var(--text);
+      background-color: var(--surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.toc-title {
+  margin-bottom: 8px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.doc {
+  padding: 36px clamp(20px, 4vw, 48px);
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-modal);
+
+  section {
+    // a barra do topo é fixa: o título não some embaixo dela ao pular pra seção
+    scroll-margin-top: 88px;
+
+    & + section {
+      margin-top: 32px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+    }
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  h3 {
+    margin: 20px 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  p,
+  li {
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  p + p,
+  p + ul,
+  ul + p {
+    margin-top: 10px;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  li::marker {
+    color: var(--accent-text);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// número da seção num selinho, como o código de uma tarefa
+.num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background-color: var(--accent-tint);
+  border-radius: 7px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--edge) 40px;
+
+  font-size: 13px;
+  color: var(--text-faint);
+
+  a {
+    color: var(--text-muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .toc {
+    position: static;
+    max-height: none;
+    padding: 16px 8px;
+
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+
+    ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+  }
+
+  .hero {
+    padding-top: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    scroll-behavior: auto;
+  }
+}

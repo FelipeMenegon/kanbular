@@ -367,6 +367,27 @@ form {
   }
 }
 
+// aviso de aceite dos termos, embaixo dos botões do cadastro
+.legal {
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-muted);
+
+  a {
+    font-weight: 500;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+  }
+}
+
 // cores e fonte do botão oficial do Google (claro e escuro)
 .google {
   display: flex;
