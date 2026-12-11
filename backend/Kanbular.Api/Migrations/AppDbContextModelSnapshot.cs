@@ -59,6 +59,36 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Columns");
                 });
 
+            modelBuilder.Entity("Kanbular.Api.Entities.Collaboration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("AddresseeId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RequesterId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddresseeId");
+
+                    b.HasIndex("RequesterId", "AddresseeId")
+                        .IsUnique();
+
+                    b.ToTable("Collaborations");
+                });
+
             modelBuilder.Entity("Kanbular.Api.Entities.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -232,6 +262,10 @@ namespace Kanbular.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CollabCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -263,6 +297,9 @@ namespace Kanbular.Api.Migrations
                         .HasColumnType("character varying(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CollabCode")
+                        .IsUnique();
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -302,6 +339,21 @@ namespace Kanbular.Api.Migrations
                     b.HasOne("Kanbular.Api.Entities.Project", null)
                         .WithMany("Columns")
                         .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.Collaboration", b =>
+                {
+                    b.HasOne("Kanbular.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AddresseeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kanbular.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -21,5 +21,10 @@ public class User
     // vazio = conta criada pelo Google, que ainda não tem senha
     public string PasswordHash { get; set; } = "";
 
+    // código pra receber pedidos de colaboração (ver CollabRules). Único no
+    // banco. null = a pessoa ainda não abriu o "Gere um código": é criado na
+    // primeira vez que ela pede, e pode ser trocado por um novo.
+    public string? CollabCode { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

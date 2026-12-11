@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<TaskAttachment> Attachments => Set<TaskAttachment>();
     public DbSet<TaskEvent> TaskEvents => Set<TaskEvent>();
     public DbSet<BoardColumn> Columns => Set<BoardColumn>();
+    public DbSet<Collaboration> Collaborations => Set<Collaboration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,6 +27,33 @@ public class AppDbContext : DbContext
             entity.Property(u => u.DisplayName).HasMaxLength(AuthRules.DisplayNameMaxLength);
             entity.Property(u => u.Pronouns).HasMaxLength(AuthRules.PronounsMaxLength);
             entity.Property(u => u.JobTitle).HasMaxLength(AuthRules.JobTitleMaxLength);
+
+            // índice único: o banco recusa dois usuários com o mesmo código.
+            // É ele que garante "não pode repetir" (o sorteio só torna raro).
+            entity.Property(u => u.CollabCode).HasMaxLength(CollabRules.CodeLength);
+            entity.HasIndex(u => u.CollabCode).IsUnique();
+        });
+
+        modelBuilder.Entity<Collaboration>(entity =>
+        {
+            // duas chaves estrangeiras pra mesma tabela: quem pediu e quem recebeu.
+            // Apagar qualquer um dos dois apaga o pedido/colaboração.
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(c => c.RequesterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(c => c.AddresseeId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // um pedido só por par (quem pediu -> quem recebeu). O caminho
+            // contrário (B -> A quando A -> B já existe) o service trata.
+            entity.HasIndex(c => new { c.RequesterId, c.AddresseeId }).IsUnique();
+
+            // "pedidos que eu recebi"
+            entity.HasIndex(c => c.AddresseeId);
         });
 
         modelBuilder.Entity<UserSession>(entity =>
