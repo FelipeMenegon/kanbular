@@ -253,63 +253,6 @@
   border-radius: 50%;
 }
 
-/* ---------- link pra Gerenciar conta ---------- */
-
-.manage-link {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 22px;
-  padding: 12px 14px;
-
-  color: var(--text);
-  text-decoration: none;
-  background-color: var(--surface-muted);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
-
-  > .material-symbols-outlined {
-    font-size: 22px;
-    color: var(--accent-text);
-
-    &:last-child {
-      margin-left: auto;
-      color: var(--text-faint);
-    }
-  }
-
-  &:hover {
-    background-color: var(--surface-hover);
-    border-color: var(--accent-border);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-text);
-    outline-offset: 2px;
-  }
-}
-
-.manage-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-
-  strong {
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  span {
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--text-muted);
-  }
-}
-
 .profile-pronouns {
   margin-left: 6px;
   font-size: 13px;
