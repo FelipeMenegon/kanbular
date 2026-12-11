@@ -55,20 +55,25 @@
     }
 
     <form class="add" novalidate (submit)="send($event)">
-      <label class="collab-label" id="collab-title" for="collab-code">Adicione um colaborador</label>
-      <div class="add-row">
+      <div class="collab-head">
+        <span class="head-icon material-symbols-outlined" aria-hidden="true">group_add</span>
+        <label class="collab-title" id="collab-title" for="collab-code">Adicione um colaborador</label>
+      </div>
+
+      <!-- campo e botão de enviar formam uma peça só -->
+      <div class="code-field" [class.invalid]="invalid()">
         <input
           id="collab-code"
           class="code-input"
           type="text"
-          placeholder="Código, ex.: 7X3Q-9MKA"
+          placeholder="Ex.: 7X3Q-9MKA"
           maxlength="12"
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
           [value]="code()"
           [attr.aria-invalid]="invalid()"
-          aria-describedby="collab-hint"
+          [attr.aria-describedby]="invalid() ? 'collab-hint' : null"
           (input)="onInput($any($event.target).value)"
         />
         <button
@@ -81,9 +86,10 @@
           <span class="material-symbols-outlined" aria-hidden="true">send</span>
         </button>
       </div>
-      <p class="hint" id="collab-hint" [class.error]="invalid()">
-        {{ invalid() ? 'Confira o código: são 8 letras e números.' : 'Peça o código para a pessoa.' }}
-      </p>
+      <!-- só aparece quando o código está errado -->
+      @if (invalid()) {
+        <p class="hint" id="collab-hint" role="alert">Confira o código: são 8 letras e números.</p>
+      }
     </form>
 
     <div class="divider" aria-hidden="true"><span>ou</span></div>

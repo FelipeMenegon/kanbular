@@ -18,11 +18,14 @@ $margin: 14px;
 .collab {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 
-  padding: 14px 12px 12px;
+  padding: 12px;
 
-  background-color: var(--surface-muted);
+  // um brilho leve da cor de destaque no topo, sumindo pra baixo
+  background:
+    linear-gradient(to bottom, var(--accent-tint), transparent 70%),
+    var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: 14px;
 
@@ -151,56 +154,94 @@ $margin: 14px;
 .add {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
-.add-row {
+// título: ícone num quadradinho da cor de destaque + texto
+.collab-head {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 9px;
 }
 
-.code-input {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  padding: 0 10px;
+.head-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 
-  font-family: inherit;
+  width: 28px;
+  height: 28px;
+
+  font-size: 17px;
+  color: var(--accent-text);
+  background-color: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+}
+
+.collab-title {
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--text);
+}
+
+// a "caixa" é o div: o input fica sem borda dentro dele, ao lado do botão
+.code-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  height: 38px;
+  padding: 3px 3px 3px 11px;
 
   background-color: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  outline: none;
+  border-radius: 10px;
 
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 
-  &::placeholder {
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--text-faint);
-  }
-
   &:hover {
     border-color: var(--border-hover);
   }
 
-  &:focus {
+  // :focus-within = "algum filho está com foco" (aqui, o input)
+  &:focus-within {
     border-color: var(--accent-text);
     box-shadow: 0 0 0 3px var(--accent-ring);
   }
 
-  &[aria-invalid='true'] {
+  &.invalid {
     border-color: var(--high);
 
-    &:focus {
+    &:focus-within {
       box-shadow: 0 0 0 3px var(--high-bg);
     }
+  }
+}
+
+.code-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text);
+
+  background: transparent;
+  border: none;
+  outline: none;
+
+  &::placeholder {
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: var(--text-faint);
   }
 }
 
@@ -209,13 +250,13 @@ $margin: 14px;
   place-items: center;
   flex-shrink: 0;
 
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
 
   color: var(--text-on-accent);
   background: linear-gradient(135deg, var(--accent), var(--menu-indicator));
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   cursor: pointer;
 
   transition:
@@ -224,7 +265,7 @@ $margin: 14px;
     box-shadow 0.2s;
 
   .material-symbols-outlined {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   &:hover:not(:disabled) {
@@ -240,20 +281,23 @@ $margin: 14px;
     box-shadow: 0 0 0 3px var(--accent-ring);
   }
 
+  // sem código digitado: botão apagado, sem gradiente
   &:disabled {
-    opacity: 0.4;
+    color: var(--text-faint);
+    background: var(--surface-muted);
     cursor: not-allowed;
   }
 }
 
+// mensagem de erro (só existe quando o código está errado)
 .hint {
+  margin-top: -4px;
+
   font-size: 11px;
   line-height: 1.35;
-  color: var(--text-faint);
+  color: var(--high);
 
-  &.error {
-    color: var(--high);
-  }
+  animation: appear 0.2s ease-out;
 }
 
 /* ---------- "ou" ---------- */
@@ -262,6 +306,8 @@ $margin: 14px;
   display: flex;
   align-items: center;
   gap: 10px;
+
+  margin: -2px 0;
 
   font-size: 11px;
   font-weight: 500;
@@ -272,7 +318,7 @@ $margin: 14px;
     content: '';
     flex: 1;
     height: 1px;
-    background-color: var(--border-strong);
+    background-color: var(--border);
   }
 }
 
