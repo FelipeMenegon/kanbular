@@ -29,6 +29,7 @@ export class CollaborationService {
   // o meu código; null até abrir a janela "Gere um código" pela primeira vez
   readonly code = signal<string | null>(null);
   readonly codeOpen = signal(false);
+  readonly codeError = signal<string | null>(null);
 
   constructor() {
     // entrou: busca as listas. Saiu: esquece tudo da conta anterior
@@ -61,12 +62,17 @@ export class CollaborationService {
 
   openCode() {
     this.codeOpen.set(true);
-    if (!this.code()) {
-      this.http.get<{ code: string }>(`${this.api}/code`).subscribe({
-        next: ({ code }) => this.code.set(code),
-        error: (error) => this.toast.error(apiMessage(error, 'Não foi possível carregar seu código.')),
-      });
-    }
+    if (!this.code()) this.fetchCode();
+  }
+
+  // busca o código; se falhar, a janela mostra o erro e um "Tentar de novo"
+  // (em vez de ficar carregando pra sempre)
+  fetchCode() {
+    this.codeError.set(null);
+    this.http.get<{ code: string }>(`${this.api}/code`).subscribe({
+      next: ({ code }) => this.code.set(code),
+      error: (error) => this.codeError.set(apiMessage(error, 'Não foi possível carregar seu código.')),
+    });
   }
 
   closeCode() {
