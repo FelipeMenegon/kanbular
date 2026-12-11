@@ -108,6 +108,15 @@ export class AccountService {
     }
   }
 
+  // conta excluída: apaga a cor e a foto que ficavam neste navegador
+  forgetSaved(userId: number) {
+    try {
+      localStorage.removeItem(storageKey(userId));
+    } catch {
+      // storage bloqueado: não tinha nada guardado
+    }
+  }
+
   private fromSession(user: SessionUser): Account {
     const saved = this.saved(user.id);
     return {

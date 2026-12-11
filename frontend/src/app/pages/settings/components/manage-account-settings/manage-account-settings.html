@@ -464,5 +464,83 @@
         </li>
       </ul>
     </section>
+
+    <!-- excluir conta: salva na hora e não tem volta, por isso pede confirmação -->
+    <section class="card danger-zone" aria-labelledby="delete-title">
+      <div class="card-head">
+        <div>
+          <h2 id="delete-title">
+            <span class="material-symbols-outlined" aria-hidden="true">delete_forever</span>
+            Excluir conta
+          </h2>
+          <p>
+            Apaga sua conta e tudo que é seu: projetos, tarefas, anexos, histórico, colaborações e
+            sessões. Não dá para desfazer.
+          </p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row block">
+          <div class="row-line">
+            <span class="row-text">
+              <span class="row-title">Excluir minha conta</span>
+              <span class="row-hint">
+                Os colaboradores perdem o acesso ao que você compartilhou com eles.
+              </span>
+            </span>
+            @if (!deleting()) {
+              <button type="button" class="ui-button danger" (click)="openDelete()">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                Excluir conta
+              </button>
+            }
+          </div>
+
+          @if (deleting()) {
+            <form class="inline-form" novalidate (submit)="deleteAccount($event)">
+              <div class="fields">
+                <div class="field wide">
+                  <label class="field-label" for="manage-delete-confirmation">
+                    {{ hasPassword() ? 'Sua senha' : 'Digite o e-mail da conta (' + user()?.email + ')' }}
+                  </label>
+                  <input
+                    id="manage-delete-confirmation"
+                    class="ui-input"
+                    [type]="hasPassword() ? 'password' : 'email'"
+                    [attr.autocomplete]="hasPassword() ? 'current-password' : 'off'"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    [formField]="deleteForm.confirmation"
+                    [attr.aria-describedby]="
+                      fieldError(deleteForm.confirmation) ? 'manage-delete-error' : 'manage-delete-hint'
+                    "
+                  />
+                  @if (fieldError(deleteForm.confirmation); as error) {
+                    <p class="field-error" id="manage-delete-error">{{ error }}</p>
+                  } @else {
+                    <p class="field-hint" id="manage-delete-hint">
+                      Depois de confirmar, seus dados são apagados na hora e você volta para a tela
+                      de entrar.
+                    </p>
+                  }
+                </div>
+              </div>
+
+              @if (deleteError(); as error) {
+                <p class="form-error" role="alert">{{ error }}</p>
+              }
+
+              <div class="form-actions">
+                <button type="button" class="ui-button ghost" (click)="closeDelete()">Cancelar</button>
+                <button type="submit" class="ui-button danger" [disabled]="deleteForm().submitting()">
+                  {{ deleteForm().submitting() ? 'Excluindo…' : 'Excluir para sempre' }}
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+      </ul>
+    </section>
   </div>
 </div>

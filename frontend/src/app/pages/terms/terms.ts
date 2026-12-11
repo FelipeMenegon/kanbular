@@ -8,9 +8,10 @@ import { ThemeService } from '../../shared/services/theme.service';
 // - controller: quem responde pelos dados (LGPD, art. 9º, III). Pessoa física:
 //   nome completo. Empresa: razão social e CNPJ.
 // - contactEmail: o e-mail real que vai receber pedidos de privacidade.
-// Mudou o texto dos termos? Atualize updatedAt também.
+// Mudou o texto dos termos? Atualize updatedAt e, no backend,
+// LegalRules.TermsVersion (a versão que cada conta guarda ao aceitar).
 const LEGAL = {
-  updatedAt: '10 de dezembro de 2026',
+  updatedAt: '11 de dezembro de 2026',
   controller: 'Kanbular',
   contactEmail: 'contato@exemplo.com',
 };

@@ -7,5 +7,5 @@ public static class LegalRules
     // página mostra (LEGAL.updatedAt no terms.ts). Mudou o texto dos termos?
     // Troque aqui também. Cada conta guarda a versão que aceitou, e o histórico
     // do git mostra o texto exato de cada versão.
-    public const string TermsVersion = "2026-12-10";
+    public const string TermsVersion = "2026-12-11";
 }

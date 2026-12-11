@@ -11,8 +11,10 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
+import { Router } from '@angular/router';
 import { Device, describeDevice } from '../../../../shared/models/device';
-import { Account } from '../../../../shared/services/account.service';
+import { Account, AccountService } from '../../../../shared/services/account.service';
+import { KnownAccountsService } from '../../../../shared/services/known-accounts.service';
 import {
   AuthService,
   ConnectedSession,
@@ -55,6 +57,9 @@ export class ManageAccountSettings {
   readonly draft = inject(SettingsDraft);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
+  private router = inject(Router);
+  private knownAccounts = inject(KnownAccountsService);
+  private accountService = inject(AccountService);
 
   readonly limits = PROFILE_LIMITS;
   readonly passwordMin = PASSWORD_MIN;
@@ -262,6 +267,71 @@ export class ManageAccountSettings {
     } finally {
       this.ending.set(null);
     }
+  }
+
+  // ---------- excluir conta ----------
+
+  readonly deleting = signal(false);
+  readonly deleteError = signal<string | null>(null);
+  // senha (conta com senha) ou e-mail (conta do Google sem senha)
+  private readonly deleteModel = signal({ confirmation: '' });
+  readonly deleteForm = form(this.deleteModel, (p) => {
+    // a mensagem depende do tipo de conta, por isso validate e não required
+    validate(p.confirmation, ({ value }) =>
+      !value().trim()
+        ? {
+            kind: 'required',
+            message: this.hasPassword() ? 'Confirme com a sua senha.' : 'Digite o e-mail da conta.',
+          }
+        : null,
+    );
+    validate(p.confirmation, ({ value }) =>
+      !this.hasPassword() && value() && value().trim().toLowerCase() !== this.user()?.email
+        ? { kind: 'email', message: 'Esse não é o e-mail da sua conta.' }
+        : null,
+    );
+  });
+
+  openDelete() {
+    this.deleteForm().reset({ confirmation: '' });
+    this.deleteError.set(null);
+    this.deleting.set(true);
+  }
+
+  closeDelete() {
+    this.deleting.set(false);
+    this.deleteForm().reset({ confirmation: '' });
+  }
+
+  async deleteAccount(event: Event) {
+    event.preventDefault();
+    this.deleteError.set(null);
+    const id = this.user()?.id;
+
+    await submit(this.deleteForm, async (f) => {
+      const { confirmation } = f().value();
+      try {
+        await this.auth.deleteAccount(
+          this.hasPassword() ? { password: confirmation } : { email: confirmation },
+        );
+      } catch (error) {
+        this.deleteError.set(accountErrorMessage(error));
+        f.confirmation().reset('');
+        return undefined;
+      }
+
+      // some também do "Trocar conta" e do que ficou guardado neste navegador
+      if (id !== undefined) {
+        this.knownAccounts.forget(id);
+        this.accountService.forgetSaved(id);
+      }
+
+      // rascunho pendente não pode segurar a saída da página (canLeave)
+      this.draft.discard();
+      await this.router.navigateByUrl('/login');
+      this.toast.success('Sua conta e todos os seus dados foram excluídos.');
+      return undefined;
+    });
   }
 
   deviceOf(session: ConnectedSession): Device {
