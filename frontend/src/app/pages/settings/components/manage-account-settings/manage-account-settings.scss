@@ -130,3 +130,14 @@
     flex: 1;
   }
 }
+
+/* ---------- excluir conta ---------- */
+
+// o vermelho das prioridades altas avisa que essa área não tem volta
+.danger-zone {
+  border-color: color-mix(in srgb, var(--high) 35%, var(--border));
+
+  .card-head h2 .material-symbols-outlined {
+    color: var(--high);
+  }
+}

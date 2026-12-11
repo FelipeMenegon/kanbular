@@ -148,6 +148,14 @@ export class AuthService {
     this.user.set(await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me/email`, body)));
   }
 
+  // DELETE /api/auth/me: apaga a conta e tudo que é dela. Confirma com a senha
+  // ou, na conta do Google sem senha, com o e-mail digitado de novo. A API já
+  // apaga o cookie; aqui o app esquece quem estava logado.
+  async deleteAccount(confirmation: { password?: string; email?: string }) {
+    await firstValueFrom(this.http.delete<void>(`${AUTH_API}/me`, { body: confirmation }));
+    this.user.set(null);
+  }
+
   // ---- sessões conectadas ----
 
   sessions() {
