@@ -34,83 +34,6 @@
   animation: slideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-
-  padding: 22px 22px 18px 24px;
-  border-bottom: 1px solid var(--border);
-}
-
-.modal-heading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-
-  h2 {
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  p {
-    margin-top: 2px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--text-muted);
-  }
-}
-
-.modal-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-
-  width: 40px;
-  height: 40px;
-
-  font-size: 22px;
-  color: var(--accent-text);
-  background-color: var(--accent-soft);
-  border-radius: 10px;
-}
-
-.icon-button {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-
-  width: 34px;
-  height: 34px;
-  margin: -2px -4px 0 0;
-
-  color: var(--text-muted);
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-
-  transition:
-    background-color 0.2s,
-    color 0.2s;
-
-  span {
-    font-size: 20px;
-  }
-
-  &:hover {
-    color: var(--text);
-    background-color: var(--hover-overlay);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--accent-ring);
-  }
-}
-
 .modal-body {
   display: flex;
   flex-direction: column;
@@ -190,18 +113,33 @@
   }
 }
 
-.code-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
+// o código é um <button>: tira a cara de botão e deixa só o texto grande,
+// com um fundo leve ao passar o mouse pra mostrar que dá pra clicar
 .code {
+  padding: 4px 12px;
+
+  font-family: inherit;
   font-size: 26px;
   font-weight: 700;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
-  user-select: all; // um clique seleciona o código inteiro
+  color: var(--text);
+
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
 }
 
 .link-button {
