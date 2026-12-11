@@ -31,6 +31,9 @@ export class CollaborationService {
   readonly codeOpen = signal(false);
   readonly codeError = signal<string | null>(null);
 
+  // janela "Colaboradores" (aberta pelo menu do perfil)
+  readonly listOpen = signal(false);
+
   constructor() {
     // entrou: busca as listas. Saiu: esquece tudo da conta anterior
     effect(() => {
@@ -41,6 +44,7 @@ export class CollaborationService {
           this.overview.set(EMPTY_OVERVIEW);
           this.code.set(null);
           this.codeOpen.set(false);
+          this.listOpen.set(false);
         }
       });
     });
@@ -56,6 +60,18 @@ export class CollaborationService {
       next: (overview) => this.overview.set(overview),
       error: () => {}, // sem a lista, o painel só não mostra os pedidos
     });
+  }
+
+  // ---------- janela "Colaboradores" ----------
+
+  // abre já buscando a lista mais nova (alguém pode ter aceitado agora há pouco)
+  openList() {
+    this.listOpen.set(true);
+    this.load();
+  }
+
+  closeList() {
+    this.listOpen.set(false);
   }
 
   // ---------- o meu código ----------

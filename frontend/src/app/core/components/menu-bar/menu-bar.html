@@ -92,6 +92,11 @@
   <app-collab-code-modal />
 }
 
+<!-- janela "Colaboradores", aberta pelo menu do perfil -->
+@if (collab.listOpen()) {
+  <app-collaborators-modal />
+}
+
 <!-- dica que acompanha o cursor com o menu recolhido. Fica fora do <nav>
      (que corta o que passa da largura) e é só visual: o nome de cada item já
      está no texto dele, que o leitor de tela lê mesmo escondido. -->

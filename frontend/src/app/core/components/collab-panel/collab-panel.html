@@ -95,7 +95,13 @@
     </button>
 
     @if (collaborators().length) {
-      <div class="collaborators" [title]="collaboratorNames()">
+      <button
+        type="button"
+        class="collaborators"
+        aria-haspopup="dialog"
+        [title]="collaboratorNames()"
+        (click)="collab.openList()"
+      >
         <span class="faces" aria-hidden="true">
           @for (person of shownCollaborators(); track person.requestId) {
             <app-avatar [account]="person.avatar" [size]="22" />
@@ -105,7 +111,7 @@
           {{ collaborators().length }}
           {{ collaborators().length === 1 ? 'colaborador' : 'colaboradores' }}
         </span>
-      </div>
+      </button>
     }
   </section>
 }
