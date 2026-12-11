@@ -293,6 +293,11 @@ form {
   }
 }
 
+// soma com o gap do form (14px): o captcha não fica grudado no campo de senha
+.captcha {
+  margin-top: 10px;
+}
+
 .form-error {
   display: flex;
   gap: 8px;

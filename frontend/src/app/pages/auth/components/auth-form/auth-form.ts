@@ -56,6 +56,10 @@ export class AuthForm {
   private captcha = viewChild(Captcha);
   protected readonly captchaToken = signal('');
 
+  // a pessoa já clicou em Entrar/Criar conta: a partir daí todo erro aparece,
+  // mesmo nos campos que ela nem chegou a mexer
+  private readonly attempted = signal(false);
+
   protected readonly isRegister = computed(() => this.mode() === 'register');
   protected readonly busy = computed(() => this.form()().submitting());
   protected readonly status = computed(() => STATUS[this.auth.progress()] ?? '');
@@ -75,6 +79,7 @@ export class AuthForm {
   setMode(mode: AuthMode) {
     if (mode === this.mode() || this.busy()) return;
     this.mode.set(mode);
+    this.attempted.set(false);
     this.clearFailure();
     this.form().confirm().value.set('');
   }
@@ -91,14 +96,18 @@ export class AuthForm {
     this.auth.loginWithGoogle();
   }
 
+  // Só mostra o erro de um campo depois que a pessoa digitou nele e saiu
+  // (touched + dirty) ou depois que tentou enviar. Só clicar e sair não conta.
   errorOf(field: FieldTree<string>) {
     const state = field();
-    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
+    const show = this.attempted() || (state.touched() && state.dirty());
+    return show ? (state.errors()[0]?.message ?? null) : null;
   }
 
   async onSubmit(event: Event) {
     event.preventDefault();
     this.error.set(null);
+    this.attempted.set(true);
 
     const delay = this.reduceMotion() ? 0 : STEP_DELAY_MS;
 
@@ -116,9 +125,11 @@ export class AuthForm {
         if (this.mode() === 'login') await this.auth.login({ email, password, captchaToken }, delay);
         else await this.auth.register({ name, email, password, captchaToken }, delay);
 
-        // a senha não fica no estado do app depois de usada
-        form.password().value.set('');
-        form.confirm().value.set('');
+        // a senha não fica no estado do app depois de usada. reset('') apaga o
+        // valor e também o "tocado/alterado", senão o campo vazio acusaria erro
+        this.attempted.set(false);
+        form.password().reset('');
+        form.confirm().reset('');
         if (delay) await wait(CELEBRATE_MS);
         await this.router.navigateByUrl('/my-projects');
       } catch (error) {

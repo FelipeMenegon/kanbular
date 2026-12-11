@@ -25,22 +25,88 @@
     <div class="profile">
       <app-avatar [account]="account.account()" [size]="44"></app-avatar>
       <div class="who">
-        <strong>{{ account.account().name || 'Sua conta' }}</strong>
+        <strong>
+          {{ account.publicName() || 'Sua conta' }}
+          @if (account.account().pronouns) {
+            <small>{{ account.account().pronouns }}</small>
+          }
+        </strong>
         <span>{{ account.account().email || account.account().role || 'Complete seu perfil' }}</span>
       </div>
     </div>
 
     <div class="group" role="group">
-      <button type="button" role="menuitem" class="item" aria-disabled="true">
+      <button
+        type="button"
+        role="menuitem"
+        class="item"
+        aria-controls="account-switcher"
+        [attr.aria-expanded]="switching()"
+        (click)="toggleSwitching()"
+      >
         <span class="material-symbols-outlined" aria-hidden="true">switch_account</span>
         <span class="label">Trocar conta</span>
-        <span class="soon">Em breve</span>
+        <span class="material-symbols-outlined chevron" [class.open]="switching()" aria-hidden="true">
+          expand_more
+        </span>
       </button>
-      <button type="button" role="menuitem" class="item" aria-disabled="true">
+
+      <!-- As outras contas que já entraram neste navegador. Fica sempre no
+           HTML (fechado = altura 0 e inert) pra dar pra animar abrindo e
+           fechando; inert tira do teclado e do leitor de tela enquanto fechado. -->
+      <div class="switcher-wrap" [class.open]="switching()" [inert]="!switching()">
+        <div class="switcher-clip">
+          <div class="switcher" id="account-switcher" role="group" aria-labelledby="switcher-title">
+            <p class="switcher-title" id="switcher-title" style="--i: 0">Contas neste navegador</p>
+            @for (other of otherAccounts(); track other.id) {
+              <button
+                type="button"
+                role="menuitem"
+                class="item account"
+                [style.--i]="$index + 1"
+                [attr.aria-label]="'Entrar como ' + nameOf(other) + ' (' + other.email + ')'"
+                [title]="other.email"
+                (click)="switchTo(other.email)"
+              >
+                <app-avatar [account]="other" [size]="36"></app-avatar>
+                <span class="account-text">
+                  <strong>{{ nameOf(other) }}</strong>
+                  <span>{{ other.email }}</span>
+                </span>
+                <span class="material-symbols-outlined go" aria-hidden="true">login</span>
+              </button>
+            } @empty {
+              <p class="switcher-empty" style="--i: 1">
+                {{
+                  known.remember()
+                    ? 'Nenhuma outra conta entrou neste navegador ainda.'
+                    : 'Lembrar contas está desligado em Gerenciar conta.'
+                }}
+              </p>
+            }
+            <button
+              type="button"
+              role="menuitem"
+              class="item add"
+              [style.--i]="otherAccounts().length + 1"
+              (click)="switchTo(null)"
+            >
+              <span class="add-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">person_add</span>
+              </span>
+              <span class="account-text">
+                <strong>Entrar com outra conta</strong>
+                <span>Você vai sair desta conta</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <a role="menuitem" class="item" routerLink="/settings/manage" (click)="close()">
         <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
         <span class="label">Gerenciar conta</span>
-        <span class="soon">Em breve</span>
-      </button>
+      </a>
     </div>
 
     <div class="group" role="group">

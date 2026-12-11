@@ -5,8 +5,10 @@
       <div class="column-header">
         <span class="dot"></span>
         <span class="column-label">{{ column.label }}</span>
-        <!-- recriado quando o número muda, pra dar o pulinho -->
-        @for (count of [counts()[i]]; track count) {
+        <!-- recriado quando o número muda, pra dar o pulinho. A chave é texto
+             ('n' + número) de propósito: com "track count" o Angular acha que a
+             recriação foi sem querer e avisa no console (NG0956) -->
+        @for (count of [counts()[i]]; track 'n' + count) {
           <span class="count" [animate.enter]="dealt() ? 'bump' : ''">{{ count }}</span>
         }
       </div>
@@ -24,8 +26,8 @@
       [style.--stagger]="card.stagger"
     >
       <!-- a face do card é recriada a cada troca de coluna: é ela que levanta,
-           inclina e assenta enquanto o card desliza -->
-      @for (lane of [card.lane]; track lane) {
+           inclina e assenta enquanto o card desliza (chave em texto: ver o contador acima) -->
+      @for (lane of [card.lane]; track 'lane-' + lane) {
         <div class="face" [animate.enter]="dealt() ? 'lift' : 'deal'">
           <span class="step-icon material-symbols-outlined">{{
             lane === 'done' ? 'check' : lane === 'failed' ? 'close' : card.icon

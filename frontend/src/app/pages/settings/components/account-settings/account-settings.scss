@@ -253,46 +253,68 @@
   border-radius: 50%;
 }
 
-/* ---------- campos ---------- */
+/* ---------- link pra Gerenciar conta ---------- */
 
-.fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 22px;
-}
-
-.field {
+.manage-link {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  padding: 12px 14px;
 
-  &.wide {
-    grid-column: 1 / -1;
+  color: var(--text);
+  text-decoration: none;
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+
+  > .material-symbols-outlined {
+    font-size: 22px;
+    color: var(--accent-text);
+
+    &:last-child {
+      margin-left: auto;
+      color: var(--text-faint);
+    }
+  }
+
+  &:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--accent-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
   }
 }
 
-.field-label {
-  padding: 0;
+.manage-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+}
+
+.profile-pronouns {
+  margin-left: 6px;
   font-size: 13px;
-  font-weight: 600;
-}
-
-.optional {
   font-weight: 400;
-  color: var(--text-faint);
-}
-
-.field-hint,
-.field-error {
-  font-size: 12px;
-  line-height: 1.45;
   color: var(--text-muted);
-}
-
-.field-error {
-  color: var(--high);
 }
 
 /* ---------- prévia do perfil ---------- */
@@ -398,10 +420,6 @@
 }
 
 @media (max-width: 560px) {
-  .fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   // no celular os botões descem pra baixo do texto
   .photo-row {
     flex-wrap: wrap;

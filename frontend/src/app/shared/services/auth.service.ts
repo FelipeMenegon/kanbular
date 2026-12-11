@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DOCUMENT, Service, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { TimeoutError, firstValueFrom, timeout } from 'rxjs';
 import { AUTH_API } from '../config/api.config';
 
 // Login no jeito padrão:
@@ -36,8 +36,29 @@ export interface RegisterCredentials extends LoginCredentials {
 // quem está logado, como a API devolve no login, no cadastro e no /me
 export interface SessionUser {
   id: number;
-  name: string;
+  name: string; // nome completo
+  displayName: string; // nome público ('' = usa o primeiro nome)
+  pronouns: string;
+  jobTitle: string;
   email: string;
+  hasPassword: boolean; // false = conta do Google que ainda não criou senha
+}
+
+// o que dá pra mudar em PUT /api/auth/me
+export interface ProfileUpdate {
+  name: string;
+  displayName: string;
+  pronouns: string;
+  jobTitle: string;
+}
+
+// um lugar onde a conta está logada (GET /api/auth/me/sessions)
+export interface ConnectedSession {
+  id: string;
+  userAgent: string; // o Angular transforma em "Chrome no Windows" (ver device.ts)
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean; // é este navegador
 }
 
 // Mensagens genéricas de propósito: "e-mail ou senha incorretos" nunca diz
@@ -57,6 +78,10 @@ export class AuthError extends Error {
     this.name = 'AuthError';
   }
 }
+
+// se o servidor não responder nesse tempo, o login desiste e avisa a pessoa
+// (sem isso, um servidor travado deixaria o botão em "Entrando…" pra sempre)
+export const AUTH_TIMEOUT_MS = 15_000;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -103,12 +128,38 @@ export class AuthService {
     }
   }
 
-  // PUT /api/auth/me: troca o nome (o e-mail não muda por aqui)
-  async updateName(name: string) {
-    const user = await firstValueFrom(
-      this.http.put<SessionUser>(`${AUTH_API}/me`, { name: name.trim() }),
+  // PUT /api/auth/me: nome completo, nome público, pronomes e cargo
+  async updateProfile(profile: ProfileUpdate) {
+    this.user.set(await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me`, profile)));
+  }
+
+  // PUT /api/auth/me/password. current: null quando a conta (do Google)
+  // ainda não tem senha. A API também encerra as outras sessões.
+  async changePassword(current: string | null, next: string) {
+    const body = { currentPassword: current, newPassword: next };
+    this.user.set(
+      await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me/password`, body)),
     );
-    this.user.set(user);
+  }
+
+  // PUT /api/auth/me/email: pede a senha pra confirmar que é a dona da conta
+  async changeEmail(email: string, password: string) {
+    const body = { newEmail: normalizeEmail(email), password };
+    this.user.set(await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me/email`, body)));
+  }
+
+  // ---- sessões conectadas ----
+
+  sessions() {
+    return firstValueFrom(this.http.get<ConnectedSession[]>(`${AUTH_API}/me/sessions`));
+  }
+
+  endSession(id: string) {
+    return firstValueFrom(this.http.delete<void>(`${AUTH_API}/me/sessions/${id}`));
+  }
+
+  endOtherSessions() {
+    return firstValueFrom(this.http.delete<void>(`${AUTH_API}/me/sessions`));
   }
 
   // Login com Google: a página inteira vai pra API, que manda pro Google.
@@ -160,7 +211,9 @@ export class AuthService {
       // POST /api/auth/login (ou /register). Se der certo, a resposta traz o
       // cookie de sessão (o navegador guarda sozinho) e os dados de quem entrou.
       const user = await firstValueFrom(
-        this.http.post<SessionUser | null>(`${AUTH_API}/${purpose}`, body),
+        this.http
+          .post<SessionUser | null>(`${AUTH_API}/${purpose}`, body)
+          .pipe(timeout(AUTH_TIMEOUT_MS)),
       );
       this.user.set(user);
 
@@ -182,6 +235,9 @@ function normalizeEmail(email: string) {
 
 // transforma o erro técnico (código HTTP) numa mensagem pra pessoa
 function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
+  // o servidor não respondeu a tempo (ver AUTH_TIMEOUT_MS)
+  if (error instanceof TimeoutError) return new AuthError(MESSAGES.unavailable);
+
   if (error instanceof HttpErrorResponse) {
     // 0 = nem chegou no servidor; 5xx = o servidor quebrou
     if (error.status === 0 || error.status >= 500) return new AuthError(MESSAGES.unavailable);
@@ -203,4 +259,21 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
   }
 
   return new AuthError(MESSAGES.unknown);
+}
+
+// Erro das telas de Gerenciar conta (perfil, senha, e-mail, sessões) virando
+// texto pra pessoa. Lá a API explica o motivo no "detail" (ex.: "Senha atual
+// incorreta", "Esse email já está cadastrado").
+export function accountErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 0 || error.status >= 500) return MESSAGES.unavailable;
+    if (error.status === 429) return MESSAGES.throttled;
+
+    const detail = error.error?.detail;
+    if ((error.status === 400 || error.status === 409) && typeof detail === 'string') {
+      return `${detail}.`;
+    }
+  }
+
+  return MESSAGES.unknown;
 }

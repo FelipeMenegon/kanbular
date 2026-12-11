@@ -36,8 +36,8 @@ $mobile: 768px;
   right: -8px;
   z-index: 200;
 
-  width: 280px;
-  padding: 6px;
+  width: 320px;
+  padding: 8px;
 
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -80,6 +80,14 @@ $mobile: 768px;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--text);
+
+    small {
+      margin-left: 4px;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--text-muted);
+    }
   }
 
   span {
@@ -153,44 +161,185 @@ $mobile: 768px;
       background-color: var(--high-bg);
     }
   }
-
-  // sem login ainda: dá pra focar (leitor de tela anuncia), mas não faz nada
-  &[aria-disabled='true'] {
-    cursor: default;
-
-    .label,
-    .material-symbols-outlined {
-      opacity: 0.55;
-    }
-
-    &:hover {
-      background-color: transparent;
-
-      .material-symbols-outlined {
-        color: var(--text-muted);
-      }
-    }
-
-    &.danger:hover .material-symbols-outlined {
-      color: var(--high);
-    }
-  }
 }
 
 .label {
   flex: 1;
 }
 
-.soon {
-  padding: 2px 7px;
+/* ---------- trocar conta ---------- */
 
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.item .chevron {
+  margin-left: auto;
+  transition: transform 0.2s;
+
+  &.open {
+    transform: rotate(180deg);
+  }
+}
+
+// "Trocar conta" aberto fica destacado, como um item selecionado
+.item[aria-expanded='true'] {
   color: var(--accent-text);
-  background-color: var(--accent-tint);
-  border-radius: 6px;
+
+  .material-symbols-outlined {
+    color: var(--accent-text);
+  }
+}
+
+// Abrir/fechar as contas: a altura vai de 0 até o tamanho do conteúdo.
+// "auto" não anima, mas uma linha de grid de 0fr pra 1fr anima: é o truque.
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+.switcher-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s $ease-out;
+
+  &.open {
+    grid-template-rows: 1fr;
+  }
+}
+
+// corta o conteúdo enquanto a linha ainda está baixinha
+.switcher-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+// as outras contas aparecem logo abaixo, numa caixinha própria que desce
+// um pouquinho e "assenta" enquanto abre
+.switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px;
+  padding: 6px;
+
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  transform-origin: top center;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s $ease-out;
+
+  // cada linha entra logo depois da anterior (--i = posição, vem do HTML)
+  // (o fundo e a cor do hover continuam na hora, sem atraso)
+  > * {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 0.18s ease,
+      transform 0.25s $ease-out,
+      background-color 0.15s,
+      color 0.15s;
+  }
+}
+
+.switcher-wrap.open .switcher {
+  opacity: 1;
+  transform: none;
+
+  > * {
+    opacity: 1;
+    transform: none;
+    // o atraso só na abertura (fechando, tudo sai junto) e só na entrada:
+    // opacity e transform esperam a vez; fundo e cor do hover, não
+    $delay: calc(80ms + var(--i, 0) * 45ms);
+    transition-delay: $delay, $delay, 0s, 0s;
+  }
+}
+
+.switcher-title {
+  padding: 4px 8px 6px;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.item.account,
+.item.add {
+  height: 56px;
+  padding: 0 8px;
+}
+
+.item.account {
+  // a setinha só aparece no hover/foco: "clicar aqui entra"
+  .go {
+    margin-left: auto;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity 0.15s,
+      transform 0.15s;
+  }
+
+  &:hover .go,
+  &:focus-visible .go {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// mesmo tamanho do avatar, com borda tracejada: "uma conta que ainda não está aqui"
+.add-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 50%;
+  transition: border-color 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 19px;
+  }
+}
+
+.item.add:hover .add-icon,
+.item.add:focus-visible .add-icon {
+  border-color: var(--accent-text);
+}
+
+.account-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong,
+  span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+}
+
+.switcher-empty {
+  padding: 4px 8px 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 /* ---------- responsivo ---------- */
@@ -214,5 +363,16 @@ $mobile: 768px;
 @media (prefers-reduced-motion: reduce) {
   .panel {
     animation: none;
+  }
+
+  .switcher-wrap,
+  .switcher,
+  .switcher > *,
+  .item.account .go {
+    transition: none !important;
+  }
+
+  .item .chevron {
+    transition: none;
   }
 }

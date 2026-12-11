@@ -54,6 +54,25 @@ function loadScript(document: Document): Promise<void> {
   styles: `
     :host {
       display: block;
+      /* o Turnstile não tem tamanho menor (o 'compact' é mais alto), então o
+         widget inteiro é encolhido um pouco; 1 = tamanho original */
+      --scale: 0.93;
+      /* largura final do widget, em relação aos campos (1 = mesma largura) */
+      --width: 0.97;
+    }
+    .box {
+      /* a caixa começa mais larga pra, depois do scale, terminar com --width
+         dos campos; o widget 'flexible' se ajusta a ela sem esticar o texto */
+      width: calc(100% * var(--width) / var(--scale));
+      /* centraliza a caixa (a margem fica negativa quando ela passa de 100%) */
+      margin-left: calc((100% - 100% * var(--width) / var(--scale)) / 2);
+      /* encolhe largura e altura a partir do meio da borda de cima: fica
+         centralizado, com a mesma sobra dos dois lados */
+      transform: scale(var(--scale));
+      transform-origin: top center;
+      /* o scale não muda o espaço reservado na página: devolve a sobra da
+         altura (o widget tem 65px) pra não ficar um buraco embaixo */
+      margin-bottom: calc(65px * (var(--scale) - 1));
     }
     .box:empty {
       display: none;
@@ -95,6 +114,9 @@ export class Captcha {
         sitekey: this.siteKey,
         theme: this.theme.theme(),
         language: 'pt-br',
+        // 'flexible' ocupa a largura toda (mínimo 300px), alinhado com os campos;
+        // o padrão ('normal') tem largura fixa de 300px
+        size: 'flexible',
         callback: (token: string) => this.token.set(token),
         'expired-callback': () => this.token.set(''),
         'error-callback': () => this.token.set(''),

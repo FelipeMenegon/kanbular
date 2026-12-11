@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AccountSettings } from './components/account-settings/account-settings';
 import { AppearanceSettings } from './components/appearance-settings/appearance-settings';
+import { ManageAccountSettings } from './components/manage-account-settings/manage-account-settings';
 import { MenuSettings } from './components/menu-settings/menu-settings';
 import { NotificationSettings } from './components/notification-settings/notification-settings';
 import { ShortcutSettings } from './components/shortcut-settings/shortcut-settings';
@@ -19,9 +20,9 @@ interface SectionLink {
 const SECTIONS: SectionLink[] = [
   {
     id: 'account',
-    label: 'Conta',
+    label: 'Perfil',
     icon: 'person',
-    description: 'Seu nome, foto e e-mail',
+    description: 'Sua foto, a cor do avatar e as suas preferências',
   },
   {
     id: 'appearance',
@@ -34,6 +35,12 @@ const SECTIONS: SectionLink[] = [
     label: 'Menu lateral',
     icon: 'side_navigation',
     description: 'Ordem dos itens e atalhos de projetos',
+  },
+  {
+    id: 'manage',
+    label: 'Gerenciar conta',
+    icon: 'manage_accounts',
+    description: 'Seus dados, e-mail, senha, cookies e onde você está conectado',
   },
   {
     id: 'notifications',
@@ -54,6 +61,7 @@ const SECTIONS: SectionLink[] = [
   imports: [
     RouterLink,
     AccountSettings,
+    ManageAccountSettings,
     AppearanceSettings,
     MenuSettings,
     NotificationSettings,

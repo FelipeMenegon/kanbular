@@ -17,7 +17,7 @@ interface StepCard {
 
 const CARDS: StepCard[] = [
   { id: 'credentials', title: 'Preencher seus dados', tag: 'ACESSO-1', icon: 'edit_note' },
-  { id: 'send', title: 'Enviar seus dados', tag: 'ACESSO-2', icon: 'send' },
+  { id: 'send', title: 'Carregar Informações', tag: 'ACESSO-2', icon: 'send' },
   { id: 'session', title: 'Abrir seus quadros', tag: 'ACESSO-3', icon: 'view_kanban' },
 ];
 
