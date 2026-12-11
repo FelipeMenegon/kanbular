@@ -13,23 +13,27 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Kanbular.Api.Controllers;
 
 // Cuida da parte HTTP do login: captcha, cookie de sessão e o vaivém com o Google.
-// As contas (banco, senha, regras) ficam no AuthService.
+// As contas (banco, senha, regras) ficam no AuthService; as sessões
+// conectadas, no SessionService.
 [ApiController]
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
     private readonly AuthService _auth;
+    private readonly SessionService _sessions;
     private readonly CaptchaVerifier _captcha;
     private readonly IAuthenticationSchemeProvider _schemes;
     private readonly IConfiguration _config;
 
     public AuthController(
         AuthService auth,
+        SessionService sessions,
         CaptchaVerifier captcha,
         IAuthenticationSchemeProvider schemes,
         IConfiguration config)
     {
         _auth = auth;
+        _sessions = sessions;
         _captcha = captcha;
         _schemes = schemes;
         _config = config;
@@ -46,7 +50,7 @@ public class AuthController : ControllerBase
         var user = await _auth.RegisterAsync(request);
 
         // quem acabou de criar a conta já sai logado
-        await SignIn(user);
+        await StartSession(user);
 
         return StatusCode(StatusCodes.Status201Created, user);
     }
@@ -59,7 +63,7 @@ public class AuthController : ControllerBase
         await EnsureHumanAsync(request.CaptchaToken);
 
         var user = await _auth.LoginAsync(request);
-        await SignIn(user);
+        await StartSession(user);
 
         return user;
     }
@@ -82,23 +86,82 @@ public class AuthController : ControllerBase
         return user;
     }
 
-    // PUT /api/auth/me (por enquanto só o nome)
+    // PUT /api/auth/me: nome completo, nome público, pronomes e cargo
     [Authorize]
     [HttpPut("me")]
     public async Task<UserResponse> UpdateMe(UpdateProfileRequest request)
     {
-        var user = await _auth.UpdateNameAsync(User.GetUserId(), request.Name);
+        var user = await _auth.UpdateProfileAsync(User.GetUserId(), request);
 
-        // o crachá tem o nome antigo: grava um novo no cookie
-        await SignIn(user);
+        // o crachá tem o nome antigo: grava um novo no cookie (mesma sessão)
+        await SignIn(user, CurrentSessionId);
 
         return user;
+    }
+
+    // PUT /api/auth/me/password
+    // rate limit: sem ele, dava pra chutar a senha atual sem parar
+    [Authorize]
+    [HttpPut("me/password")]
+    [EnableRateLimiting(AuthSchemes.RateLimitPolicy)]
+    public async Task<UserResponse> ChangePassword(ChangePasswordRequest request)
+    {
+        var user = await _auth.ChangePasswordAsync(User.GetUserId(), request);
+
+        // se alguém sabia a senha antiga e estava logado em outro lugar, sai
+        await _sessions.EndOthersAsync(user.Id, CurrentSessionId);
+
+        return user;
+    }
+
+    // PUT /api/auth/me/email
+    [Authorize]
+    [HttpPut("me/email")]
+    [EnableRateLimiting(AuthSchemes.RateLimitPolicy)]
+    public async Task<UserResponse> ChangeEmail(ChangeEmailRequest request)
+    {
+        var user = await _auth.ChangeEmailAsync(User.GetUserId(), request);
+
+        // o crachá tem o e-mail antigo: grava um novo no cookie (mesma sessão)
+        await SignIn(user, CurrentSessionId);
+
+        return user;
+    }
+
+    // ---------- sessões conectadas ----------
+
+    // GET /api/auth/me/sessions: onde a conta está logada
+    [Authorize]
+    [HttpGet("me/sessions")]
+    public Task<List<SessionResponse>> Sessions() =>
+        _sessions.ListAsync(User.GetUserId(), CurrentSessionId);
+
+    // DELETE /api/auth/me/sessions/{id}: encerra uma sessão de outro lugar
+    // {id:guid}: a rota só aceita um Guid ali (outra coisa vira 404)
+    [Authorize]
+    [HttpDelete("me/sessions/{id:guid}")]
+    public async Task<IActionResult> EndSession(Guid id)
+    {
+        await _sessions.EndAsync(User.GetUserId(), id, CurrentSessionId);
+        return NoContent();
+    }
+
+    // DELETE /api/auth/me/sessions: sai de todos os outros lugares
+    [Authorize]
+    [HttpDelete("me/sessions")]
+    public async Task<IActionResult> EndOtherSessions()
+    {
+        await _sessions.EndOthersAsync(User.GetUserId(), CurrentSessionId);
+        return NoContent();
     }
 
     // POST /api/auth/logout
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        // apaga a sessão da tabela: mesmo que o cookie tenha sido copiado, não vale mais
+        if (User.GetSessionId() is { } sessionId) await _sessions.EndCurrentAsync(sessionId);
+
         // manda o navegador apagar o cookie
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return NoContent();
@@ -147,16 +210,28 @@ public class AuthController : ControllerBase
         var name = result.Principal.FindFirstValue(ClaimTypes.Name);
         var user = await _auth.FindOrCreateGoogleUserAsync(email, name);
 
-        await SignIn(user);
+        await StartSession(user);
 
         return Redirect(FrontendUrl("/my-projects"));
     }
 
     // ---------- ajudantes (private: não são rotas) ----------
 
-    // Monta o crachá do usuário e grava no cookie. Usado no login, no cadastro,
-    // no Google e quando o nome muda.
-    private async Task SignIn(UserResponse user)
+    // a sessão deste navegador. Em rota com [Authorize] ela sempre existe:
+    // o OnValidatePrincipal (Program.cs) recusa cookie sem sessão.
+    private Guid CurrentSessionId => User.GetSessionId()!.Value;
+
+    // login, cadastro e Google: cria uma sessão nova (uma linha na tabela) e
+    // grava o crachá com o id dela
+    private async Task StartSession(UserResponse user)
+    {
+        var sessionId = await _sessions.CreateAsync(user.Id, Request.Headers.UserAgent.ToString());
+        await SignIn(user, sessionId);
+    }
+
+    // Monta o crachá do usuário e grava no cookie. Também usado quando o nome
+    // ou o e-mail mudam (aí com a mesma sessão).
+    private async Task SignIn(UserResponse user, Guid sessionId)
     {
         // cada claim é uma linha do crachá
         var claims = new List<Claim>
@@ -164,6 +239,7 @@ public class AuthController : ControllerBase
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Name),
             new Claim(ClaimTypes.Email, user.Email),
+            new Claim(UserClaims.SessionId, sessionId.ToString()),
         };
 
         // o crachá (identity) e a pessoa que usa o crachá (principal)

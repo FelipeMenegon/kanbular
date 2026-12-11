@@ -6,8 +6,15 @@ namespace Kanbular.Api.Auth;
 // User.GetUserId() nos controllers como se o método fosse do próprio User.
 public static class UserClaims
 {
+    // nome da linha do crachá com o id da sessão (ver SessionService)
+    public const string SessionId = "sid";
+
     // o id do usuário logado, lido do crachá (claim NameIdentifier) que o
     // AuthController gravou no cookie. Só funciona em rota com [Authorize].
     public static int GetUserId(this ClaimsPrincipal user) =>
         int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    // o id da sessão deste navegador; null em cookie antigo, de antes das sessões
+    public static Guid? GetSessionId(this ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirstValue(SessionId), out var id) ? id : null;
 }

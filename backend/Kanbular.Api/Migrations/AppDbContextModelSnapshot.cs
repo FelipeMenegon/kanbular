@@ -22,7 +22,7 @@ namespace Kanbular.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Kanbular.Api.Models.BoardColumn", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.BoardColumn", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -59,7 +59,7 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Columns");
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.Project", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.Project", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -105,7 +105,7 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Projects");
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.TaskAttachment", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskAttachment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -149,7 +149,7 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("TaskAttachments", (string)null);
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.TaskEvent", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskEvent", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -184,7 +184,7 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("TaskEvents");
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.TaskItem", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -224,7 +224,7 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Tasks");
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.User", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -235,9 +235,19 @@ namespace Kanbular.Api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -247,6 +257,11 @@ namespace Kanbular.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Pronouns")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -255,57 +270,93 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.BoardColumn", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.UserSession", b =>
                 {
-                    b.HasOne("Kanbular.Api.Models.Project", null)
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserAgent")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.BoardColumn", b =>
+                {
+                    b.HasOne("Kanbular.Api.Entities.Project", null)
                         .WithMany("Columns")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.Project", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.Project", b =>
                 {
-                    b.HasOne("Kanbular.Api.Models.User", null)
+                    b.HasOne("Kanbular.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.TaskAttachment", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskAttachment", b =>
                 {
-                    b.HasOne("Kanbular.Api.Models.User", null)
+                    b.HasOne("Kanbular.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Kanbular.Api.Models.TaskItem", null)
+                    b.HasOne("Kanbular.Api.Entities.TaskItem", null)
                         .WithMany()
                         .HasForeignKey("TaskId")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.TaskEvent", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskEvent", b =>
                 {
-                    b.HasOne("Kanbular.Api.Models.TaskItem", null)
+                    b.HasOne("Kanbular.Api.Entities.TaskItem", null)
                         .WithMany()
                         .HasForeignKey("TaskId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.TaskItem", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskItem", b =>
                 {
-                    b.HasOne("Kanbular.Api.Models.Project", null)
+                    b.HasOne("Kanbular.Api.Entities.Project", null)
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Kanbular.Api.Models.Project", b =>
+            modelBuilder.Entity("Kanbular.Api.Entities.UserSession", b =>
+                {
+                    b.HasOne("Kanbular.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.Project", b =>
                 {
                     b.Navigation("Columns");
                 });

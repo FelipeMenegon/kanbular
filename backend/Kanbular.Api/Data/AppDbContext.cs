@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<TaskAttachment> Attachments => Set<TaskAttachment>();
@@ -22,6 +23,24 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasIndex(u => u.Email).IsUnique();
+            entity.Property(u => u.DisplayName).HasMaxLength(AuthRules.DisplayNameMaxLength);
+            entity.Property(u => u.Pronouns).HasMaxLength(AuthRules.PronounsMaxLength);
+            entity.Property(u => u.JobTitle).HasMaxLength(AuthRules.JobTitleMaxLength);
+        });
+
+        modelBuilder.Entity<UserSession>(entity =>
+        {
+            // o User-Agent pode vir enorme: guarda só o começo
+            entity.Property(s => s.UserAgent).HasMaxLength(300);
+
+            // apagar o usuário apaga as sessões dele
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // "sessões deste usuário" é a consulta da tela Gerenciar conta
+            entity.HasIndex(s => s.UserId);
         });
 
 

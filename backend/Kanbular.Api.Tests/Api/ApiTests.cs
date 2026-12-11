@@ -127,4 +127,94 @@ public class ApiTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    // ---------- sessões conectadas ----------
+
+    // a mesma conta logada em dois navegadores (ex.: notebook e celular)
+    private static async Task<(HttpClient Notebook, HttpClient Phone)> TwoSessionsAsync(KanbularApiFactory factory)
+    {
+        var notebook = factory.CreateBrowser();
+        await RegisterAsync(notebook, "ana@kanbular.dev");
+
+        var phone = factory.CreateBrowser();
+        var login = await phone.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest("ana@kanbular.dev", "senha1!", CaptchaToken: "token"));
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        return (notebook, phone);
+    }
+
+    [Fact]
+    public async Task Each_login_shows_up_as_a_session()
+    {
+        using var factory = new KanbularApiFactory();
+        var (notebook, _) = await TwoSessionsAsync(factory);
+
+        var sessions = await notebook.GetFromJsonAsync<List<SessionResponse>>("/api/auth/me/sessions");
+
+        Assert.Equal(2, sessions!.Count);
+        Assert.True(sessions[0].Current); // a deste navegador vem primeiro
+        Assert.False(sessions[1].Current);
+    }
+
+    [Fact]
+    public async Task Ending_another_session_logs_that_browser_out()
+    {
+        using var factory = new KanbularApiFactory();
+        var (notebook, phone) = await TwoSessionsAsync(factory);
+
+        var sessions = await notebook.GetFromJsonAsync<List<SessionResponse>>("/api/auth/me/sessions");
+        var phoneSession = sessions!.Single(s => !s.Current);
+        var end = await notebook.DeleteAsync($"/api/auth/me/sessions/{phoneSession.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, end.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await notebook.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Changing_the_password_logs_the_other_sessions_out()
+    {
+        using var factory = new KanbularApiFactory();
+        var (notebook, phone) = await TwoSessionsAsync(factory);
+
+        var change = await notebook.PutAsJsonAsync("/api/auth/me/password",
+            new ChangePasswordRequest("senha1!", "nova123!"));
+
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await notebook.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_wrong_current_password_is_400_so_the_front_does_not_log_out()
+    {
+        using var factory = new KanbularApiFactory();
+        var browser = factory.CreateBrowser();
+        await RegisterAsync(browser, "ana@kanbular.dev");
+
+        var response = await browser.PutAsJsonAsync("/api/auth/me/password",
+            new ChangePasswordRequest("errada1!", "nova123!"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<Problem>(JsonSerializerOptions.Web);
+        Assert.Equal("password", problem!.Error);
+    }
+
+    [Fact]
+    public async Task After_logout_a_copied_cookie_no_longer_works()
+    {
+        using var factory = new KanbularApiFactory();
+        var browser = factory.CreateBrowser();
+        var register = await RegisterAsync(browser, "ana@kanbular.dev");
+
+        // alguém copiou o cookie antes da pessoa sair
+        var cookie = register.Headers.GetValues("Set-Cookie").First(c => c.StartsWith("kanbular_session="));
+        await browser.PostAsync("/api/auth/logout", null);
+
+        var thief = factory.CreateBrowser();
+        thief.DefaultRequestHeaders.Add("Cookie", cookie.Split(';')[0]);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await thief.GetAsync("/api/auth/me")).StatusCode);
+    }
 }
