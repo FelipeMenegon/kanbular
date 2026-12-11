@@ -1,5 +1,4 @@
 import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { PROJECT_COLORS } from '../../../../shared/models/project';
 import { Account, publicNameOf } from '../../../../shared/services/account.service';
@@ -12,7 +11,7 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-account-settings',
-  imports: [Avatar, RouterLink],
+  imports: [Avatar],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
 })
