@@ -41,10 +41,13 @@ public class AuthService
         if (await _db.Users.AnyAsync(u => u.Email == email))
             throw new ConflictException("Esse email já está cadastrado");
 
+        // criar a conta é aceitar os termos (o aviso fica embaixo do botão)
         var user = new User
         {
             Name = request.Name.Trim(),
             Email = email,
+            TermsVersion = LegalRules.TermsVersion,
+            TermsAcceptedAt = DateTime.UtcNow,
         };
 
         user.PasswordHash = _hasher.HashPassword(user, request.Password);
@@ -158,7 +161,14 @@ public class AuthService
 
         if (user is null)
         {
-            user = new User { Name = AuthRules.NameFromGoogle(googleName, email), Email = email };
+            // o aviso dos termos aparece embaixo do botão do Google
+            user = new User
+            {
+                Name = AuthRules.NameFromGoogle(googleName, email),
+                Email = email,
+                TermsVersion = LegalRules.TermsVersion,
+                TermsAcceptedAt = DateTime.UtcNow,
+            };
             _db.Users.Add(user);
             await _db.SaveChangesAsync();
 
@@ -167,6 +177,31 @@ public class AuthService
 
         _logger.LogInformation("Usuário {UserId} entrou pelo Google", user.Id);
         return UserResponse.From(user);
+    }
+
+    // Apaga a conta e tudo que é dela. O banco faz a limpeza em cascata (ver
+    // OnDelete no AppDbContext): projetos, colunas, tasks, histórico, anexos,
+    // sessões e colaborações saem junto com a linha do usuário.
+    // Confirmação: a senha, se a conta tem uma; senão (conta do Google), o
+    // próprio e-mail digitado. Assim um clique sem querer não apaga nada.
+    public async Task DeleteAccountAsync(int userId, DeleteAccountRequest request)
+    {
+        var user = await FindUserAsync(userId);
+
+        if (!string.IsNullOrEmpty(user.PasswordHash))
+        {
+            if (!PasswordMatches(user, request.Password))
+                throw new BadRequestException("Senha incorreta", code: "password");
+        }
+        else if (AuthRules.NormalizeEmail(request.Email ?? "") != user.Email)
+        {
+            throw new BadRequestException("Digite o e-mail da conta para confirmar", code: "email");
+        }
+
+        _db.Users.Remove(user);
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation("Conta {UserId} excluída pela própria pessoa", userId);
     }
 
     // ---------- ajudantes (private: só esta classe usa) ----------

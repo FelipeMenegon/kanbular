@@ -1,6 +1,7 @@
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Rules;
 using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.AspNetCore.Identity;
@@ -136,5 +137,79 @@ public class AuthServiceTests
 
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
             CreateService(database).LoginAsync(new LoginRequest("ana@gmail.com", "qualquer1!")));
+    }
+
+    [Fact]
+    public async Task Creating_an_account_records_which_terms_were_accepted()
+    {
+        using var database = new TestDatabase();
+        var withPassword = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var withGoogle = await CreateService(database).FindOrCreateGoogleUserAsync("bia@gmail.com", "Bia");
+
+        using var db = database.CreateContext();
+        foreach (var id in new[] { withPassword.Id, withGoogle.Id })
+        {
+            var saved = await db.Users.SingleAsync(u => u.Id == id);
+            Assert.Equal(LegalRules.TermsVersion, saved.TermsVersion);
+            Assert.NotNull(saved.TermsAcceptedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_removes_everything_it_owns()
+    {
+        using var database = new TestDatabase();
+        var ana = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var bia = await database.AddUserAsync("bia@kanbular.dev");
+
+        using (var db = database.CreateContext())
+        {
+            var project = new Project { OwnerId = ana.Id, Name = "Pessoal" };
+            db.Projects.Add(project);
+            db.Sessions.Add(new UserSession { UserId = ana.Id });
+            db.Collaborations.Add(new Collaboration { RequesterId = bia, AddresseeId = ana.Id });
+            await db.SaveChangesAsync();
+            db.Tasks.Add(new TaskItem { ProjectId = project.Id, Title = "Tarefa" });
+            await db.SaveChangesAsync();
+        }
+
+        await CreateService(database).DeleteAccountAsync(ana.Id, new DeleteAccountRequest(Password: "senha1!"));
+
+        using var check = database.CreateContext();
+        Assert.False(await check.Users.AnyAsync(u => u.Id == ana.Id));
+        Assert.Empty(await check.Projects.ToListAsync());
+        Assert.Empty(await check.Tasks.ToListAsync());
+        Assert.Empty(await check.Sessions.ToListAsync());
+        Assert.Empty(await check.Collaborations.ToListAsync());
+        // a outra pessoa continua lá
+        Assert.True(await check.Users.AnyAsync(u => u.Id == bia));
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_needs_the_password()
+    {
+        using var database = new TestDatabase();
+        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            CreateService(database).DeleteAccountAsync(user.Id, new DeleteAccountRequest(Password: "errada1!")));
+
+        using var db = database.CreateContext();
+        Assert.True(await db.Users.AnyAsync(u => u.Id == user.Id));
+    }
+
+    [Fact]
+    public async Task A_google_account_confirms_the_deletion_with_its_email()
+    {
+        using var database = new TestDatabase();
+        var user = await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana");
+
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            CreateService(database).DeleteAccountAsync(user.Id, new DeleteAccountRequest(Email: "outra@gmail.com")));
+
+        await CreateService(database).DeleteAccountAsync(user.Id, new DeleteAccountRequest(Email: " Ana@Gmail.com "));
+
+        using var db = database.CreateContext();
+        Assert.False(await db.Users.AnyAsync(u => u.Id == user.Id));
     }
 }

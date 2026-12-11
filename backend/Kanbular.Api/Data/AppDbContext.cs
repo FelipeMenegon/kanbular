@@ -32,6 +32,8 @@ public class AppDbContext : DbContext
             // É ele que garante "não pode repetir" (o sorteio só torna raro).
             entity.Property(u => u.CollabCode).HasMaxLength(CollabRules.CodeLength);
             entity.HasIndex(u => u.CollabCode).IsUnique();
+
+            entity.Property(u => u.TermsVersion).HasMaxLength(20);
         });
 
         modelBuilder.Entity<Collaboration>(entity =>
