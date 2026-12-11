@@ -55,18 +55,13 @@
     }
 
     <form class="add" novalidate (submit)="send($event)">
-      <div class="collab-head">
-        <span class="head-icon material-symbols-outlined" aria-hidden="true">group_add</span>
-        <label class="collab-title" id="collab-title" for="collab-code">Adicione um colaborador</label>
-      </div>
-
-      <!-- campo e botão de enviar formam uma peça só -->
-      <div class="code-field" [class.invalid]="invalid()">
+      <label class="collab-label" id="collab-title" for="collab-code">Adicione um colaborador</label>
+      <div class="add-row">
         <input
           id="collab-code"
           class="code-input"
           type="text"
-          placeholder="Ex.: 7X3Q-9MKA"
+          placeholder="Código, ex.: 7X3Q-9MKA"
           maxlength="12"
           autocomplete="off"
           autocapitalize="characters"
@@ -88,7 +83,7 @@
       </div>
       <!-- só aparece quando o código está errado -->
       @if (invalid()) {
-        <p class="hint" id="collab-hint" role="alert">Confira o código: são 8 letras e números.</p>
+        <p class="hint error" id="collab-hint" role="alert">Confira o código: são 8 letras e números.</p>
       }
     </form>
 
