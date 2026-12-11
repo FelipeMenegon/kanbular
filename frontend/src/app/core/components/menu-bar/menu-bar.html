@@ -63,6 +63,9 @@
     }
   </div>
 
+  <!-- "Adicione um colaborador / ou / Gere um código" (ver collab-panel) -->
+  <app-collab-panel [collapsed]="collapsed()" (expand)="toggle()" />
+
   <div class="menu-footer">
     <button
       type="button"
@@ -83,6 +86,11 @@
     </button>
   </div>
 </nav>
+
+<!-- janela do "Gere um código": fora do <nav>, como a dica abaixo -->
+@if (collab.codeOpen()) {
+  <app-collab-code-modal />
+}
 
 <!-- dica que acompanha o cursor com o menu recolhido. Fica fora do <nav>
      (que corta o que passa da largura) e é só visual: o nome de cada item já
