@@ -4,14 +4,17 @@ import { AuthService, SessionUser } from './auth.service';
 import { ToastService } from './toast.service';
 
 // Perfil de quem está logado:
-// - nome e e-mail vêm da sessão (a API, no /me). Trocar o nome salva na API.
-// - cargo, cor e foto ainda ficam só neste navegador, guardados por usuário
+// - nome completo, nome público, pronomes, cargo e e-mail vêm da sessão (a
+//   API, no /me). Mudar algum deles salva na API.
+// - cor e foto ainda ficam só neste navegador, guardadas por usuário
 //   ("kanbular-account-7"), pra duas pessoas no mesmo navegador não se misturarem.
 const STORAGE_KEY = 'kanbular-account';
 const storageKey = (userId: number) => `${STORAGE_KEY}-${userId}`;
 
 export interface Account {
-  name: string;
+  name: string; // nome completo
+  displayName: string; // nome público ('' = primeiro nome, ver publicNameOf)
+  pronouns: string;
   email: string;
   role: string; // cargo/função, aparece embaixo do nome
   color: ProjectColor; // fundo do avatar com as iniciais
@@ -20,6 +23,8 @@ export interface Account {
 
 export const EMPTY_ACCOUNT: Account = {
   name: '',
+  displayName: '',
+  pronouns: '',
   email: '',
   role: '',
   color: 'purple',
@@ -35,6 +40,11 @@ export function initialsOf(name: string) {
   return (first + last).toUpperCase();
 }
 
+// como a pessoa aparece pros outros: o nome público ou, sem ele, o primeiro nome
+export function publicNameOf(account: Pick<Account, 'name' | 'displayName'>) {
+  return account.displayName.trim() || account.name.trim().split(/\s+/)[0] || '';
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -45,9 +55,10 @@ export class AccountService {
   readonly account = signal<Account>(EMPTY_ACCOUNT);
 
   readonly initials = computed(() => initialsOf(this.account().name));
+  readonly publicName = computed(() => publicNameOf(this.account()));
 
   constructor() {
-    // entrou, saiu ou mudou o nome: o perfil acompanha a sessão
+    // entrou, saiu ou mudou algo: o perfil acompanha a sessão
     effect(() => {
       const user = this.auth.user();
       untracked(() => this.account.set(user ? this.fromSession(user) : EMPTY_ACCOUNT));
@@ -61,33 +72,57 @@ export class AccountService {
     const clean: Account = {
       ...account,
       name: account.name.trim(),
-      email: user.email, // o e-mail é o do login: não muda por aqui
+      displayName: account.displayName.trim(),
+      pronouns: account.pronouns.trim(),
+      email: user.email, // o e-mail muda em Gerenciar conta, com a senha
       role: account.role.trim(),
     };
     this.account.set(clean);
 
     try {
-      // nome e e-mail não vão pro navegador: quem guarda é a API
-      const { role, color, photo } = clean;
-      localStorage.setItem(storageKey(user.id), JSON.stringify({ role, color, photo }));
+      // o resto não vai pro navegador: quem guarda é a API
+      const { color, photo } = clean;
+      localStorage.setItem(storageKey(user.id), JSON.stringify({ color, photo }));
     } catch {
       // storage cheio ou bloqueado: o perfil só vale até fechar a aba
     }
 
-    if (clean.name !== user.name) {
-      this.auth.updateName(clean.name).catch(() => {
-        this.toast.error('Não foi possível salvar o nome. Tente de novo.');
-        // volta pro nome que a API tem
-        this.account.update((current) => ({ ...current, name: user.name }));
+    const profile = {
+      name: clean.name,
+      displayName: clean.displayName,
+      pronouns: clean.pronouns,
+      jobTitle: clean.role,
+    };
+    const changed =
+      profile.name !== user.name ||
+      profile.displayName !== user.displayName ||
+      profile.pronouns !== user.pronouns ||
+      profile.jobTitle !== user.jobTitle;
+
+    if (changed) {
+      this.auth.updateProfile(profile).catch(() => {
+        this.toast.error('Não foi possível salvar seus dados. Tente de novo.');
+        // volta pro que a API tem
+        this.account.set(this.fromSession(user));
       });
     }
   }
 
   private fromSession(user: SessionUser): Account {
-    return { ...this.saved(user.id), name: user.name, email: user.email };
+    const saved = this.saved(user.id);
+    return {
+      ...saved,
+      name: user.name,
+      displayName: user.displayName ?? '',
+      pronouns: user.pronouns ?? '',
+      email: user.email,
+      // o cargo morava no navegador antes de ir pra API: até salvar de novo,
+      // mostra o antigo se a API ainda não tiver um
+      role: user.jobTitle || saved.role,
+    };
   }
 
-  // cargo, cor e foto salvos neste navegador. Na primeira vez, aproveita o
+  // cor e foto salvas neste navegador. Na primeira vez, aproveita o
   // perfil antigo (de antes do login), que ficava em "kanbular-account".
   private saved(userId: number): Account {
     try {
@@ -99,8 +134,7 @@ export class AccountService {
       const value = raw as Partial<Account>;
       const text = (v: unknown) => (typeof v === 'string' ? v : '');
       return {
-        name: text(value.name),
-        email: text(value.email),
+        ...EMPTY_ACCOUNT,
         role: text(value.role),
         color: PROJECT_COLORS.find((c) => c.value === value.color)?.value ?? 'purple',
         photo:

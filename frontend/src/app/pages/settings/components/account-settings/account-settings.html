@@ -1,5 +1,4 @@
 @let account = draft.account();
-@let errors = draft.accountErrors();
 
 <div class="split">
   <div class="stack">
@@ -99,53 +98,15 @@
           }
         </fieldset>
 
-        <div class="fields">
-          <div class="field">
-            <label class="field-label" for="account-name">Nome</label>
-            <input
-              id="account-name"
-              class="ui-input"
-              type="text"
-              autocomplete="name"
-              placeholder="Como quer ser chamado"
-              [value]="account.name"
-              [attr.aria-invalid]="touched().name && !!errors.name"
-              [attr.aria-describedby]="errors.name ? 'account-name-error' : null"
-              (input)="set('name', $any($event.target).value)"
-              (blur)="touch('name')"
-            />
-            @if (touched().name && errors.name) {
-              <p class="field-error" id="account-name-error">{{ errors.name }}</p>
-            }
-          </div>
-
-          <div class="field">
-            <label class="field-label" for="account-role">Cargo <span class="optional">(opcional)</span></label>
-            <input
-              id="account-role"
-              class="ui-input"
-              type="text"
-              autocomplete="organization-title"
-              placeholder="Ex.: Desenvolvedora front-end"
-              [value]="account.role"
-              (input)="set('role', $any($event.target).value)"
-            />
-          </div>
-
-          <div class="field wide">
-            <label class="field-label" for="account-email">E-mail</label>
-            <input
-              id="account-email"
-              class="ui-input"
-              type="email"
-              autocomplete="email"
-              readonly
-              [value]="account.email"
-              aria-describedby="account-email-hint"
-            />
-            <p class="field-hint" id="account-email-hint">É o e-mail que você usa pra entrar. Ainda não dá pra trocar.</p>
-          </div>
-        </div>
+        <!-- nome, cargo e e-mail ficam em Gerenciar conta -->
+        <a class="manage-link" routerLink="/settings/manage">
+          <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+          <span class="manage-text">
+            <strong>Nome, pronomes, cargo e e-mail</strong>
+            <span>Ficam em Gerenciar conta, junto com a senha e as sessões.</span>
+          </span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
       </div>
     </section>
 
@@ -197,7 +158,7 @@
 
     <p class="note">
       <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-      <span>Enquanto o Kanbular não tem login, seu perfil e suas preferências ficam salvos só neste navegador.</span>
+      <span>Sua foto, a cor do avatar e as preferências desta página ficam salvas só neste navegador. Seus dados de conta ficam no servidor.</span>
     </p>
   </div>
 
@@ -211,7 +172,12 @@
     <div class="profile-card">
       <div class="profile-cover project-cover" [attr.data-color]="account.color"></div>
       <app-avatar class="profile-avatar" [account]="account" [size]="76"></app-avatar>
-      <p class="profile-name">{{ account.name.trim() || 'Seu nome' }}</p>
+      <p class="profile-name">
+        {{ publicName() || 'Seu nome' }}
+        @if (account.pronouns.trim()) {
+          <span class="profile-pronouns">{{ account.pronouns.trim() }}</span>
+        }
+      </p>
       <p class="profile-role">{{ account.role.trim() || 'Seu cargo' }}</p>
       @if (account.email.trim()) {
         <p class="profile-email">
@@ -225,7 +191,7 @@
     <div class="activity" aria-hidden="true">
       <app-avatar [account]="account" [size]="30"></app-avatar>
       <p>
-        <strong>{{ account.name.trim() || 'Você' }}</strong> moveu
+        <strong>{{ publicName() || 'Você' }}</strong> moveu
         <strong>Tela de login</strong> para <span class="pill">Concluído</span>
         <small>agora</small>
       </p>

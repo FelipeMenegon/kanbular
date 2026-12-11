@@ -11,9 +11,24 @@ import {
   ThemePreference,
   ThemeService,
 } from '../../shared/services/theme.service';
+import { KnownAccountsService } from '../../shared/services/known-accounts.service';
 import { ToastService } from '../../shared/services/toast.service';
 
-export type SettingsSection = 'account' | 'appearance' | 'menu' | 'notifications' | 'shortcuts';
+export type SettingsSection =
+  | 'account'
+  | 'manage'
+  | 'appearance'
+  | 'menu'
+  | 'notifications'
+  | 'shortcuts';
+
+// cookies e armazenamento (Gerenciar conta): o que é opcional
+export interface PrivacyDraft {
+  rememberAccounts: boolean;
+}
+
+// limites iguais aos da API (AuthRules.cs)
+export const PROFILE_LIMITS = { name: 80, displayName: 40, pronouns: 30, role: 80 };
 
 export interface AppearanceDraft {
   theme: ThemePreference;
@@ -40,7 +55,6 @@ interface SettingsFile {
   notifications: NotificationDraft;
 }
 
-const NAME_MAX = 60;
 
 const DEFAULT_APPEARANCE: AppearanceDraft = {
   theme: 'system',
@@ -63,6 +77,11 @@ export class SettingsDraft {
   private notificationService = inject(NotificationService);
   private accountService = inject(AccountService);
   private toast = inject(ToastService);
+  private knownAccounts = inject(KnownAccountsService);
+
+  private savedPrivacy = computed<PrivacyDraft>(() => ({
+    rememberAccounts: this.knownAccounts.remember(),
+  }));
 
   private savedAppearance = computed<AppearanceDraft>(() => ({
     theme: this.themeService.preference(),
@@ -81,6 +100,7 @@ export class SettingsDraft {
   }));
 
   readonly account = linkedSignal<Account>(() => this.accountService.account());
+  readonly privacy = linkedSignal<PrivacyDraft>(() => this.savedPrivacy());
   readonly appearance = linkedSignal<AppearanceDraft, AppearanceDraft>({
     source: this.savedAppearance,
     computation: keepEdits,
@@ -103,7 +123,19 @@ export class SettingsDraft {
   // abas com alteração não salva
   readonly changed = computed(() => {
     const sections = new Set<SettingsSection>();
-    if (!same(this.account(), this.accountService.account())) sections.add('account');
+    // o perfil aparece em duas abas: foto e cor em Perfil, os dados em Gerenciar conta
+    const draft = this.account();
+    const saved = this.accountService.account();
+    if (draft.photo !== saved.photo || draft.color !== saved.color) sections.add('account');
+    if (
+      draft.name !== saved.name ||
+      draft.displayName !== saved.displayName ||
+      draft.pronouns !== saved.pronouns ||
+      draft.role !== saved.role ||
+      !same(this.privacy(), this.savedPrivacy())
+    ) {
+      sections.add('manage');
+    }
     if (!same(this.appearance(), this.savedAppearance())) sections.add('appearance');
     if (!same(this.menu(), this.savedMenu())) sections.add('menu');
     if (!same(this.notifications(), this.savedNotifications())) sections.add('notifications');
@@ -113,23 +145,22 @@ export class SettingsDraft {
   readonly dirty = computed(() => this.changed().size > 0);
 
   readonly accountErrors = computed(() => {
-    const name = this.account().name.trim();
+    const account = this.account();
+    const tooLong = (value: string, max: number) =>
+      value.trim().length > max ? `Use no máximo ${max} caracteres.` : null;
+
     return {
       // o nome é salvo na API, que exige um nome
-      name: !name
+      name: !account.name.trim()
         ? 'Como podemos te chamar?'
-        : name.length > NAME_MAX
-          ? `Use no máximo ${NAME_MAX} caracteres.`
-          : null,
-      // o e-mail é o do login e não dá pra editar aqui
-      email: null,
+        : tooLong(account.name, PROFILE_LIMITS.name),
+      displayName: tooLong(account.displayName, PROFILE_LIMITS.displayName),
+      pronouns: tooLong(account.pronouns, PROFILE_LIMITS.pronouns),
+      role: tooLong(account.role, PROFILE_LIMITS.role),
     };
   });
 
-  readonly valid = computed(() => {
-    const errors = this.accountErrors();
-    return !errors.name && !errors.email;
-  });
+  readonly valid = computed(() => Object.values(this.accountErrors()).every((e) => !e));
 
   // quando a pessoa tenta sair com alterações pendentes, a barra de salvar
   // chacoalha; o número muda a cada tentativa pra animação rodar de novo
@@ -138,7 +169,7 @@ export class SettingsDraft {
   // origin: botão "Salvar", de onde nasce a bolha da troca de tema
   save(origin?: Element | null) {
     if (!this.valid()) {
-      this.toast.error('Corrija os campos destacados em Conta antes de salvar.');
+      this.toast.error('Corrija os campos destacados em Gerenciar conta antes de salvar.');
       return false;
     }
 
@@ -146,8 +177,15 @@ export class SettingsDraft {
     const appearance = this.appearance();
     const menu = this.menu();
     const notifications = this.notifications();
+    const privacy = this.privacy();
 
-    if (changed.has('account')) this.accountService.save(this.account());
+    if (!same(this.account(), this.accountService.account())) {
+      this.accountService.save(this.account());
+    }
+
+    if (privacy.rememberAccounts !== this.knownAccounts.remember()) {
+      this.knownAccounts.setRemember(privacy.rememberAccounts);
+    }
 
     if (changed.has('menu')) {
       this.menuService.setLayout(menu.layout);
@@ -176,6 +214,7 @@ export class SettingsDraft {
 
   discard() {
     this.account.set(this.accountService.account());
+    this.privacy.set(this.savedPrivacy());
     this.appearance.set(this.savedAppearance());
     this.menu.set(this.savedMenu());
     this.notifications.set(this.savedNotifications());

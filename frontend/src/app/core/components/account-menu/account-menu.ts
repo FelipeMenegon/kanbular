@@ -1,11 +1,16 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Avatar } from '../../../shared/components/avatar/avatar';
-import { AccountService } from '../../../shared/services/account.service';
+import { AccountService, publicNameOf } from '../../../shared/services/account.service';
 import { AuthService } from '../../../shared/services/auth.service';
+import {
+  KnownAccount,
+  KnownAccountsService,
+} from '../../../shared/services/known-accounts.service';
 
-// Menu que desce ao clicar no avatar do header. Trocar conta e gerenciar conta
-// ainda não existem: ficam visíveis, mas marcados como "Em breve" e sem ação.
+// Menu que desce ao clicar no avatar do header. "Trocar conta" abre, logo
+// abaixo, as contas que já entraram neste navegador (KnownAccountsService);
+// "Gerenciar conta" leva pra aba de mesmo nome em Configurações.
 @Component({
   selector: 'app-account-menu',
   imports: [Avatar, RouterLink],
@@ -18,6 +23,7 @@ import { AuthService } from '../../../shared/services/auth.service';
 })
 export class AccountMenu {
   readonly account = inject(AccountService);
+  readonly known = inject(KnownAccountsService);
   private auth = inject(AuthService);
   private router = inject(Router);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -26,6 +32,15 @@ export class AccountMenu {
   private panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   readonly open = signal(false);
+
+  // "Trocar conta" aberto: mostra as outras contas logo abaixo
+  readonly switching = signal(false);
+
+  // as contas lembradas, menos a que está logada agora
+  readonly otherAccounts = computed(() => {
+    const email = this.account.account().email;
+    return this.known.accounts().filter((a) => a.email !== email);
+  });
 
   toggle() {
     if (this.open()) {
@@ -41,7 +56,24 @@ export class AccountMenu {
   close(restoreFocus = false) {
     if (!this.open()) return;
     this.open.set(false);
+    this.switching.set(false);
     if (restoreFocus) this.trigger().nativeElement.focus();
+  }
+
+  toggleSwitching() {
+    this.switching.update((on) => !on);
+  }
+
+  nameOf(account: KnownAccount) {
+    return publicNameOf(account) || account.email;
+  }
+
+  // Trocar de conta = sair desta e entrar na outra com a senha dela.
+  // email: já vem preenchido no login; null = "Entrar com outra conta"
+  async switchTo(email: string | null) {
+    this.close();
+    await this.auth.logout();
+    await this.router.navigate(['/login'], { queryParams: email ? { email } : {} });
   }
 
   // apaga o cookie no servidor e volta pra tela de login
@@ -81,6 +113,10 @@ export class AccountMenu {
 
   private items(): HTMLElement[] {
     const panel = this.panel()?.nativeElement;
-    return panel ? Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]')) : [];
+    if (!panel) return [];
+    // fora os itens do "Trocar conta" fechado (inert)
+    return Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
+      (item) => !item.closest('[inert]'),
+    );
   }
 }

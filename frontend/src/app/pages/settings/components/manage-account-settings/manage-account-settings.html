@@ -1,0 +1,467 @@
+@let account = draft.account();
+@let privacy = draft.privacy();
+
+<div class="split single">
+  <div class="stack">
+    <!-- dados pessoais: entram no rascunho e salvam pela barra de baixo -->
+    <section class="card" aria-labelledby="personal-title">
+      <div class="card-head">
+        <div>
+          <h2 id="personal-title">
+            <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+            Dados pessoais
+          </h2>
+          <p>Como você aparece no Kanbular.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="fields">
+          <div class="field">
+            <label class="field-label" for="manage-name">Nome completo</label>
+            <input
+              id="manage-name"
+              class="ui-input"
+              type="text"
+              autocomplete="name"
+              placeholder="Ex.: Ana Clara Souza"
+              [value]="account.name"
+              [attr.aria-invalid]="!!profileError('name')"
+              [attr.aria-describedby]="profileError('name') ? 'manage-name-error' : null"
+              (input)="set('name', $any($event.target).value)"
+              (blur)="touch('name')"
+            />
+            @if (profileError('name'); as error) {
+              <p class="field-error" id="manage-name-error">{{ error }}</p>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="manage-display-name">
+              Nome público <span class="optional">(opcional)</span>
+            </label>
+            <input
+              id="manage-display-name"
+              class="ui-input"
+              type="text"
+              autocomplete="nickname"
+              [placeholder]="firstName() || 'Ex.: Ana'"
+              [value]="account.displayName"
+              [attr.aria-invalid]="!!profileError('displayName')"
+              [attr.aria-describedby]="
+                profileError('displayName') ? 'manage-display-name-error' : 'manage-display-name-hint'
+              "
+              (input)="set('displayName', $any($event.target).value)"
+              (blur)="touch('displayName')"
+            />
+            @if (profileError('displayName'); as error) {
+              <p class="field-error" id="manage-display-name-error">{{ error }}</p>
+            } @else {
+              <p class="field-hint" id="manage-display-name-hint">
+                É o que aparece no menu e nas atividades. Vazio, usamos o seu primeiro nome.
+              </p>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="manage-pronouns">
+              Pronomes <span class="optional">(opcional)</span>
+            </label>
+            <input
+              id="manage-pronouns"
+              class="ui-input"
+              type="text"
+              list="manage-pronoun-options"
+              placeholder="Ex.: ela/dela"
+              [value]="account.pronouns"
+              [attr.aria-invalid]="!!profileError('pronouns')"
+              [attr.aria-describedby]="profileError('pronouns') ? 'manage-pronouns-error' : null"
+              (input)="set('pronouns', $any($event.target).value)"
+              (blur)="touch('pronouns')"
+            />
+            <!-- sugestões; dá pra escrever qualquer outro -->
+            <datalist id="manage-pronoun-options">
+              @for (option of pronounOptions; track option) {
+                <option [value]="option"></option>
+              }
+            </datalist>
+            @if (profileError('pronouns'); as error) {
+              <p class="field-error" id="manage-pronouns-error">{{ error }}</p>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="manage-role">
+              Cargo <span class="optional">(opcional)</span>
+            </label>
+            <input
+              id="manage-role"
+              class="ui-input"
+              type="text"
+              autocomplete="organization-title"
+              placeholder="Ex.: Desenvolvedora front-end"
+              [value]="account.role"
+              [attr.aria-invalid]="!!profileError('role')"
+              [attr.aria-describedby]="profileError('role') ? 'manage-role-error' : null"
+              (input)="set('role', $any($event.target).value)"
+              (blur)="touch('role')"
+            />
+            @if (profileError('role'); as error) {
+              <p class="field-error" id="manage-role-error">{{ error }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- login: e-mail e senha salvam na hora, pedindo a senha -->
+    <section class="card" aria-labelledby="login-title">
+      <div class="card-head">
+        <div>
+          <h2 id="login-title">
+            <span class="material-symbols-outlined" aria-hidden="true">key</span>
+            E-mail e senha
+          </h2>
+          <p>Salvam na hora, cada um com o seu botão.</p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <!-- e-mail -->
+        <li class="row block">
+          <div class="row-line">
+            <span class="row-text">
+              <span class="row-title">E-mail</span>
+              <span class="row-hint">{{ user()?.email }}</span>
+            </span>
+            @if (!editingEmail()) {
+              <button
+                type="button"
+                class="ui-button"
+                [disabled]="!hasPassword()"
+                [attr.aria-describedby]="hasPassword() ? null : 'manage-email-locked'"
+                (click)="openEmail()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                Alterar
+              </button>
+            }
+          </div>
+
+          @if (!hasPassword()) {
+            <p class="field-hint" id="manage-email-locked">
+              Sua conta entra pelo Google. Crie uma senha abaixo para poder trocar o e-mail.
+            </p>
+          }
+
+          @if (editingEmail()) {
+            <form class="inline-form" novalidate (submit)="saveEmail($event)">
+              <div class="fields">
+                <div class="field">
+                  <label class="field-label" for="manage-new-email">Novo e-mail</label>
+                  <input
+                    id="manage-new-email"
+                    class="ui-input"
+                    type="email"
+                    autocomplete="email"
+                    [formField]="emailForm.email"
+                    [attr.aria-describedby]="fieldError(emailForm.email) ? 'manage-new-email-error' : null"
+                  />
+                  @if (fieldError(emailForm.email); as error) {
+                    <p class="field-error" id="manage-new-email-error">{{ error }}</p>
+                  }
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="manage-email-password">Sua senha</label>
+                  <input
+                    id="manage-email-password"
+                    class="ui-input"
+                    type="password"
+                    autocomplete="current-password"
+                    [formField]="emailForm.password"
+                    [attr.aria-describedby]="
+                      fieldError(emailForm.password) ? 'manage-email-password-error' : null
+                    "
+                  />
+                  @if (fieldError(emailForm.password); as error) {
+                    <p class="field-error" id="manage-email-password-error">{{ error }}</p>
+                  }
+                </div>
+              </div>
+
+              <p class="field-hint">
+                Depois da troca, você entra com o novo e-mail. O login com Google continua
+                ligado ao e-mail da conta Google.
+              </p>
+
+              @if (emailError(); as error) {
+                <p class="form-error" role="alert">{{ error }}</p>
+              }
+
+              <div class="form-actions">
+                <button type="button" class="ui-button ghost" (click)="closeEmail()">Cancelar</button>
+                <button type="submit" class="ui-button primary" [disabled]="emailForm().submitting()">
+                  {{ emailForm().submitting() ? 'Salvando…' : 'Salvar e-mail' }}
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+
+        <!-- senha -->
+        <li class="row block">
+          <div class="row-line">
+            <span class="row-text">
+              <span class="row-title">Senha</span>
+              <span class="row-hint">
+                @if (hasPassword()) {
+                  Trocar a senha encerra as sessões nos outros lugares.
+                } @else {
+                  Sua conta ainda não tem senha. Criar uma deixa você entrar também com e-mail e senha.
+                }
+              </span>
+            </span>
+            @if (!editingPassword()) {
+              <button type="button" class="ui-button" (click)="openPassword()">
+                <span class="material-symbols-outlined" aria-hidden="true">password</span>
+                {{ hasPassword() ? 'Trocar senha' : 'Criar senha' }}
+              </button>
+            }
+          </div>
+
+          @if (editingPassword()) {
+            <form class="inline-form" novalidate (submit)="savePassword($event)">
+              <div class="fields">
+                @if (hasPassword()) {
+                  <div class="field wide">
+                    <label class="field-label" for="manage-current-password">Senha atual</label>
+                    <input
+                      id="manage-current-password"
+                      class="ui-input"
+                      autocomplete="current-password"
+                      [type]="showPasswords() ? 'text' : 'password'"
+                      [formField]="passwordForm.current"
+                      [attr.aria-describedby]="
+                        fieldError(passwordForm.current) ? 'manage-current-password-error' : null
+                      "
+                    />
+                    @if (fieldError(passwordForm.current); as error) {
+                      <p class="field-error" id="manage-current-password-error">{{ error }}</p>
+                    }
+                  </div>
+                }
+
+                <div class="field">
+                  <label class="field-label" for="manage-new-password">Nova senha</label>
+                  <input
+                    id="manage-new-password"
+                    class="ui-input"
+                    autocomplete="new-password"
+                    [type]="showPasswords() ? 'text' : 'password'"
+                    [formField]="passwordForm.next"
+                    [attr.aria-describedby]="
+                      fieldError(passwordForm.next) ? 'manage-new-password-error' : 'manage-new-password-hint'
+                    "
+                  />
+                  @if (fieldError(passwordForm.next); as error) {
+                    <p class="field-error" id="manage-new-password-error">{{ error }}</p>
+                  } @else {
+                    <p class="field-hint" id="manage-new-password-hint">
+                      Pelo menos {{ passwordMin }} caracteres, um número e um caractere especial.
+                    </p>
+                  }
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="manage-confirm-password">Repita a nova senha</label>
+                  <input
+                    id="manage-confirm-password"
+                    class="ui-input"
+                    autocomplete="new-password"
+                    [type]="showPasswords() ? 'text' : 'password'"
+                    [formField]="passwordForm.confirm"
+                    [attr.aria-describedby]="
+                      fieldError(passwordForm.confirm) ? 'manage-confirm-password-error' : null
+                    "
+                  />
+                  @if (fieldError(passwordForm.confirm); as error) {
+                    <p class="field-error" id="manage-confirm-password-error">{{ error }}</p>
+                  }
+                </div>
+              </div>
+
+              <label class="show-passwords">
+                <input
+                  type="checkbox"
+                  [checked]="showPasswords()"
+                  (change)="showPasswords.set($any($event.target).checked)"
+                />
+                Mostrar senhas
+              </label>
+
+              @if (passwordError(); as error) {
+                <p class="form-error" role="alert">{{ error }}</p>
+              }
+
+              <div class="form-actions">
+                <button type="button" class="ui-button ghost" (click)="closePassword()">Cancelar</button>
+                <button type="submit" class="ui-button primary" [disabled]="passwordForm().submitting()">
+                  @if (passwordForm().submitting()) {
+                    Salvando…
+                  } @else {
+                    {{ hasPassword() ? 'Trocar senha' : 'Criar senha' }}
+                  }
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+      </ul>
+    </section>
+
+    <!-- sessões conectadas: encerrar salva na hora -->
+    <section class="card" aria-labelledby="sessions-title">
+      <div class="card-head">
+        <div>
+          <h2 id="sessions-title">
+            <span class="material-symbols-outlined" aria-hidden="true">devices</span>
+            Onde você está conectado
+          </h2>
+          <p>Não reconhece algum lugar? Encerre a sessão e troque a senha.</p>
+        </div>
+        @if (otherSessions().length > 1) {
+          <button
+            type="button"
+            class="ui-button danger"
+            [disabled]="ending() !== null"
+            (click)="endOthers()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+            Sair de todos os outros
+          </button>
+        }
+      </div>
+
+      @if (sessionsError(); as error) {
+        <div class="card-body">
+          <p class="form-error" role="alert">{{ error }}</p>
+          <button type="button" class="ui-button" (click)="loadSessions()">Tentar de novo</button>
+        </div>
+      } @else if (sessions(); as list) {
+        <ul class="rows" aria-live="polite">
+          @for (session of list; track session.id) {
+            @let device = deviceOf(session);
+            <li class="row">
+              <span class="session-icon material-symbols-outlined" aria-hidden="true">{{
+                device.mobile ? 'smartphone' : 'computer'
+              }}</span>
+              <span class="row-text session-text">
+                <span class="row-title">
+                  {{ device.label }}
+                  @if (session.current) {
+                    <span class="badge">Este navegador</span>
+                  }
+                </span>
+                <span class="row-hint">
+                  {{ session.current ? 'Ativa agora' : 'Ativa ' + timeAgo(session.lastSeenAt) }}
+                  · entrou em {{ formatDate(session.createdAt) }}
+                </span>
+              </span>
+              @if (!session.current) {
+                <button
+                  type="button"
+                  class="ui-button"
+                  [disabled]="ending() !== null"
+                  [attr.aria-label]="'Encerrar sessão: ' + device.label"
+                  (click)="end(session)"
+                >
+                  {{ ending() === session.id ? 'Encerrando…' : 'Encerrar' }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="card-body loading" role="status">Carregando sessões…</p>
+      }
+    </section>
+
+    <!-- cookies e armazenamento: o opcional entra no rascunho -->
+    <section class="card" aria-labelledby="cookies-title">
+      <div class="card-head">
+        <div>
+          <h2 id="cookies-title">
+            <span class="material-symbols-outlined" aria-hidden="true">cookie</span>
+            Cookies e armazenamento
+          </h2>
+          <p>O que o Kanbular guarda neste navegador. Nada de propaganda nem rastreamento.</p>
+        </div>
+      </div>
+
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="cookie-session-label">
+              Sessão <span class="badge muted">Essencial</span>
+            </span>
+            <span class="row-hint">
+              Cookie que mantém você logado. Some ao sair ou depois de 7 dias sem uso.
+            </span>
+          </span>
+          <label class="ui-switch" title="Sempre ligado">
+            <input type="checkbox" role="switch" aria-labelledby="cookie-session-label" checked disabled />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="cookie-google-label">
+              Login com Google <span class="badge muted">Essencial</span>
+            </span>
+            <span class="row-hint">Cookie de passagem: só existe por até 5 minutos, durante o login com o Google.</span>
+          </span>
+          <label class="ui-switch" title="Sempre ligado">
+            <input type="checkbox" role="switch" aria-labelledby="cookie-google-label" checked disabled />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="storage-prefs-label">
+              Preferências <span class="badge muted">Essencial</span>
+            </span>
+            <span class="row-hint">Tema, menu, notificações, foto e cor do avatar, guardados neste navegador.</span>
+          </span>
+          <label class="ui-switch" title="Sempre ligado">
+            <input type="checkbox" role="switch" aria-labelledby="storage-prefs-label" checked disabled />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="remember-accounts-label">Lembrar contas</span>
+            <span class="row-hint" id="remember-accounts-hint">
+              Guarda nome, e-mail e foto de quem entrou aqui, para aparecer em Trocar conta. Nunca
+              guarda senhas. Desligar apaga a lista.
+            </span>
+          </span>
+          <label class="ui-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-labelledby="remember-accounts-label"
+              aria-describedby="remember-accounts-hint"
+              [checked]="privacy.rememberAccounts"
+              (change)="setRememberAccounts($any($event.target).checked)"
+            />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>

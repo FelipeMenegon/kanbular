@@ -1,7 +1,8 @@
-import { Component, DOCUMENT, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { PROJECT_COLORS } from '../../../../shared/models/project';
-import { Account } from '../../../../shared/services/account.service';
+import { Account, publicNameOf } from '../../../../shared/services/account.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { SettingsDraft } from '../../settings-draft';
 
@@ -11,7 +12,7 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-account-settings',
-  imports: [Avatar],
+  imports: [Avatar, RouterLink],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
 })
@@ -25,15 +26,11 @@ export class AccountSettings {
   readonly loadingPhoto = signal(false);
   readonly photoError = signal<string | null>(null);
 
-  // erros só aparecem depois que a pessoa sai do campo
-  readonly touched = signal({ name: false, email: false });
+  // a prévia mostra como os outros te veem: o nome público
+  readonly publicName = computed(() => publicNameOf(this.draft.account()));
 
   set<K extends keyof Account>(key: K, value: Account[K]) {
     this.draft.account.update((account) => ({ ...account, [key]: value }));
-  }
-
-  touch(field: 'name' | 'email') {
-    this.touched.update((t) => ({ ...t, [field]: true }));
   }
 
   async onPhoto(input: HTMLInputElement) {

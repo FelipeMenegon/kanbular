@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { AuthService } from '../../shared/services/auth.service';
+import { AUTH_TIMEOUT_MS, AuthService } from '../../shared/services/auth.service';
 import { AUTH_API } from '../../shared/config/api.config';
 import { CAPTCHA_SITE_KEY } from '../../shared/config/captcha.config';
 import { ThemeService } from '../../shared/services/theme.service';
@@ -53,13 +53,28 @@ describe('Auth page', () => {
     const { el, type, laneOf } = setup();
 
     expect(laneOf('Preencher seus dados')).toBe('todo');
-    expect(laneOf('Enviar seus dados')).toBe('backlog');
+    expect(laneOf('Carregar Informações')).toBe('backlog');
     type('#auth-email', 'ana@example.com');
     expect(laneOf('Preencher seus dados')).toBe('in-progress');
     type('#auth-password', 'qualquer senha');
     expect(laneOf('Preencher seus dados')).toBe('done');
-    expect(laneOf('Enviar seus dados')).toBe('todo');
+    expect(laneOf('Carregar Informações')).toBe('todo');
     expect(el.querySelector('h1')?.textContent).toContain('Entrar no Kanbular');
+  });
+
+  it('does not show an error just for clicking a field and leaving it', () => {
+    const { fixture, el } = setup();
+
+    for (const id of ['#auth-email', '#auth-password']) {
+      el.querySelector<HTMLInputElement>(id)!.dispatchEvent(new Event('blur'));
+    }
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.field-error').length).toBe(0);
+
+    // tentar enviar vazio mostra os erros de todos os campos
+    el.querySelector<HTMLButtonElement>('.submit')!.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.field-error').length).toBe(2);
   });
 
   it('asks for name, a 6+ char password and a matching confirmation on sign up', () => {
@@ -122,6 +137,8 @@ describe('Auth page', () => {
     expect(TestBed.inject(Router).url).toBe('/my-projects');
     // a senha não fica guardada no formulário depois de usada
     expect(el.querySelector<HTMLInputElement>('#auth-password')!.value).toBe('');
+    // e apagar a senha não faz o campo acusar "Informe sua senha."
+    expect(el.querySelector('#auth-password-error')).toBeNull();
   });
 
   it('shows a friendly error when the server is offline', async () => {
@@ -132,12 +149,28 @@ describe('Auth page', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('.form-error')?.textContent).toContain('não está disponível');
-    expect(laneOf('Enviar seus dados')).toBe('failed');
+    expect(laneOf('Carregar Informações')).toBe('failed');
 
     // voltar a digitar devolve os cards pra A Fazer
     type('#auth-password', 'qualquer senha!');
-    expect(laneOf('Enviar seus dados')).toBe('todo');
+    expect(laneOf('Carregar Informações')).toBe('todo');
     expect(el.querySelector('.form-error')).toBeNull();
+  });
+
+  it('gives up and shows an error when the server does not answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, el, submitLogin } = setup();
+
+      submitLogin(); // o servidor nunca responde
+      await vi.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
+      fixture.detectChanges();
+
+      expect(el.querySelector('.form-error')?.textContent).toContain('não está disponível');
+      expect(el.querySelector<HTMLButtonElement>('.submit')!.disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not say whether the e-mail or the password was wrong', async () => {
