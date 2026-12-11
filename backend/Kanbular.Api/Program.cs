@@ -1,7 +1,11 @@
 using System.Threading.RateLimiting;
 using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
+using Kanbular.Api.Entities;
+using Kanbular.Api.Errors;
+using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +17,21 @@ builder.Services.AddControllers();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// Services: as regras do app. AddScoped = um objeto novo por requisição,
+// o mesmo tempo de vida do AppDbContext que eles usam.
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<AttachmentService>();
+
+// quem faz o hash das senhas (o AuthService recebe pronto pelo construtor)
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+// Erros: qualquer exceção vira uma resposta no formato ProblemDetails
+// (ver Errors/GlobalExceptionHandler.cs)
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddCors(options =>
 {
@@ -104,6 +123,9 @@ if (!string.IsNullOrEmpty(googleClientId) && !string.IsNullOrEmpty(googleClientS
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// o primeiro da fila: assim ele pega o erro de qualquer etapa que vem depois
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

@@ -154,7 +154,7 @@ describe('Auth page', () => {
     const { fixture, el, submitLogin } = setup();
 
     submitLogin().flush(
-      { error: 'captcha', message: 'Confirme que você não é um robô.' },
+      { status: 400, detail: 'Confirme que você não é um robô.', error: 'captcha' },
       { status: 400, statusText: 'Bad Request' },
     );
     await fixture.whenStable();

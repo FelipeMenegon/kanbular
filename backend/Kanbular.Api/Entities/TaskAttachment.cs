@@ -1,6 +1,4 @@
-using System.Text.Json.Serialization;
-
-namespace Kanbular.Api.Models;
+namespace Kanbular.Api.Entities;
 
 public class TaskAttachment
 {
@@ -22,14 +20,7 @@ public class TaskAttachment
     public long Size { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // conteúdo do arquivo: nunca vai no JSON, só no download
-    [JsonIgnore]
+    // conteúdo do arquivo: só sai no download. As respostas em JSON usam o
+    // AttachmentResponse (Dtos), que não tem os bytes.
     public byte[] Data { get; set; } = [];
-}
-
-// o que a API devolve sobre um anexo (sem os bytes)
-public record AttachmentResponse(int Id, int? TaskId, string FileName, string ContentType, long Size, DateTime CreatedAt)
-{
-    public static AttachmentResponse From(TaskAttachment a) =>
-        new(a.Id, a.TaskId, a.FileName, a.ContentType, a.Size, a.CreatedAt);
 }

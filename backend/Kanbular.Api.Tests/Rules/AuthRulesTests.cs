@@ -1,0 +1,54 @@
+using Kanbular.Api.Rules;
+
+namespace Kanbular.Api.Tests.Rules;
+
+// Testes de unidade: testam uma função sozinha, sem banco e sem HTTP.
+// [Fact] = um teste. [Theory] + [InlineData] = o mesmo teste rodado uma vez
+// pra cada linha de dados.
+public class AuthRulesTests
+{
+    [Fact]
+    public void A_valid_registration_has_no_error()
+    {
+        var error = AuthRules.ValidateRegister("Ana", "ana@kanbular.dev", "senha1!");
+
+        Assert.Null(error);
+    }
+
+    [Theory]
+    [InlineData("", "ana@kanbular.dev", "senha1!", "Nome é obrigatório")]
+    [InlineData("Ana", "", "senha1!", "Email é obrigatório")]
+    [InlineData("Ana", "isso-nao-e-email", "senha1!", "Email inválido")]
+    [InlineData("Ana", "ana@kanbular.dev", "a1!", "Senha deve ter pelo menos 6 caracteres")]
+    [InlineData("Ana", "ana@kanbular.dev", "semnumero!", "Senha precisa ter pelo menos um número")]
+    [InlineData("Ana", "ana@kanbular.dev", "semespecial1", "Senha precisa ter pelo menos um caractere especial")]
+    public void An_invalid_registration_says_what_is_wrong(string name, string email, string password, string expected)
+    {
+        var error = AuthRules.ValidateRegister(name, email, password);
+
+        Assert.Equal(expected, error);
+    }
+
+    [Fact]
+    public void A_name_longer_than_the_limit_is_refused()
+    {
+        var name = new string('a', AuthRules.NameMaxLength + 1);
+
+        Assert.Equal("Nome pode ter no máximo 80 caracteres", AuthRules.ValidateName(name));
+    }
+
+    [Fact]
+    public void Emails_are_compared_without_spaces_and_case()
+    {
+        Assert.Equal("ana@x.com", AuthRules.NormalizeEmail("  Ana@X.com "));
+    }
+
+    [Theory]
+    [InlineData("Ana Souza", "ana@x.com", "Ana Souza")]
+    [InlineData(null, "ana.souza@x.com", "ana.souza")]
+    [InlineData("   ", "bia@x.com", "bia")]
+    public void A_google_account_gets_a_name(string? googleName, string email, string expected)
+    {
+        Assert.Equal(expected, AuthRules.NameFromGoogle(googleName, email));
+    }
+}

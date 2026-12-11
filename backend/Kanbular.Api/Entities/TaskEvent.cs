@@ -1,4 +1,4 @@
-namespace Kanbular.Api.Models;
+namespace Kanbular.Api.Entities;
 
 // Histórico das colunas por onde a task passou: um registro quando ela é criada
 // e outro a cada vez que muda de coluna. É daqui que saem as estatísticas

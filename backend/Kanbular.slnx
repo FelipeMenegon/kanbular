@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Kanbular.Api.Tests/Kanbular.Api.Tests.csproj" />
+  <Project Path="Kanbular.Api/Kanbular.Api.csproj" />
+</Solution>
