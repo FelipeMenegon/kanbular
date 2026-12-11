@@ -128,6 +128,20 @@ public class AuthController : ControllerBase
         return user;
     }
 
+    // DELETE /api/auth/me: exclui a conta e tudo que é dela
+    // rate limit: como no trocar senha, não dá pra chutar a senha sem parar
+    [Authorize]
+    [HttpDelete("me")]
+    [EnableRateLimiting(AuthSchemes.RateLimitPolicy)]
+    public async Task<IActionResult> DeleteMe(DeleteAccountRequest request)
+    {
+        await _auth.DeleteAccountAsync(User.GetUserId(), request);
+
+        // as sessões já sumiram com a conta; falta o navegador apagar o cookie
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return NoContent();
+    }
+
     // ---------- sessões conectadas ----------
 
     // GET /api/auth/me/sessions: onde a conta está logada

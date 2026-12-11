@@ -27,4 +27,10 @@ public class User
     public string? CollabCode { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Prova do aceite dos Termos de Uso: qual versão a pessoa aceitou
+    // (LegalRules.TermsVersion) e quando. Gravado ao criar a conta, com senha
+    // ou pelo Google. null = conta criada antes de existir esse registro.
+    public string? TermsVersion { get; set; }
+    public DateTime? TermsAcceptedAt { get; set; }
 }

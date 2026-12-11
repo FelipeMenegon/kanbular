@@ -24,6 +24,10 @@ public record ChangePasswordRequest(string? CurrentPassword, string NewPassword)
 // PUT /api/auth/me/email: pede a senha pra confirmar que é mesmo a dona da conta
 public record ChangeEmailRequest(string NewEmail, string Password);
 
+// DELETE /api/auth/me: confirma a exclusão com a senha (conta com senha) ou
+// com o e-mail da conta digitado de novo (conta do Google sem senha)
+public record DeleteAccountRequest(string? Password = null, string? Email = null);
+
 // ---------- o que sai (responses) ----------
 
 // o que a API devolve sobre o usuário (nunca o hash da senha).
