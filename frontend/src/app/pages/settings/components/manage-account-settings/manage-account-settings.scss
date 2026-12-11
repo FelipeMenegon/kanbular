@@ -136,4 +136,9 @@
 // o vermelho das prioridades altas avisa que essa área não tem volta
 .danger-zone {
   border-color: color-mix(in srgb, var(--high) 35%, var(--border));
+
+  // sem cabeçalho, o espaço de cima e de baixo fica igual: texto e botão no meio do cartão
+  .rows {
+    padding-block: 8px;
+  }
 }
