@@ -26,10 +26,15 @@
       "cwd": "${workspaceFolder}/backend/Kanbular.Api",
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": "http://localhost:5057"
+        // https é o que o proxy do Angular usa (proxy.conf.json); o cookie de sessão só viaja por https
+        "ASPNETCORE_URLS": "https://localhost:7287;http://localhost:5057"
       },
       "console": "integratedTerminal",
-      "stopAtEntry": false
+      "stopAtEntry": false,
+      // senha errada, captcha recusado etc. viram exceções (UnauthorizedException...)
+      // que o GlobalExceptionHandler trata. Com o "Just My Code" ligado, o depurador
+      // parava nelas e congelava a API inteira. Desligado, ele só para nos breakpoints.
+      "justMyCode": false
     }
   ],
   "compounds": [
