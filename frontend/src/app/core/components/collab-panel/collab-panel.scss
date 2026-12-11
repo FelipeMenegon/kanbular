@@ -2,6 +2,7 @@
 $margin: 14px;
 
 :host {
+  position: relative; // referência do cartão enquanto ele sai (.closing)
   display: block;
   flex-shrink: 0;
   padding: 0 $margin 14px;
@@ -26,6 +27,19 @@ $margin: 14px;
   border-radius: 14px;
 
   animation: appear 0.25s ease-out;
+
+  // saindo: o cartão sai do fluxo (o botão já ocupa o lugar dele) e encolhe
+  // até o centro de baixo, onde o botão nasce. Largura fixa (240 - 1 da borda
+  // - 2 * 14 da margem) pra não amassar o conteúdo enquanto o menu estreita
+  &.closing {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    width: 211px;
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    animation: closing 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
 }
 
 .collab-label {
@@ -355,8 +369,13 @@ $margin: 14px;
 
   transition: background-color 0.15s;
 
+  // nasce enquanto o cartão encolhe: cresce com um leve "quique"
+  animation: button-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+
   .material-symbols-outlined {
     font-size: 20px;
+    // o ícone entra um pouco depois, girando de leve
+    animation: icon-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
   }
 
   &:hover {
@@ -387,6 +406,8 @@ $margin: 14px;
   background-color: var(--high);
   border: 2px solid var(--surface);
   border-radius: 9px;
+
+  animation: badge-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
 }
 
 @keyframes appear {
@@ -395,8 +416,43 @@ $margin: 14px;
   }
 }
 
+@keyframes closing {
+  from {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.2, 0.1);
+  }
+}
+
+@keyframes button-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-35deg) scale(0.5);
+  }
+}
+
+@keyframes badge-in {
+  from {
+    transform: scale(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .collab {
+  .collab,
+  .collab.closing,
+  .collapsed-button,
+  .collapsed-button .material-symbols-outlined,
+  .badge {
     animation: none;
   }
 }
