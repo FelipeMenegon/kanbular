@@ -22,7 +22,16 @@ public record SendCollabResponse(string Name, bool Accepted);
 
 // uma pessoa nas listas: colaborador, solicitação recebida ou enviada.
 // RequestId: o id da solicitação, usado pra aceitar, recusar ou cancelar.
-public record CollabPersonResponse(int RequestId, int UserId, string Name, DateTime Since);
+// Projects: os projetos em que vocês dois estão (vazio nas solicitações).
+public record CollabPersonResponse(
+    int RequestId,
+    int UserId,
+    string Name,
+    DateTime Since,
+    List<SharedProjectResponse> Projects);
+
+// um projeto em comum com o colaborador. Mine = true quando o dono sou eu.
+public record SharedProjectResponse(int Id, string Name, string Color, string Style, bool Mine);
 
 // GET /api/collaborators: tudo de uma vez pra montar a barra lateral
 public record CollabOverviewResponse(

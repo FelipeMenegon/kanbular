@@ -45,12 +45,35 @@
                 }
               </div>
 
+              <!-- projetos em que vocês dois estão -->
+              <div class="shared">
+                @for (project of person.projects; track project.id) {
+                  <span
+                    class="project"
+                    [title]="project.mine ? 'Seu projeto' : 'Projeto de ' + person.name"
+                  >
+                    <span
+                      class="project-dot project-cover"
+                      aria-hidden="true"
+                      [attr.data-color]="project.color"
+                      [attr.data-style]="project.style"
+                    ></span>
+                    <span class="project-name">{{ project.name }}</span>
+                    @if (project.mine) {
+                      <span class="project-owner">seu</span>
+                    }
+                  </span>
+                } @empty {
+                  <span class="shared-empty">Nenhum projeto em comum ainda.</span>
+                }
+              </div>
+
               <!-- confirmação na própria linha, pra ninguém remover sem querer -->
               @if (confirming() === person.requestId) {
                 <div class="confirm" role="group" [attr.aria-label]="'Remover ' + person.name">
                   <p>
-                    Remover <strong>{{ person.name }}</strong> dos seus colaboradores? Você também sai
-                    da lista de {{ person.name }}.
+                    Remover <strong>{{ person.name }}</strong> dos seus colaboradores? Vocês também
+                    saem dos projetos um do outro.
                   </p>
                   <div class="confirm-actions">
                     <button type="button" class="ui-button ghost" (click)="confirming.set(null)">

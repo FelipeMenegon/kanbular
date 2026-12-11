@@ -1,3 +1,4 @@
+using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
 using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
@@ -143,5 +144,55 @@ public class CollaborationServiceTests
         var requestId = (await CreateService(database).GetOverviewAsync(ana)).Sent[0].RequestId;
 
         await Assert.ThrowsAsync<NotFoundException>(() => CreateService(database).RemoveAsync(carla, requestId));
+    }
+
+    // Ana e Bia colaborando, e um projeto de cada uma com a outra como membro
+    private static async Task<(int Ana, int Bia, int RequestId)> CollaboratorsWithProjectsAsync(TestDatabase database)
+    {
+        var (ana, bia, biaCode) = await AnaAndBiaAsync(database);
+        await CreateService(database).SendRequestAsync(ana, biaCode);
+        var requestId = (await CreateService(database).GetOverviewAsync(bia)).Received[0].RequestId;
+        await CreateService(database).AcceptAsync(bia, requestId);
+
+        using var db = database.CreateContext();
+        var anaProject = new Project { OwnerId = ana, Name = "Site da Ana" };
+        var biaProject = new Project { OwnerId = bia, Name = "App da Bia" };
+        var anaAlone = new Project { OwnerId = ana, Name = "Só da Ana" };
+        db.Projects.AddRange(anaProject, biaProject, anaAlone);
+        await db.SaveChangesAsync();
+
+        db.ProjectMembers.AddRange(
+            new ProjectMember { ProjectId = anaProject.Id, UserId = bia },
+            new ProjectMember { ProjectId = biaProject.Id, UserId = ana });
+        await db.SaveChangesAsync();
+
+        return (ana, bia, requestId);
+    }
+
+    [Fact]
+    public async Task A_collaborator_shows_the_projects_in_common()
+    {
+        using var database = new TestDatabase();
+        var (ana, _, _) = await CollaboratorsWithProjectsAsync(database);
+
+        var bia = Assert.Single((await CreateService(database).GetOverviewAsync(ana)).Collaborators);
+
+        // só os dois em comum (o "Só da Ana" fica de fora), em ordem alfabética
+        Assert.Collection(bia.Projects,
+            p => { Assert.Equal("App da Bia", p.Name); Assert.False(p.Mine); },
+            p => { Assert.Equal("Site da Ana", p.Name); Assert.True(p.Mine); });
+    }
+
+    [Fact]
+    public async Task Undoing_the_collaboration_removes_both_from_each_others_projects()
+    {
+        using var database = new TestDatabase();
+        var (ana, _, requestId) = await CollaboratorsWithProjectsAsync(database);
+
+        await CreateService(database).RemoveAsync(ana, requestId);
+
+        using var db = database.CreateContext();
+        Assert.Empty(await db.ProjectMembers.ToListAsync());
+        Assert.Equal(3, await db.Projects.CountAsync()); // os projetos continuam com os donos
     }
 }

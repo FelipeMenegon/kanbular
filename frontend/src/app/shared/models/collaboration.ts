@@ -7,6 +7,16 @@ export interface CollabPerson {
   userId: number;
   name: string; // nome público
   since: string; // quando pediu (pendente) ou quando aceitou (colaborador)
+  projects: SharedProject[]; // projetos em que vocês dois estão (vazio nos pedidos)
+}
+
+// um projeto em comum com o colaborador (igual ao SharedProjectResponse da API)
+export interface SharedProject {
+  id: number;
+  name: string;
+  color: string;
+  style: string;
+  mine: boolean; // true = eu sou o dono
 }
 
 export interface CollabOverview {
