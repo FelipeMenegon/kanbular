@@ -128,6 +128,18 @@ public class CollaborationService
             ?? throw new NotFoundException("Solicitação não encontrada");
 
         _db.Collaborations.Remove(request);
+
+        // desfez a colaboração: cada um sai dos projetos que o outro é dono
+        // (projetos de uma terceira pessoa ficam: quem decide é o dono deles)
+        var a = request.RequesterId;
+        var b = request.AddresseeId;
+        var memberships = await _db.ProjectMembers
+            .Where(m =>
+                (m.UserId == a && _db.Projects.Any(p => p.Id == m.ProjectId && p.OwnerId == b)) ||
+                (m.UserId == b && _db.Projects.Any(p => p.Id == m.ProjectId && p.OwnerId == a)))
+            .ToListAsync();
+        _db.ProjectMembers.RemoveRange(memberships);
+
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Usuário {UserId} removeu a solicitação/colaboração {RequestId}", userId, requestId);
@@ -152,10 +164,33 @@ public class CollaborationService
             .Select(u => new { u.Id, u.Name, u.DisplayName })
             .ToDictionaryAsync(u => u.Id, u => CollabRules.PublicName(u.Name, u.DisplayName));
 
+        // Todos os projetos de que eu participo (sou dono ou membro), cada um
+        // com quem mais está nele. Os "em comum" com alguém são os que têm a
+        // pessoa como dona ou como membro.
+        var myProjects = await _db.Projects
+            .Where(p => p.OwnerId == userId || _db.ProjectMembers.Any(m => m.ProjectId == p.Id && m.UserId == userId))
+            .OrderBy(p => p.Name)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Color,
+                p.Style,
+                p.OwnerId,
+                MemberIds = _db.ProjectMembers.Where(m => m.ProjectId == p.Id).Select(m => m.UserId).ToList(),
+            })
+            .ToListAsync();
+
+        List<SharedProjectResponse> SharedWith(int otherId) => myProjects
+            .Where(p => p.OwnerId == otherId || p.MemberIds.Contains(otherId))
+            .Select(p => new SharedProjectResponse(p.Id, p.Name, p.Color, p.Style, Mine: p.OwnerId == userId))
+            .ToList();
+
         CollabPersonResponse ToPerson(Collaboration c)
         {
             var otherId = c.RequesterId == userId ? c.AddresseeId : c.RequesterId;
-            return new CollabPersonResponse(c.Id, otherId, names[otherId], c.AcceptedAt ?? c.CreatedAt);
+            var projects = c.AcceptedAt is null ? [] : SharedWith(otherId);
+            return new CollabPersonResponse(c.Id, otherId, names[otherId], c.AcceptedAt ?? c.CreatedAt, projects);
         }
 
         return new CollabOverviewResponse(

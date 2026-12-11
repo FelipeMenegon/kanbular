@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<TaskEvent> TaskEvents => Set<TaskEvent>();
     public DbSet<BoardColumn> Columns => Set<BoardColumn>();
     public DbSet<Collaboration> Collaborations => Set<Collaboration>();
+    public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,6 +98,26 @@ public class AppDbContext : DbContext
                 .WithOne()
                 .HasForeignKey(c => c.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProjectMember>(entity =>
+        {
+            // apagar o projeto, ou a pessoa, tira ela do projeto
+            entity.HasOne<Project>()
+                .WithMany()
+                .HasForeignKey(m => m.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // a mesma pessoa só entra uma vez em cada projeto
+            entity.HasIndex(m => new { m.ProjectId, m.UserId }).IsUnique();
+
+            // "projetos de que eu participo"
+            entity.HasIndex(m => m.UserId);
         });
 
         modelBuilder.Entity<BoardColumn>(entity =>
