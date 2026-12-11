@@ -135,15 +135,18 @@ export class CollaborationService {
     });
   }
 
-  // recusar um pedido recebido, cancelar um enviado ou desfazer a colaboração
-  remove(person: CollabPerson, message: string) {
-    this.http.delete(`${this.api}/requests/${person.requestId}`).subscribe({
-      next: () => {
-        this.toast.success(message);
-        this.load();
-      },
-      error: (error) => this.toast.error(apiMessage(error, 'Não foi possível concluir.')),
-    });
+  // recusar um pedido recebido, cancelar um enviado ou desfazer a colaboração.
+  // Devolve se deu certo (o toast já avisou o resultado)
+  async remove(person: CollabPerson, message: string): Promise<boolean> {
+    try {
+      await firstValueFrom(this.http.delete(`${this.api}/requests/${person.requestId}`));
+      this.toast.success(message);
+      this.load();
+      return true;
+    } catch (error) {
+      this.toast.error(apiMessage(error, 'Não foi possível concluir.'));
+      return false;
+    }
   }
 
   // ---------- convite aberto antes do login ----------

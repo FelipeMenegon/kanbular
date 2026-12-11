@@ -1,0 +1,151 @@
+<div class="split single">
+  <div class="stack">
+    <!-- quem já colabora com você -->
+    <section class="card" aria-labelledby="collaborators-title">
+      <div class="card-head">
+        <div>
+          <h2 id="collaborators-title">
+            <span class="material-symbols-outlined" aria-hidden="true">group</span>
+            Seus colaboradores
+            @if (collaborators().length) {
+              <span class="count">{{ collaborators().length }}</span>
+            }
+          </h2>
+          <p>Remover desfaz a colaboração dos dois lados. Dá pra se adicionar de novo depois.</p>
+        </div>
+        <button type="button" class="ui-button" (click)="collab.openCode()">
+          <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+          Meu código
+        </button>
+      </div>
+
+      @if (collaborators().length) {
+        <ul class="rows" aria-live="polite">
+          @for (person of collaborators(); track person.requestId) {
+            <li class="row block">
+              <div class="row-line">
+                <app-avatar [account]="person.avatar" [size]="40" />
+                <span class="row-text person-text">
+                  <span class="row-title">{{ person.name }}</span>
+                  <span class="row-hint">Colaborador desde {{ formatDate(person.since) }}</span>
+                </span>
+                @if (confirming() !== person.requestId) {
+                  <button
+                    type="button"
+                    class="ui-button"
+                    [disabled]="removing() !== null"
+                    [attr.aria-label]="'Remover ' + person.name"
+                    (click)="askRemove(person)"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">person_remove</span>
+                    Remover
+                  </button>
+                }
+              </div>
+
+              <!-- confirmação na própria linha, pra ninguém remover sem querer -->
+              @if (confirming() === person.requestId) {
+                <div class="confirm" role="group" [attr.aria-label]="'Remover ' + person.name">
+                  <p>
+                    Remover <strong>{{ person.name }}</strong> dos seus colaboradores? Você também sai
+                    da lista de {{ person.name }}.
+                  </p>
+                  <div class="confirm-actions">
+                    <button type="button" class="ui-button ghost" (click)="cancelRemove()">Cancelar</button>
+                    <button
+                      type="button"
+                      class="ui-button danger"
+                      [disabled]="removing() !== null"
+                      (click)="remove(person, person.name + ' não é mais seu colaborador.')"
+                    >
+                      {{ removing() === person.requestId ? 'Removendo…' : 'Remover' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="card-body">
+          <p class="note">
+            <span class="material-symbols-outlined" aria-hidden="true">info</span>
+            Você ainda não tem colaboradores. Mande o seu código pra alguém, ou digite o código da
+            pessoa em "Adicione um colaborador", no menu lateral.
+          </p>
+        </div>
+      }
+    </section>
+
+    <!-- pedidos esperando resposta: só aparece quando tem algum -->
+    @if (received().length || sent().length) {
+      <section class="card" aria-labelledby="pending-title">
+        <div class="card-head">
+          <div>
+            <h2 id="pending-title">
+              <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+              Solicitações pendentes
+            </h2>
+            <p>Viram colaboração quando a outra pessoa aceita.</p>
+          </div>
+        </div>
+
+        <ul class="rows" aria-live="polite">
+          @for (person of received(); track person.requestId) {
+            <li class="row">
+              <app-avatar [account]="person.avatar" [size]="40" />
+              <span class="row-text person-text">
+                <span class="row-title">
+                  {{ person.name }}
+                  <span class="badge">Quer colaborar</span>
+                </span>
+                <span class="row-hint">Pediu em {{ formatDate(person.since) }}</span>
+              </span>
+              <span class="actions">
+                <button
+                  type="button"
+                  class="ui-button ghost"
+                  [disabled]="removing() !== null"
+                  [attr.aria-label]="'Recusar ' + person.name"
+                  (click)="remove(person, 'Solicitação de ' + person.name + ' recusada.')"
+                >
+                  Recusar
+                </button>
+                <button
+                  type="button"
+                  class="ui-button primary"
+                  [attr.aria-label]="'Aceitar ' + person.name"
+                  (click)="collab.accept(person)"
+                >
+                  Aceitar
+                </button>
+              </span>
+            </li>
+          }
+
+          @for (person of sent(); track person.requestId) {
+            <li class="row">
+              <app-avatar [account]="person.avatar" [size]="40" />
+              <span class="row-text person-text">
+                <span class="row-title">
+                  {{ person.name }}
+                  <span class="badge muted">Aguardando</span>
+                </span>
+                <span class="row-hint">Você pediu em {{ formatDate(person.since) }}</span>
+              </span>
+              <button
+                type="button"
+                class="ui-button"
+                [disabled]="removing() !== null"
+                [attr.aria-label]="'Cancelar solicitação para ' + person.name"
+                (click)="remove(person, 'Solicitação para ' + person.name + ' cancelada.')"
+              >
+                {{ removing() === person.requestId ? 'Cancelando…' : 'Cancelar' }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+</div>

@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AccountSettings } from './components/account-settings/account-settings';
 import { AppearanceSettings } from './components/appearance-settings/appearance-settings';
+import { CollaboratorSettings } from './components/collaborator-settings/collaborator-settings';
 import { ManageAccountSettings } from './components/manage-account-settings/manage-account-settings';
 import { MenuSettings } from './components/menu-settings/menu-settings';
 import { NotificationSettings } from './components/notification-settings/notification-settings';
@@ -23,6 +24,12 @@ const SECTIONS: SectionLink[] = [
     label: 'Perfil',
     icon: 'person',
     description: 'Sua foto, a cor do avatar e as suas preferências',
+  },
+  {
+    id: 'collaborators',
+    label: 'Colaboradores',
+    icon: 'group',
+    description: 'Quem colabora com você e os pedidos esperando resposta',
   },
   {
     id: 'appearance',
@@ -61,6 +68,7 @@ const SECTIONS: SectionLink[] = [
   imports: [
     RouterLink,
     AccountSettings,
+    CollaboratorSettings,
     ManageAccountSettings,
     AppearanceSettings,
     MenuSettings,
