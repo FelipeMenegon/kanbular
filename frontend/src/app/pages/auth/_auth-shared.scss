@@ -1,0 +1,15 @@
+@use 'sass:math';
+
+// Faixa de altura (a área da página, sem a barra do navegador) em que a tela
+// de login se ajusta: abaixo de 680px (1366x768 dá ~657px) fica tudo no
+// mínimo; de 1080px pra cima, tudo no tamanho normal
+$short-screen: 680px;
+$tall-screen: 1080px;
+
+// Um tamanho que acompanha a altura da tela: $max em telas altas, $min nas
+// baixas e, no meio, proporcional (a meio caminho da faixa, meio a meio).
+// Ex.: fit-height(8px, 14px) dá 8px em 680px, 11px em 880px e 14px em 1080px.
+@function fit-height($min, $max) {
+  $per-px: math.div($max - $min, $tall-screen - $short-screen);
+  @return clamp(#{$min}, calc(#{$min} + #{$per-px} * (100vh - #{$short-screen})), #{$max});
+}

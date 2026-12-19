@@ -1,3 +1,5 @@
+@use 'auth-shared' as *;
+
 // Tela cheia, fora do layout do app. Desktop: quadro à esquerda, formulário à
 // direita. Celular: uma coluna só, formulário primeiro e o quadro embaixo.
 :host {
@@ -89,7 +91,16 @@ app-auth-board {
   align-items: center;
   justify-content: center;
   gap: 24px;
-  padding: 72px 24px 48px;
+  // encolhe com a altura da tela, pro card caber sem rolar a página
+  padding: fit-height(12px, 48px) 24px;
+}
+
+// coluna estreita: o card chega perto do botão de tema, então o espaço de
+// cima continua passando da altura do botão
+@media (min-width: 961px) and (max-width: 1180px) {
+  .panel {
+    padding-top: 76px;
+  }
 }
 
 // no canto oposto ao logo, alinhado pelo centro com ele
