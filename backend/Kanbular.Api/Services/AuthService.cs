@@ -17,6 +17,15 @@ public class AuthService
     // descobrir quais e-mails têm conta
     private const string InvalidCredentials = "E-mail ou senha incorretos";
 
+    // Usado quando não há senha pra conferir (e-mail não existe, ou conta do
+    // Google sem senha): o hasher ignora os dados do usuário, só precisa de um
+    // objeto. O DummyHash é o hash de uma senha qualquer, calculado uma vez.
+    // Conferir contra ele gasta o mesmo tempinho de uma verificação real, pra o
+    // tempo de resposta não denunciar se o e-mail tem conta (um "ataque de tempo").
+    private static readonly User DummyUser = new();
+    private static readonly string DummyHash =
+        new PasswordHasher<User>().HashPassword(DummyUser, "nao-importa-9#");
+
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _hasher;
     private readonly ILogger<AuthService> _logger;
@@ -66,8 +75,17 @@ public class AuthService
         var email = AuthRules.NormalizeEmail(request.Email);
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
 
+        if (user is null)
+        {
+            // e-mail não cadastrado: confere a senha contra o hash de mentira só
+            // pra gastar o mesmo tempo de uma conta de verdade (ver DummyHash)
+            _hasher.VerifyHashedPassword(DummyUser, DummyHash, request.Password);
+            _logger.LogWarning("Login recusado: e-mail ou senha incorretos");
+            throw new UnauthorizedException(InvalidCredentials);
+        }
+
         // conta criada pelo Google não tem senha: só entra pelo Google
-        if (user is null || !PasswordMatches(user, request.Password))
+        if (!PasswordMatches(user, request.Password))
         {
             // sem o e-mail no log: log não é lugar de dado pessoal
             _logger.LogWarning("Login recusado: e-mail ou senha incorretos");
@@ -211,9 +229,17 @@ public class AuthService
         await _db.Users.FindAsync(userId)
             ?? throw new UnauthorizedException("A conta não existe mais.");
 
-    // conta sem senha (Google) nunca "acerta" a senha
-    private bool PasswordMatches(User user, string? password) =>
-        !string.IsNullOrEmpty(user.PasswordHash) &&
-        !string.IsNullOrEmpty(password) &&
-        _hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
+    // conta sem senha (Google) nunca "acerta" a senha. Mesmo nesse caso a gente
+    // confere contra o hash de mentira, pra gastar sempre o mesmo tempo e não
+    // denunciar pelo relógio se o e-mail é de conta com senha ou do Google.
+    private bool PasswordMatches(User user, string? password)
+    {
+        var hasPassword = !string.IsNullOrEmpty(user.PasswordHash);
+        var hash = hasPassword ? user.PasswordHash : DummyHash;
+        var result = _hasher.VerifyHashedPassword(user, hash, password ?? "");
+
+        return hasPassword
+            && !string.IsNullOrEmpty(password)
+            && result != PasswordVerificationResult.Failed;
+    }
 }
