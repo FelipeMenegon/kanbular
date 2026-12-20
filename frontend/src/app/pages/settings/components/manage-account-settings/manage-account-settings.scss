@@ -1,5 +1,10 @@
 @use '../settings-shared' as *;
 
+// sem subtítulo, o título fica no meio da altura do botão ao lado
+.card-head {
+  align-items: center;
+}
+
 // dentro do cartão os campos começam logo no topo
 .card-body > .fields {
   margin-top: 0;
