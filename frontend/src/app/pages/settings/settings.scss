@@ -7,12 +7,17 @@
   min-height: 0;
   overflow-y: auto;
   // a barra de salvar aumenta a altura: sem isso, a barra de rolagem que
-  // aparece empurra a página pro lado
-  scrollbar-gutter: stable;
+  // aparece empurra a página pro lado. both-edges reserva o mesmo espaço do
+  // lado esquerdo, pra página ficar no centro de verdade
+  scrollbar-gutter: stable both-edges;
 }
 
 // centralizada e com a mesma largura de Estatísticas (mudou lá, muda aqui)
 .page {
+  // vira um "container": as abas medem a largura dela (@container settings)
+  // pra decidir entre uma ou duas colunas
+  container: settings / inline-size;
+
   display: flex;
   flex-direction: column;
   gap: 20px;

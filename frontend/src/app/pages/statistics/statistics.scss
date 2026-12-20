@@ -7,7 +7,7 @@
   overflow-y: auto;
   // igual a Configurações: reserva o espaço da barra de rolagem, pra página
   // não mudar de lugar ao trocar entre as duas
-  scrollbar-gutter: stable;
+  scrollbar-gutter: stable both-edges;
 }
 
 // centralizada: em telas largas os gráficos não ficam grudados no menu.

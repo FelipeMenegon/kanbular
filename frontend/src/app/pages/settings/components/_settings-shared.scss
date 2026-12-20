@@ -8,13 +8,15 @@
 
 .split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+  // a prévia fica com ~38% da largura (entre 300 e 460px): em telas menores
+  // ela encolhe junto, em vez de espremer só os cartões
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 38%, 460px);
   gap: 24px;
   align-items: start;
 
-  // aba sem prévia: uma coluna de largura confortável pra ler
+  // aba sem prévia: ocupa a largura toda, alinhada com o título e as abas
   &.single {
-    grid-template-columns: minmax(0, 820px);
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -210,16 +212,18 @@
   }
 }
 
-@media (max-width: 1100px) {
+// @container olha a largura da .page (o "container settings", definido em
+// settings.scss), não a da tela: assim conta o menu lateral aberto ou recolhido
+@container settings (max-width: 880px) {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  // em uma coluna a prévia vem primeiro, pra ver o efeito sem rolar
+  // em uma coluna a prévia vem primeiro, pra ver o efeito sem rolar, e ocupa
+  // a largura toda pra não deixar um vão vazio do lado direito
   .aside {
     position: static;
     order: -1;
-    max-width: 560px;
   }
 }
 
