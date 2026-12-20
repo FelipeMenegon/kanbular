@@ -195,6 +195,20 @@ $item-padding-collapsed: 13.5px;
 
 /* ---------- atalhos de projeto ---------- */
 
+// a altura, a margem e a opacidade animam pro projeto repetido "entrar" no de
+// cima quando o menu recolhe (ver .dup no estado recolhido)
+.project-item {
+  overflow: hidden;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    padding $duration $ease,
+    height $duration $ease,
+    margin $duration $ease,
+    opacity 0.25s ease,
+    transform $duration $ease;
+}
+
 // mesmo tamanho do ícone, pra miniatura ficar na coluna dos ícones
 .board-slot {
   display: grid;
@@ -509,6 +523,25 @@ $item-padding-collapsed: 13.5px;
       }
     }
 
+    // projeto que já aparece num grupo de cima: encolhe e sobe até sumir,
+    // como se entrasse no ícone dele, e só sobra um ícone por projeto
+    .project-item.dup {
+      height: 0;
+      margin-top: -2px; // come o gap da lista, senão sobra um vão
+      opacity: 0;
+      transform: translateY(-50%) scale(0.8);
+      pointer-events: none;
+    }
+
+    // grupo só de repetidos: o traço dele também some
+    .projects.all-dup .section-label {
+      height: 0;
+
+      &::after {
+        opacity: 0;
+      }
+    }
+
     // bolinha centralizada: (76 - 1 da borda do menu - 32) / 2 - 14 da margem - 1 da borda do botão
     .collapse-toggle {
       padding-left: 6.5px;
@@ -584,6 +617,7 @@ $item-padding-collapsed: 13.5px;
 @media (prefers-reduced-motion: reduce) {
   .menu-bar,
   .nav-item,
+  .project-item,
   .nav-item::before,
   .label,
   .section-label,

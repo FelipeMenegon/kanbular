@@ -73,24 +73,32 @@ export class AppPreview {
       .map((item) => MENU_ITEMS[item.id]),
   );
 
-  // mesma regra do menu de verdade (MenuBar.sections)
+  // mesma regra do menu de verdade (MenuBar.sections): recolhido, o projeto
+  // que já apareceu num grupo de cima não se repete
   readonly sections = computed(() => {
     const { showFavorites, showRecent, shortcuts } = this.menu().layout;
     const sections = [];
 
-    if (showFavorites) {
-      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
-    }
     const open = this.projects.active();
     if (open) {
       sections.push({ id: 'open', title: 'Aberto', items: [open] });
+    }
+    if (showFavorites) {
+      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
     }
     if (showRecent) {
       sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
     }
 
+    const seen = new Set<number>();
     return sections
-      .map((section) => ({ ...section, items: section.items.slice(0, shortcuts) }))
+      .map((section) => {
+        const items = section.items
+          .slice(0, shortcuts)
+          .filter((project) => !this.collapsed() || !seen.has(project.id));
+        items.forEach((project) => seen.add(project.id));
+        return { ...section, items };
+      })
       .filter((section) => section.items.length > 0);
   });
 

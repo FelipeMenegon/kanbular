@@ -15,6 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { MENU_ITEMS } from '../../../shared/models/menu';
+import { Project } from '../../../shared/models/project';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
@@ -29,7 +30,7 @@ const TIP_MARGIN = 8; // folga mínima até a borda da janela
 // conteúdo da dica: vem dos atributos data-tip e data-tip-group do item sob o cursor
 interface CursorTip {
   label: string;
-  group?: string; // grupo do projeto (Favoritos, Aberto, Recentes)
+  group?: string; // grupo(s) do projeto (Aberto · Favoritos · Recentes)
 }
 
 @Component({
@@ -72,27 +73,48 @@ export class MenuBar {
       .map((item) => MENU_ITEMS[item.id]),
   );
 
-  // atalhos pros projetos: favoritos, o projeto aberto e, abaixo, o histórico dos
+  // atalhos pros projetos: o aberto, os favoritos e, abaixo, o histórico dos
   // últimos abertos (o aberto continua nele). Grupo vazio ou desligado nas
   // configurações não aparece.
   readonly sections = computed(() => {
     const { showFavorites, showRecent, shortcuts } = this.menu.layout();
-    const sections = [];
+    const sections: { id: string; title: string; items: Project[] }[] = [];
 
-    if (showFavorites) {
-      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
-    }
     const open = this.projects.active();
     if (open) {
       sections.push({ id: 'open', title: 'Aberto', items: [open] });
+    }
+    if (showFavorites) {
+      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
     }
     if (showRecent) {
       sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
     }
 
-    return sections
+    const visible = sections
       .map((section) => ({ ...section, items: section.items.slice(0, shortcuts) }))
       .filter((section) => section.items.length > 0);
+
+    // em quais grupos cada projeto está (vira a dica do ícone no menu recolhido)
+    const groups = new Map<number, string[]>();
+    for (const section of visible) {
+      for (const project of section.items) {
+        groups.set(project.id, [...(groups.get(project.id) ?? []), section.title]);
+      }
+    }
+
+    // dup = o projeto já apareceu num grupo de cima; recolhido, ele se junta àquele
+    const seen = new Set<number>();
+    return visible.map((section) => {
+      const items = section.items.map((project) => ({
+        project,
+        dup: seen.has(project.id),
+        groups: groups.get(project.id)!.join(' · '),
+      }));
+      section.items.forEach((project) => seen.add(project.id));
+
+      return { ...section, items, allDup: items.every((item) => item.dup) };
+    });
   });
 
   // em qual grupo do menu o projeto foi clicado por último (null = ainda não
@@ -100,14 +122,15 @@ export class MenuBar {
   private readonly clicked = signal<{ section: string; id: number } | null>(null);
 
   // grupo que leva o destaque do projeto aberto: o do clique, se o projeto
-  // ainda está nele; senão, "Aberto"
+  // ainda está nele; senão, "Aberto". Recolhido, os repetidos se juntam no de
+  // cima, então o destaque fica sempre em "Aberto" (o primeiro grupo).
   private readonly highlightedSection = computed(() => {
     const id = this.projects.active()?.id;
     const clicked = this.clicked();
-    if (!clicked || clicked.id !== id) return 'open';
+    if (this.collapsed() || !clicked || clicked.id !== id) return 'open';
 
     const section = this.sections().find((s) => s.id === clicked.section);
-    const stillThere = section?.items.some((p) => p.id === id);
+    const stillThere = section?.items.some((item) => item.project.id === id);
     return stillThere ? clicked.section : 'open';
   });
 

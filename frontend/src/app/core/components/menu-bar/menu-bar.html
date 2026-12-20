@@ -21,9 +21,15 @@
       }
     </ul>
 
-    <!-- atalhos pros projetos: favoritos, o projeto aberto e, abaixo, os recentes -->
+    <!-- atalhos pros projetos: o aberto, os favoritos e, abaixo, os recentes.
+         Com o menu recolhido, um projeto que já apareceu num grupo de cima
+         (dup) se recolhe pra dentro dele e só sobra um ícone por projeto. -->
     @for (section of sections(); track section.id) {
-      <section class="projects" [attr.aria-labelledby]="'menu-' + section.id + '-title'">
+      <section
+        class="projects"
+        [class.all-dup]="section.allDup"
+        [attr.aria-labelledby]="'menu-' + section.id + '-title'"
+      >
         <p class="section-label" [id]="'menu-' + section.id + '-title'">
           <span>{{ section.title }}</span>
         </p>
@@ -33,15 +39,19 @@
                "Aberto", se o projeto foi aberto por fora do menu), pra não
                repetir quando o projeto está em vários grupos. O mousedown não
                dá foco ao item: o anel de foco é só pra quem navega pelo teclado. -->
-          @for (project of section.items; track project.id) {
+          @for (item of section.items; track item.project.id) {
+            @let project = item.project;
             @let current = onBoard() && isHighlighted(section.id, project.id);
+            @let merged = collapsed() && item.dup;
             <li
               class="nav-item project-item"
               role="link"
-              tabindex="0"
+              [class.dup]="item.dup"
+              [attr.tabindex]="merged ? -1 : 0"
+              [attr.aria-hidden]="merged ? 'true' : null"
               [attr.title]="collapsed() ? null : project.name"
               [attr.data-tip]="project.name"
-              [attr.data-tip-group]="section.title"
+              [attr.data-tip-group]="collapsed() ? item.groups : section.title"
               [class.active]="current"
               [attr.aria-current]="current ? 'page' : null"
               (mousedown)="$event.preventDefault()"
