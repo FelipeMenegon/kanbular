@@ -29,10 +29,12 @@
         </p>
 
         <ul class="menu-itens">
-          <!-- o destaque fica só no grupo "Aberto", pra não repetir quando o
-               projeto aberto também é favorito. O mousedown não dá foco ao
-               item: o anel de foco é só pra quem navega pelo teclado. -->
+          <!-- o destaque aparece num grupo só: o que recebeu o clique (ou
+               "Aberto", se o projeto foi aberto por fora do menu), pra não
+               repetir quando o projeto está em vários grupos. O mousedown não
+               dá foco ao item: o anel de foco é só pra quem navega pelo teclado. -->
           @for (project of section.items; track project.id) {
+            @let current = onBoard() && isHighlighted(section.id, project.id);
             <li
               class="nav-item project-item"
               role="link"
@@ -40,11 +42,11 @@
               [attr.title]="collapsed() ? null : project.name"
               [attr.data-tip]="project.name"
               [attr.data-tip-group]="section.title"
-              [class.active]="onBoard() && section.id === 'open'"
-              [attr.aria-current]="onBoard() && section.id === 'open' ? 'page' : null"
+              [class.active]="current"
+              [attr.aria-current]="current ? 'page' : null"
               (mousedown)="$event.preventDefault()"
-              (click)="open(project.id)"
-              (keydown.enter)="open(project.id)"
+              (click)="open(project.id, section.id)"
+              (keydown.enter)="open(project.id, section.id)"
             >
               <!-- miniatura do quadro: uma barrinha por coluna do projeto
                    (no máximo 4), como um kanban visto de longe -->

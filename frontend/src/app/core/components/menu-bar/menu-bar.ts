@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -94,6 +95,26 @@ export class MenuBar {
       .filter((section) => section.items.length > 0);
   });
 
+  // em qual grupo do menu o projeto foi clicado por último (null = ainda não
+  // clicaram em nenhum, ou o projeto foi aberto por outro lugar)
+  private readonly clicked = signal<{ section: string; id: number } | null>(null);
+
+  // grupo que leva o destaque do projeto aberto: o do clique, se o projeto
+  // ainda está nele; senão, "Aberto"
+  private readonly highlightedSection = computed(() => {
+    const id = this.projects.active()?.id;
+    const clicked = this.clicked();
+    if (!clicked || clicked.id !== id) return 'open';
+
+    const section = this.sections().find((s) => s.id === clicked.section);
+    const stillThere = section?.items.some((p) => p.id === id);
+    return stillThere ? clicked.section : 'open';
+  });
+
+  isHighlighted(section: string, id: number) {
+    return section === this.highlightedSection() && id === this.projects.active()?.id;
+  }
+
   // o projeto ativo só fica destacado quando o quadro ("/") está aberto
   readonly onBoard = toSignal(
     this.router.events.pipe(
@@ -116,6 +137,12 @@ export class MenuBar {
         el.removeEventListener('pointermove', move);
         el.removeEventListener('pointerleave', leave);
       });
+    });
+
+    // abriram outro projeto por fora do menu: o clique guardado não vale mais
+    effect(() => {
+      const id = this.projects.active()?.id;
+      if (untracked(this.clicked)?.id !== id) this.clicked.set(null);
     });
 
     // abriu o menu (botão ou atalho M): os textos já aparecem, a dica sai
@@ -157,7 +184,8 @@ export class MenuBar {
     el.style.transform = `translate3d(${x + TIP_OFFSET_X}px, ${top}px, 0) translateY(-50%)`;
   }
 
-  open(id: number) {
+  open(id: number, section: string) {
+    this.clicked.set({ section, id });
     this.projects.setActive(id);
     this.router.navigateByUrl('/');
   }
