@@ -12,6 +12,10 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Esconde o cabeçalho "Server: Kestrel" das respostas: é uma pista a menos
+// sobre a tecnologia por baixo pra quem fica procurando falha conhecida.
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 // endereço do Angular: pra onde o login com Google volta e quem o CORS libera
 var frontendUrl = builder.Configuration["FrontendUrl"] ?? "http://localhost:4200";
 
@@ -164,6 +168,33 @@ var app = builder.Build();
 
 // o primeiro da fila: assim ele pega o erro de qualquer etapa que vem depois
 app.UseExceptionHandler();
+
+// Cabeçalhos de segurança em TODA resposta. Um "middleware" é um passo no meio
+// do caminho da requisição: roda antes dela chegar no controller e pode mexer
+// na resposta. Aqui ele só carimba uns avisos pro navegador:
+//   X-Content-Type-Options: nosniff -> respeite o tipo que eu declaro, não fique
+//       "adivinhando" (não rode um arquivo como se fosse HTML).
+//   X-Frame-Options: DENY -> ninguém pode embutir esta API num <iframe> escondido
+//       pra enganar cliques (ataque chamado clickjacking).
+//   Referrer-Policy: no-referrer -> as URLs da API não vazam pra outros sites.
+//   Content-Security-Policy -> a API só devolve JSON e arquivos, nunca página com
+//       script: 'none' manda o navegador não executar nada e não deixar embutir.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+    await next();
+});
+
+// HSTS: avisa o navegador "deste site, só aceite HTTPS pelos próximos meses".
+// Só em produção: em desenvolvimento atrapalharia o http://localhost.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 if (app.Environment.IsDevelopment())
 {
