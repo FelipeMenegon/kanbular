@@ -19,10 +19,9 @@ export class ShortcutSettings {
 
   // as letras são a inicial do que fazem (B de Buscar, N de Nova...);
   // quem faz cada uma funcionar é o ShortcutService
-  readonly groups: { title: string; icon: string; items: Shortcut[] }[] = [
+  readonly groups: { title: string; items: Shortcut[] }[] = [
     {
       title: 'Geral',
-      icon: 'explore',
       items: [
         { action: 'Buscar tarefas e projetos', keys: [['B']] },
         { action: 'Nova tarefa (em Meus Projetos, novo projeto)', keys: [['N']] },
@@ -32,7 +31,6 @@ export class ShortcutSettings {
     },
     {
       title: 'Ir para',
-      icon: 'signpost',
       items: [
         { action: 'Quadro', keys: [['Q']] },
         { action: 'Meus Projetos', keys: [['P']] },
@@ -43,7 +41,6 @@ export class ShortcutSettings {
     },
     {
       title: 'Tarefas',
-      icon: 'task_alt',
       items: [
         { action: 'Salvar ou criar a tarefa', keys: [[this.mod, 'S'], [this.mod, 'Enter']] },
         { action: 'Sair do título sem quebrar linha', keys: [['Enter']] },
@@ -51,7 +48,6 @@ export class ShortcutSettings {
     },
     {
       title: 'Busca',
-      icon: 'search',
       items: [
         { action: 'Andar pelos resultados', keys: [['↑'], ['↓']] },
         { action: 'Abrir o resultado escolhido', keys: [['Enter']] },
