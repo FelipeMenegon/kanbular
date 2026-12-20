@@ -2,13 +2,14 @@ import { Service, effect, inject, signal, untracked } from '@angular/core';
 import { PROJECT_COLORS, ProjectColor } from '../models/project';
 import { AccountService } from './account.service';
 import { AuthService } from './auth.service';
+import { CookieConsentService } from './cookie-consent.service';
 
 // Contas que já entraram neste navegador, pro "Trocar conta" do menu do avatar.
 // Guarda só o que aparece na lista (nome, e-mail, cor e foto): nunca senha nem
 // sessão. Trocar de conta = sair desta e entrar na outra com a senha dela.
 //
-// É opcional: em Gerenciar conta > Cookies e armazenamento dá pra desligar,
-// e aí a lista é apagada.
+// É opcional (LGPD): só grava depois que a pessoa responde o aviso de cookies,
+// e em Gerenciar conta > Cookies e armazenamento dá pra desligar (apaga a lista).
 const ACCOUNTS_KEY = 'kanbular-known-accounts';
 const REMEMBER_KEY = 'kanbular-remember-accounts';
 
@@ -28,6 +29,7 @@ export interface KnownAccount {
 export class KnownAccountsService {
   private auth = inject(AuthService);
   private profile = inject(AccountService);
+  private consent = inject(CookieConsentService);
 
   // ligado por padrão; "false" no storage = a pessoa desligou
   readonly remember = signal(read(REMEMBER_KEY) !== 'false');
@@ -42,6 +44,8 @@ export class KnownAccountsService {
       const account = this.profile.account();
       // e-mail diferente = o perfil ainda é o da conta anterior (atualiza já já)
       if (!user || !this.remember() || account.email !== user.email) return;
+      // ainda não respondeu o aviso de cookies: não guarda nada opcional
+      if (this.consent.choice() === null) return;
 
       untracked(() =>
         this.put({
@@ -57,6 +61,8 @@ export class KnownAccountsService {
   }
 
   setRemember(on: boolean) {
+    // mexer no "Lembrar contas" já é uma resposta: o aviso de cookies some
+    if (this.consent.choice() === null) this.consent.choose(on ? 'all' : 'essential');
     this.remember.set(on);
     write(REMEMBER_KEY, on ? null : 'false');
     if (!on) this.clear();

@@ -1,0 +1,140 @@
+// cartão pequeno no canto de baixo à esquerda (o toast fica à direita)
+.cookie-banner {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 9000; // acima dos modais, abaixo do toast
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+
+  width: 340px;
+  padding: 14px;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-toast);
+
+  // espera um pouco pra não brigar com o carregamento da tela
+  animation: cookieIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both;
+
+  &.leaving {
+    animation: cookieOut 0.2s ease-in forwards;
+  }
+}
+
+.cookie-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+
+  font-size: 18px;
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+  border-radius: 8px;
+}
+
+.cookie-text {
+  align-self: center;
+
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+
+  a {
+    font-weight: 600;
+    color: var(--accent-text);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.cookie-actions {
+  grid-column: 1 / -1;
+
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cookie-button {
+  height: 32px;
+  padding: 0 14px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &.ghost {
+    color: var(--text-muted);
+    background-color: transparent;
+    border: 1px solid var(--border-strong);
+
+    &:hover {
+      color: var(--text);
+      background-color: var(--surface-hover);
+    }
+  }
+
+  &.primary {
+    color: var(--text-on-accent);
+    background-color: var(--accent);
+    border: 1px solid transparent;
+
+    &:hover {
+      background-color: var(--accent-hover);
+    }
+  }
+}
+
+@keyframes cookieIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cookieOut {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+// no celular o menu fica no rodapé (fora do login e dos termos): sobe o aviso
+@media (max-width: 768px) {
+  :host(.above-menu) .cookie-banner {
+    bottom: 76px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cookie-banner {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+}
