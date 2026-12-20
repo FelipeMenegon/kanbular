@@ -137,7 +137,7 @@
           <h2 id="menu-projects-title">
             Atalhos de projetos
           </h2>
-          <p>Grupos de projetos embaixo das páginas, pra abrir um quadro com um clique.</p>
+          <p>Seus projetos favoritos embaixo das páginas, pra abrir um quadro com um clique.</p>
         </div>
       </div>
 
@@ -161,25 +161,8 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="recent-label">Recentes</span>
-            <span class="row-hint">Os últimos projetos criados.</span>
-          </span>
-          <label class="ui-switch">
-            <input
-              type="checkbox"
-              role="switch"
-              aria-labelledby="recent-label"
-              [checked]="menu.layout.showRecent"
-              (change)="setLayout({ showRecent: $any($event.target).checked })"
-            />
-            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
-          </label>
-        </li>
-
-        <li class="row">
-          <span class="row-text">
-            <span class="row-title" id="count-label">Projetos por grupo</span>
-            <span class="row-hint">Quantos aparecem em cada grupo.</span>
+            <span class="row-title" id="count-label">Quantidade</span>
+            <span class="row-hint">Quantos favoritos aparecem no menu.</span>
           </span>
           <div class="ui-segmented" role="group" aria-labelledby="count-label">
             @for (count of shortcutOptions; track count) {
@@ -187,7 +170,7 @@
                 type="button"
                 [class.selected]="menu.layout.shortcuts === count"
                 [attr.aria-pressed]="menu.layout.shortcuts === count"
-                [disabled]="!menu.layout.showFavorites && !menu.layout.showRecent"
+                [disabled]="!menu.layout.showFavorites"
                 (click)="setLayout({ shortcuts: count })"
               >
                 {{ count }}

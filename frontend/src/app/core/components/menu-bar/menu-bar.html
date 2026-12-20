@@ -21,27 +21,27 @@
       }
     </ul>
 
-    <!-- atalhos pros projetos: favoritos, o projeto aberto e, abaixo, os recentes -->
-    @for (section of sections(); track section.id) {
-      <section class="projects" [attr.aria-labelledby]="'menu-' + section.id + '-title'">
-        <p class="section-label" [id]="'menu-' + section.id + '-title'">
-          <span>{{ section.title }}</span>
+    <!-- atalhos pros projetos favoritos (os recentes ficam em Meus Projetos) -->
+    @if (favorites().length) {
+      <section class="projects" aria-labelledby="menu-favorites-title">
+        <p class="section-label" id="menu-favorites-title">
+          <span>Favoritos</span>
         </p>
 
         <ul class="menu-itens">
-          <!-- o destaque fica só no grupo "Aberto", pra não repetir quando o
-               projeto aberto também é favorito. O mousedown não dá foco ao
-               item: o anel de foco é só pra quem navega pelo teclado. -->
-          @for (project of section.items; track project.id) {
+          <!-- o favorito aberto fica destacado enquanto o quadro está na tela.
+               O mousedown não dá foco ao item: o anel de foco é só pra quem
+               navega pelo teclado. -->
+          @for (project of favorites(); track project.id) {
             <li
               class="nav-item project-item"
               role="link"
               tabindex="0"
               [attr.title]="collapsed() ? null : project.name"
               [attr.data-tip]="project.name"
-              [attr.data-tip-group]="section.title"
-              [class.active]="onBoard() && section.id === 'open'"
-              [attr.aria-current]="onBoard() && section.id === 'open' ? 'page' : null"
+              data-tip-group="Favoritos"
+              [class.active]="onBoard() && project.id === projects.active()?.id"
+              [attr.aria-current]="onBoard() && project.id === projects.active()?.id ? 'page' : null"
               (mousedown)="$event.preventDefault()"
               (click)="open(project.id)"
               (keydown.enter)="open(project.id)"

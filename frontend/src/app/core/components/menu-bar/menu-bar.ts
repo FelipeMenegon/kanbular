@@ -28,7 +28,7 @@ const TIP_MARGIN = 8; // folga mínima até a borda da janela
 // conteúdo da dica: vem dos atributos data-tip e data-tip-group do item sob o cursor
 interface CursorTip {
   label: string;
-  group?: string; // grupo do projeto (Favoritos, Aberto, Recentes)
+  group?: string; // grupo do projeto (Favoritos)
 }
 
 @Component({
@@ -71,27 +71,11 @@ export class MenuBar {
       .map((item) => MENU_ITEMS[item.id]),
   );
 
-  // atalhos pros projetos: favoritos, o projeto aberto e, abaixo, o histórico dos
-  // últimos abertos (o aberto continua nele). Grupo vazio ou desligado nas
-  // configurações não aparece.
-  readonly sections = computed(() => {
-    const { showFavorites, showRecent, shortcuts } = this.menu.layout();
-    const sections = [];
-
-    if (showFavorites) {
-      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
-    }
-    const open = this.projects.active();
-    if (open) {
-      sections.push({ id: 'open', title: 'Aberto', items: [open] });
-    }
-    if (showRecent) {
-      sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
-    }
-
-    return sections
-      .map((section) => ({ ...section, items: section.items.slice(0, shortcuts) }))
-      .filter((section) => section.items.length > 0);
+  // atalhos pros projetos favoritos, até o limite escolhido nas configurações.
+  // Desligado lá, a lista fica vazia e o grupo não aparece.
+  readonly favorites = computed(() => {
+    const { showFavorites, shortcuts } = this.menu.layout();
+    return showFavorites ? this.projects.favorites().slice(0, shortcuts) : [];
   });
 
   // o projeto ativo só fica destacado quando o quadro ("/") está aberto

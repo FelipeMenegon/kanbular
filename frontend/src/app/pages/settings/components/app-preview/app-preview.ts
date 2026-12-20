@@ -53,7 +53,7 @@ const COLUMNS = [
   styleUrl: './app-preview.scss',
 })
 export class AppPreview {
-  private projects = inject(ProjectService);
+  readonly projects = inject(ProjectService);
 
   readonly theme = input.required<Theme>();
   readonly accent = input.required<AccentColor>();
@@ -73,25 +73,10 @@ export class AppPreview {
       .map((item) => MENU_ITEMS[item.id]),
   );
 
-  // mesma regra do menu de verdade (MenuBar.sections)
-  readonly sections = computed(() => {
-    const { showFavorites, showRecent, shortcuts } = this.menu().layout;
-    const sections = [];
-
-    if (showFavorites) {
-      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
-    }
-    const open = this.projects.active();
-    if (open) {
-      sections.push({ id: 'open', title: 'Aberto', items: [open] });
-    }
-    if (showRecent) {
-      sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
-    }
-
-    return sections
-      .map((section) => ({ ...section, items: section.items.slice(0, shortcuts) }))
-      .filter((section) => section.items.length > 0);
+  // mesma regra do menu de verdade (MenuBar.favorites)
+  readonly favorites = computed(() => {
+    const { showFavorites, shortcuts } = this.menu().layout;
+    return showFavorites ? this.projects.favorites().slice(0, shortcuts) : [];
   });
 
   readonly boardTitle = computed(() => this.projects.active()?.name ?? 'Meu quadro');

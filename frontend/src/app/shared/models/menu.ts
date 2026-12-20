@@ -32,8 +32,7 @@ export interface MenuItemPref {
 export interface MenuLayout {
   items: MenuItemPref[]; // na ordem em que aparecem
   showFavorites: boolean;
-  showRecent: boolean;
-  shortcuts: number; // quantos projetos em cada grupo (Favoritos, Recentes)
+  shortcuts: number; // quantos favoritos aparecem no menu
   showShortcutHint: boolean; // dica "Atalho M" no botão de recolher
 }
 
@@ -46,7 +45,6 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
     { id: 'settings', visible: true },
   ],
   showFavorites: true,
-  showRecent: true,
   shortcuts: 5,
   showShortcutHint: true,
 };
@@ -72,7 +70,6 @@ export function normalizeMenuLayout(value: unknown): MenuLayout {
   return {
     items,
     showFavorites: raw.showFavorites ?? DEFAULT_MENU_LAYOUT.showFavorites,
-    showRecent: raw.showRecent ?? DEFAULT_MENU_LAYOUT.showRecent,
     shortcuts: shortcuts ?? DEFAULT_MENU_LAYOUT.shortcuts,
     showShortcutHint: raw.showShortcutHint ?? DEFAULT_MENU_LAYOUT.showShortcutHint,
   };

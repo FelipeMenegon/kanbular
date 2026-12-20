@@ -51,12 +51,12 @@
             </span>
           }
 
-          @for (section of sections(); track section.id) {
+          @if (favorites().length) {
             <p class="p-label">
-              <span>{{ section.title }}</span>
+              <span>Favoritos</span>
             </p>
-            @for (project of section.items; track project.id) {
-              <span class="p-item" [class.active]="section.id === 'open'">
+            @for (project of favorites(); track project.id) {
+              <span class="p-item" [class.active]="project.id === projects.active()?.id">
                 <span class="p-board-slot">
                   <span class="p-mini-board">
                     @for (column of project.columns.slice(0, 4); track column.id) {
