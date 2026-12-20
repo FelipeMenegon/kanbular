@@ -39,14 +39,39 @@
     </section>
   }
 
+  <!-- os últimos projetos abertos, do mais novo pro mais antigo -->
+  @if (projects.recent().length) {
+    <section class="group" aria-labelledby="recent-title">
+      <h2 id="recent-title">
+        <span class="material-symbols-outlined" aria-hidden="true">history</span>
+        Recentes
+      </h2>
+
+      <ul class="board-grid">
+        @for (project of projects.recent(); track project.id) {
+          <li>
+            <app-project-card
+              [project]="project"
+              [active]="project.id === projects.active()?.id"
+              (opened)="open(project)"
+              (favoriteToggled)="projects.toggleFavorite(project.id)"
+              (removed)="projects.remove(project.id)"
+            ></app-project-card>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <section class="group" aria-labelledby="all-title">
     <h2 id="all-title">
       <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
       Todos os projetos
     </h2>
 
+    <!-- só os primeiros aparecem; o "Mostrar mais" libera o resto aos poucos -->
     <ul class="board-grid">
-      @for (project of projects.sorted(); track project.id) {
+      @for (project of visible(); track project.id) {
         <li>
           <app-project-card
             [project]="project"
@@ -65,5 +90,13 @@
         </button>
       </li>
     </ul>
+
+    @if (hidden() > 0) {
+      <button type="button" class="show-more" (click)="showMore()">
+        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+        Mostrar mais
+        <span class="show-more-count">{{ hidden() }}</span>
+      </button>
+    }
   </section>
 </div>

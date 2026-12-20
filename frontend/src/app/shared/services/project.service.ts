@@ -17,7 +17,7 @@ import { ToastService } from './toast.service';
 // projeto aberto no quadro: só a escolha fica no navegador, os projetos vêm da API
 const ACTIVE_KEY = 'kanbular-active-project';
 
-// histórico dos últimos projetos abertos (seção "Recentes" do menu)
+// histórico dos últimos projetos abertos (seção "Recentes" de Meus Projetos)
 const RECENT_KEY = 'kanbular-recent-projects';
 const RECENT_LIMIT = 3;
 
