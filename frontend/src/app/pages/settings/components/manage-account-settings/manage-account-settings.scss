@@ -29,6 +29,61 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- aviso de conta que só entra pelo Google ---------- */
+
+.google-notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+
+  // um toque do roxo do app por cima do fundo do cartão, nos dois temas
+  background-color: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent-text) 28%, var(--border));
+  border-radius: 12px;
+
+  .ui-button {
+    flex-shrink: 0;
+  }
+}
+
+// o "G" colorido precisa de fundo branco para aparecer no tema escuro
+.google-mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+
+  background-color: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.google-notice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+}
+
 .inline-form {
   display: flex;
   flex-direction: column;
@@ -129,6 +184,15 @@
 @media (max-width: 560px) {
   .row-line {
     flex-wrap: wrap;
+  }
+
+  // no celular o botão desce para baixo do texto e ocupa a largura toda
+  .google-notice {
+    flex-wrap: wrap;
+
+    .ui-button {
+      flex: 1 1 100%;
+    }
   }
 
   .form-actions .ui-button {
