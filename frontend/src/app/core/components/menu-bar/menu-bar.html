@@ -51,7 +51,6 @@
               [attr.aria-hidden]="merged ? 'true' : null"
               [attr.title]="collapsed() ? null : project.name"
               [attr.data-tip]="project.name"
-              [attr.data-tip-group]="collapsed() ? item.groups : section.title"
               [class.active]="current"
               [attr.aria-current]="current ? 'page' : null"
               (mousedown)="$event.preventDefault()"
@@ -113,13 +112,10 @@
      (que corta o que passa da largura) e é só visual: o nome de cada item já
      está no texto dele, que o leitor de tela lê mesmo escondido. -->
 <div class="cursor-tip" #cursorTip aria-hidden="true">
-  @if (tip(); as tip) {
+  @if (tip(); as label) {
     <div class="tip-bubble" [class.visible]="tipVisible()">
       <span class="tip-mark"></span>
-      <span class="tip-label">{{ tip.label }}</span>
-      @if (tip.group) {
-        <span class="tip-group">{{ tip.group }}</span>
-      }
+      <span class="tip-label">{{ label }}</span>
     </div>
   }
 </div>

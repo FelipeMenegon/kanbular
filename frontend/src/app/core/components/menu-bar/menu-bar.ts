@@ -27,12 +27,6 @@ import { CollabPanel } from '../collab-panel/collab-panel';
 const TIP_OFFSET_X = 16;
 const TIP_MARGIN = 8; // folga mínima até a borda da janela
 
-// conteúdo da dica: vem dos atributos data-tip e data-tip-group do item sob o cursor
-interface CursorTip {
-  label: string;
-  group?: string; // grupo(s) do projeto (Aberto · Favoritos · Recentes)
-}
-
 @Component({
   imports: [RouterLink, RouterLinkActive, CollabPanel, CollabCodeModal, CollaboratorsModal],
   selector: 'app-menu-bar',
@@ -61,7 +55,8 @@ export class MenuBar {
   // mesma condição do estado recolhido no CSS + só em dispositivos com mouse
   private tipMedia = this.window?.matchMedia?.('(min-width: 769px) and (hover: hover)');
 
-  readonly tip = signal<CursorTip | null>(null);
+  // texto da dica: vem do atributo data-tip do item sob o cursor
+  readonly tip = signal<string | null>(null);
   // separado do conteúdo: ao sumir, o texto fica enquanto a dica esmaece
   readonly tipVisible = signal(false);
 
@@ -95,21 +90,12 @@ export class MenuBar {
       .map((section) => ({ ...section, items: section.items.slice(0, shortcuts) }))
       .filter((section) => section.items.length > 0);
 
-    // em quais grupos cada projeto está (vira a dica do ícone no menu recolhido)
-    const groups = new Map<number, string[]>();
-    for (const section of visible) {
-      for (const project of section.items) {
-        groups.set(project.id, [...(groups.get(project.id) ?? []), section.title]);
-      }
-    }
-
     // dup = o projeto já apareceu num grupo de cima; recolhido, ele se junta àquele
     const seen = new Set<number>();
     return visible.map((section) => {
       const items = section.items.map((project) => ({
         project,
         dup: seen.has(project.id),
-        groups: groups.get(project.id)!.join(' · '),
       }));
       section.items.forEach((project) => seen.add(project.id));
 
@@ -185,12 +171,7 @@ export class MenuBar {
       return;
     }
 
-    const label = target.dataset['tip'] ?? '';
-    const group = target.dataset['tipGroup']; // data-tip-group vira tipGroup
-    if (this.tip()?.label !== label || this.tip()?.group !== group) {
-      this.tip.set({ label, group });
-    }
-
+    this.tip.set(target.dataset['tip'] ?? '');
     this.placeTip(e.clientX, e.clientY);
     this.tipVisible.set(true);
   }
