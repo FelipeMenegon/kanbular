@@ -125,7 +125,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-bottom: 12px;
+
+  // só com algo embaixo do nome; sozinha, a linha já tem o próprio espaço
+  &:has(.shared, .confirm) {
+    padding-bottom: 12px;
+  }
 }
 
 .person {
@@ -161,49 +165,96 @@
 
 /* ---------- projetos em comum ---------- */
 
+// "3 projetos em comum": abre a lista ali mesmo, embaixo da pessoa
+.shared-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 3px;
+
+  // área de clique maior sem afastar o texto
+  margin: 0 -6px -4px;
+  padding: 4px 4px 4px 6px;
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+
+  transition: background-color 0.15s;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+    transition: transform 0.2s;
+  }
+
+  &[aria-expanded='true'] .material-symbols-outlined {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    background-color: var(--accent-tint);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
 // alinhado com o texto do nome (38 do avatar + 12 de espaço)
 .shared {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   margin: -4px 0 2px 50px;
+  max-height: 240px;
+  overflow-y: auto;
+
+  list-style: none;
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  animation: fadeIn 0.18s ease-out;
 }
 
 .project {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 4px 9px 4px 6px;
+  gap: 10px;
+  padding: 8px 12px;
 
-  font-size: 12px;
-  background-color: var(--surface-muted);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  & + & {
+    border-top: 1px solid var(--border);
+  }
 }
 
 .project-dot {
   flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.project-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .project-name {
-  overflow: hidden;
+  font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .project-owner {
-  flex-shrink: 0;
-  color: var(--text-faint);
-}
-
-.shared-empty {
   font-size: 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 // "Remover fulano?": o vermelho avisa que desfaz a colaboração
@@ -259,16 +310,17 @@
   color: var(--text-muted);
 }
 
+// sempre numa linha só dela, abaixo do nome: ao lado, quebrava conforme o
+// tamanho do nome e cada pedido ficava de um jeito
 .badge {
-  display: inline-block;
-  margin-left: 4px;
+  align-self: flex-start;
+  margin: 1px 0;
   padding: 2px 7px;
 
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  vertical-align: 1px;
   color: var(--accent-text);
   background-color: var(--accent-tint);
   border-radius: 6px;
@@ -293,6 +345,11 @@
 }
 
 @media (max-width: 480px) {
+  // "11 projetos" cabe numa linha só ao lado do "Remover"
+  .shared-toggle-extra {
+    display: none;
+  }
+
   .person:has(.actions) {
     flex-wrap: wrap;
   }
@@ -321,7 +378,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .modal-background,
-  .modal {
+  .modal,
+  .shared {
     animation: none;
+  }
+
+  .shared-toggle .material-symbols-outlined {
+    transition: none;
   }
 }

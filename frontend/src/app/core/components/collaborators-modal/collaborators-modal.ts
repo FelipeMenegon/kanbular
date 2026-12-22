@@ -25,6 +25,9 @@ export class CollaboratorsModal {
   readonly confirming = signal<number | null>(null);
   readonly removing = signal<number | null>(null);
 
+  // a pessoa com os projetos em comum abertos (uma por vez, pra lista não crescer demais)
+  readonly expanded = signal<number | null>(null);
+
   private dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 
   async remove(person: CollabPerson, message: string) {
@@ -34,6 +37,10 @@ export class CollaboratorsModal {
     await this.collab.remove(person, message);
     this.removing.set(null);
     this.confirming.set(null);
+  }
+
+  toggleProjects(person: CollabPerson) {
+    this.expanded.update((id) => (id === person.requestId ? null : person.requestId));
   }
 
   // troca esta janela pela do QR code

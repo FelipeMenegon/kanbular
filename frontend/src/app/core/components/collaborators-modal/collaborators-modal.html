@@ -30,6 +30,22 @@
                 <span class="person-text">
                   <span class="person-name">{{ person.name }}</span>
                   <span class="person-hint">Colaborador desde {{ formatDate(person.since) }}</span>
+                  @if (person.projects.length) {
+                    <button
+                      type="button"
+                      class="shared-toggle"
+                      [attr.aria-expanded]="expanded() === person.requestId"
+                      [attr.aria-controls]="
+                        expanded() === person.requestId ? 'shared-' + person.requestId : null
+                      "
+                      (click)="toggleProjects(person)"
+                    >
+                      {{ person.projects.length }}
+                      {{ person.projects.length === 1 ? 'projeto' : 'projetos' }}
+                      <span class="shared-toggle-extra">em comum</span>
+                      <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </button>
+                  }
                 </span>
                 @if (confirming() !== person.requestId) {
                   <button
@@ -45,28 +61,31 @@
                 }
               </div>
 
-              <!-- projetos em que vocês dois estão -->
-              <div class="shared">
-                @for (project of person.projects; track project.id) {
-                  <span
-                    class="project"
-                    [title]="project.mine ? 'Seu projeto' : 'Projeto de ' + person.name"
-                  >
-                    <span
-                      class="project-dot project-cover"
-                      aria-hidden="true"
-                      [attr.data-color]="project.color"
-                      [attr.data-style]="project.style"
-                    ></span>
-                    <span class="project-name">{{ project.name }}</span>
-                    @if (project.mine) {
-                      <span class="project-owner">seu</span>
-                    }
-                  </span>
-                } @empty {
-                  <span class="shared-empty">Nenhum projeto em comum ainda.</span>
-                }
-              </div>
+              <!-- projetos em comum: a lista só é montada quando a pessoa abre -->
+              @if (expanded() === person.requestId) {
+                <ul
+                  class="shared"
+                  [id]="'shared-' + person.requestId"
+                  [attr.aria-label]="'Projetos em comum com ' + person.name"
+                >
+                  @for (project of person.projects; track project.id) {
+                    <li class="project">
+                      <span
+                        class="project-dot project-cover"
+                        aria-hidden="true"
+                        [attr.data-color]="project.color"
+                        [attr.data-style]="project.style"
+                      ></span>
+                      <span class="project-text">
+                        <span class="project-name">{{ project.name }}</span>
+                        <span class="project-owner">
+                          {{ project.mine ? 'Seu projeto' : 'Projeto de ' + project.owner }}
+                        </span>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
 
               <!-- confirmação na própria linha, pra ninguém remover sem querer -->
               @if (confirming() === person.requestId) {
@@ -112,12 +131,19 @@
               <li class="person">
                 <app-avatar [account]="person.avatar" [size]="38" />
                 <span class="person-text">
-                  <span class="person-name">
-                    {{ person.name }} <span class="badge">Quer colaborar</span>
-                  </span>
+                  <span class="person-name">{{ person.name }}</span>
+                  <span class="badge">Quer colaborar</span>
                   <span class="person-hint">Pediu em {{ formatDate(person.since) }}</span>
                 </span>
                 <span class="actions">
+                  <button
+                    type="button"
+                    class="ui-button primary"
+                    [attr.aria-label]="'Aceitar ' + person.name"
+                    (click)="collab.accept(person)"
+                  >
+                    Aceitar
+                  </button>
                   <button
                     type="button"
                     class="ui-button ghost"
@@ -127,14 +153,6 @@
                   >
                     Recusar
                   </button>
-                  <button
-                    type="button"
-                    class="ui-button primary"
-                    [attr.aria-label]="'Aceitar ' + person.name"
-                    (click)="collab.accept(person)"
-                  >
-                    Aceitar
-                  </button>
                 </span>
               </li>
             }
@@ -143,9 +161,8 @@
               <li class="person">
                 <app-avatar [account]="person.avatar" [size]="38" />
                 <span class="person-text">
-                  <span class="person-name">
-                    {{ person.name }} <span class="badge muted">Aguardando</span>
-                  </span>
+                  <span class="person-name">{{ person.name }}</span>
+                  <span class="badge muted">Aguardando</span>
                   <span class="person-hint">Você pediu em {{ formatDate(person.since) }}</span>
                 </span>
                 <button
