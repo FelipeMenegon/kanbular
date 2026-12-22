@@ -7,6 +7,8 @@
       "type": "chrome",
       "request": "launch",
       "preLaunchTask": "npm: start",
+      // abre no Brave (o tipo "chrome" serve pra qualquer navegador Chromium)
+      "runtimeExecutable": "${env:ProgramFiles}/BraveSoftware/Brave-Browser/Application/brave.exe",
       "url": "http://localhost:4200/"
     },
     {
@@ -14,6 +16,7 @@
       "type": "chrome",
       "request": "launch",
       "preLaunchTask": "npm: test",
+      "runtimeExecutable": "${env:ProgramFiles}/BraveSoftware/Brave-Browser/Application/brave.exe",
       "url": "http://localhost:9876/debug.html"
     },
     {
