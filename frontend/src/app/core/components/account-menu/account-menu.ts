@@ -66,6 +66,13 @@ export class AccountMenu {
     this.switching.update((on) => !on);
   }
 
+  // Liga o "Lembrar contas" (o consentimento é este clique). O botão some da
+  // lista, então o foco volta pro "Trocar conta" pra não se perder.
+  rememberAccounts() {
+    this.known.setRemember(true);
+    this.items()[0]?.focus();
+  }
+
   nameOf(account: KnownAccount) {
     return publicNameOf(account) || account.email;
   }

@@ -7,7 +7,6 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ToastContainer } from './core/components/toast/toast';
 import { BoardLoader } from './core/components/board-loader/board-loader';
-import { CookieBanner } from './core/components/cookie-banner/cookie-banner';
 import { TaskService } from './shared/services/task.service';
 import { ShortcutService } from './shared/services/shortcut.service';
 
@@ -15,7 +14,7 @@ import { ShortcutService } from './shared/services/shortcut.service';
 const BARE_PAGES = ['/login', '/terms'];
 
 @Component({
-  imports: [Header, MenuBar, RouterOutlet, ToastContainer, BoardLoader, CookieBanner],
+  imports: [Header, MenuBar, RouterOutlet, ToastContainer, BoardLoader],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

@@ -2,16 +2,19 @@ import { Service, effect, inject, signal, untracked } from '@angular/core';
 import { PROJECT_COLORS, ProjectColor } from '../models/project';
 import { AccountService } from './account.service';
 import { AuthService } from './auth.service';
-import { CookieConsentService } from './cookie-consent.service';
 
 // Contas que já entraram neste navegador, pro "Trocar conta" do menu do avatar.
 // Guarda só o que aparece na lista (nome, e-mail, cor e foto): nunca senha nem
 // sessão. Trocar de conta = sair desta e entrar na outra com a senha dela.
 //
-// É opcional (LGPD): só grava depois que a pessoa responde o aviso de cookies,
-// e em Gerenciar conta > Cookies e armazenamento dá pra desligar (apaga a lista).
+// É opcional (LGPD) e começa desligado: só grava depois que a pessoa liga, no
+// "Trocar conta" ou em Gerenciar conta > Cookies e armazenamento. É esse clique
+// que vale como consentimento. Desligar apaga a lista.
 const ACCOUNTS_KEY = 'kanbular-known-accounts';
 const REMEMBER_KEY = 'kanbular-remember-accounts';
+
+// resposta do antigo aviso de cookies, que não existe mais (ver readRemember)
+const LEGACY_CONSENT_KEY = 'kanbular-cookie-consent';
 
 // mais que isso, a mais antiga sai da lista
 const MAX_ACCOUNTS = 5;
@@ -29,23 +32,23 @@ export interface KnownAccount {
 export class KnownAccountsService {
   private auth = inject(AuthService);
   private profile = inject(AccountService);
-  private consent = inject(CookieConsentService);
 
-  // ligado por padrão; "false" no storage = a pessoa desligou
-  readonly remember = signal(read(REMEMBER_KEY) !== 'false');
+  // desligado por padrão; "true" no storage = a pessoa ligou
+  readonly remember = signal(readRemember());
 
   // a mais recente primeiro
   readonly accounts = signal<KnownAccount[]>(this.load());
 
   constructor() {
+    // desligado = não sobra nenhuma lista antiga guardada no navegador
+    if (!this.remember()) write(ACCOUNTS_KEY, null);
+
     // entrou (ou mudou nome, foto, e-mail): atualiza a conta na lista
     effect(() => {
       const user = this.auth.user();
       const account = this.profile.account();
       // e-mail diferente = o perfil ainda é o da conta anterior (atualiza já já)
       if (!user || !this.remember() || account.email !== user.email) return;
-      // ainda não respondeu o aviso de cookies: não guarda nada opcional
-      if (this.consent.choice() === null) return;
 
       untracked(() =>
         this.put({
@@ -61,10 +64,8 @@ export class KnownAccountsService {
   }
 
   setRemember(on: boolean) {
-    // mexer no "Lembrar contas" já é uma resposta: o aviso de cookies some
-    if (this.consent.choice() === null) this.consent.choose(on ? 'all' : 'essential');
     this.remember.set(on);
-    write(REMEMBER_KEY, on ? null : 'false');
+    write(REMEMBER_KEY, on ? 'true' : null);
     if (!on) this.clear();
   }
 
@@ -102,6 +103,17 @@ export class KnownAccountsService {
       return [];
     }
   }
+}
+
+// Antes era ligado por padrão e dependia do aviso de cookies: quem respondeu o
+// aviso e não tinha "false" aqui estava com a lista ligada, e continua assim.
+function readRemember() {
+  const saved = read(REMEMBER_KEY);
+  const on = saved === 'true' || (saved === null && read(LEGACY_CONSENT_KEY) !== null);
+
+  write(REMEMBER_KEY, on ? 'true' : null);
+  write(LEGACY_CONSENT_KEY, null);
+  return on;
 }
 
 // o storage pode ter sido mexido à mão: só aceita o formato certo

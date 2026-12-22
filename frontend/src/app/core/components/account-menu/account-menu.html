@@ -76,13 +76,27 @@
                 <span class="material-symbols-outlined go" aria-hidden="true">login</span>
               </button>
             } @empty {
-              <p class="switcher-empty" style="--i: 1">
-                {{
-                  known.remember()
-                    ? 'Nenhuma outra conta entrou neste navegador ainda.'
-                    : 'Lembrar contas está desligado em Gerenciar conta.'
-                }}
-              </p>
+              @if (known.remember()) {
+                <p class="switcher-empty" style="--i: 1">
+                  Nenhuma outra conta entrou neste navegador ainda.
+                </p>
+              } @else {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="item add"
+                  style="--i: 1"
+                  (click)="rememberAccounts()"
+                >
+                  <span class="add-icon" aria-hidden="true">
+                    <span class="material-symbols-outlined">bookmark_add</span>
+                  </span>
+                  <span class="account-text">
+                    <strong>Lembrar contas</strong>
+                    <span>Guarda nome, e-mail e foto aqui</span>
+                  </span>
+                </button>
+              }
             }
             <button
               type="button"

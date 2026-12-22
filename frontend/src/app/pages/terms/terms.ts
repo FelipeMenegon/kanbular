@@ -11,7 +11,7 @@ import { ThemeService } from '../../shared/services/theme.service';
 // Mudou o texto dos termos? Atualize updatedAt e, no backend,
 // LegalRules.TermsVersion (a versão que cada conta guarda ao aceitar).
 const LEGAL = {
-  updatedAt: '11 de dezembro de 2026',
+  updatedAt: '22 de dezembro de 2026',
   controller: 'Kanbular',
   contactEmail: 'contato@exemplo.com',
 };
