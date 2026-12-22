@@ -31,7 +31,20 @@ public record CollabPersonResponse(
     List<SharedProjectResponse> Projects);
 
 // um projeto em comum com o colaborador. Mine = true quando o dono sou eu.
-public record SharedProjectResponse(int Id, string Name, string Color, string Style, bool Mine);
+// Owner: nome público do dono, que pode ser uma terceira pessoa.
+// MemberSince: quando o colaborador entrou no projeto (null = ele é o dono).
+// IsAdmin e BlockedColumnIds (colunas em que ele não pode mexer): só vêm nos meus
+// projetos; quem não é o dono não precisa saber das permissões dos outros.
+public record SharedProjectResponse(
+    int Id,
+    string Name,
+    string Color,
+    string Style,
+    bool Mine,
+    string Owner,
+    DateTime? MemberSince,
+    bool IsAdmin,
+    List<int> BlockedColumnIds);
 
 // GET /api/collaborators: tudo de uma vez pra montar a barra lateral
 public record CollabOverviewResponse(

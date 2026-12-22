@@ -76,4 +76,22 @@ public class ProjectsController : ControllerBase
         await _projects.DeleteColumnAsync(UserId, id, columnId, moveTo);
         return NoContent();
     }
+
+    // ---------- pessoas do projeto (só o dono e os admins) ----------
+
+    // PUT /api/projects/5/members/7/permissions  { "isAdmin": false, "blockedColumnIds": [12] }
+    [HttpPut("{id}/members/{memberId}/permissions")]
+    public async Task<IActionResult> SetMemberPermissions(int id, int memberId, MemberPermissionsRequest request)
+    {
+        await _projects.SetMemberPermissionsAsync(UserId, id, memberId, request);
+        return NoContent();
+    }
+
+    // DELETE /api/projects/5/members/7: tira a pessoa do projeto
+    [HttpDelete("{id}/members/{memberId}")]
+    public async Task<IActionResult> RemoveMember(int id, int memberId)
+    {
+        await _projects.RemoveMemberAsync(UserId, id, memberId);
+        return NoContent();
+    }
 }

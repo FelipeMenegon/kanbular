@@ -158,12 +158,6 @@ public class CollaborationService
         // a "outra pessoa" de cada linha: se eu pedi, é quem recebeu; senão, quem pediu
         var otherIds = links.Select(c => c.RequesterId == userId ? c.AddresseeId : c.RequesterId).ToList();
 
-        // Select: busca só as colunas que a lista usa (nunca o hash da senha)
-        var names = await _db.Users
-            .Where(u => otherIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.Name, u.DisplayName })
-            .ToDictionaryAsync(u => u.Id, u => CollabRules.PublicName(u.Name, u.DisplayName));
-
         // Todos os projetos de que eu participo (sou dono ou membro), cada um
         // com quem mais está nele. Os "em comum" com alguém são os que têm a
         // pessoa como dona ou como membro.
@@ -177,13 +171,47 @@ public class CollaborationService
                 p.Color,
                 p.Style,
                 p.OwnerId,
-                MemberIds = _db.ProjectMembers.Where(m => m.ProjectId == p.Id).Select(m => m.UserId).ToList(),
+                Members = _db.ProjectMembers
+                    .Where(m => m.ProjectId == p.Id)
+                    .Select(m => new
+                    {
+                        m.UserId,
+                        m.AddedAt,
+                        m.IsAdmin,
+                        BlockedColumnIds = _db.MemberBlockedColumns
+                            .Where(b => b.ProjectMemberId == m.Id)
+                            .Select(b => b.ColumnId)
+                            .ToList(),
+                    })
+                    .ToList(),
             })
             .ToListAsync();
 
+        // os nomes dos colaboradores e dos donos dos projetos (que podem ser outras pessoas).
+        // Select: busca só as colunas que a lista usa (nunca o hash da senha)
+        var peopleIds = otherIds.Concat(myProjects.Select(p => p.OwnerId)).Distinct().ToList();
+        var names = await _db.Users
+            .Where(u => peopleIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Name, u.DisplayName })
+            .ToDictionaryAsync(u => u.Id, u => CollabRules.PublicName(u.Name, u.DisplayName));
+
         List<SharedProjectResponse> SharedWith(int otherId) => myProjects
-            .Where(p => p.OwnerId == otherId || p.MemberIds.Contains(otherId))
-            .Select(p => new SharedProjectResponse(p.Id, p.Name, p.Color, p.Style, Mine: p.OwnerId == userId))
+            .Where(p => p.OwnerId == otherId || p.Members.Any(m => m.UserId == otherId))
+            .Select(p =>
+            {
+                var mine = p.OwnerId == userId;
+                var member = p.Members.FirstOrDefault(m => m.UserId == otherId);
+                return new SharedProjectResponse(
+                    p.Id,
+                    p.Name,
+                    p.Color,
+                    p.Style,
+                    mine,
+                    Owner: names[p.OwnerId],
+                    MemberSince: member?.AddedAt,
+                    IsAdmin: mine && member is { IsAdmin: true },
+                    BlockedColumnIds: mine && member is not null ? member.BlockedColumnIds : []);
+            })
             .ToList();
 
         CollabPersonResponse ToPerson(Collaboration c)

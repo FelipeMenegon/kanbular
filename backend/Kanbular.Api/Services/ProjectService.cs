@@ -168,7 +168,72 @@ public class ProjectService
             columnId, projectId, tasks.Count, moveTo is null ? "apagadas" : $"movidas pra {moveTo}");
     }
 
+    // ---------- pessoas do projeto ----------
+    //
+    // Quem cuida das pessoas é o dono e os admins; pra qualquer outra pessoa o
+    // projeto dá 404 aqui. Só o dono dá ou tira admin, e só ele muda ou remove
+    // um admin: assim ninguém toma o projeto dele. memberId = Users.Id da pessoa.
+
+    // troca as permissões da pessoa: se é admin e em quais colunas não pode mexer
+    public async Task SetMemberPermissionsAsync(
+        int userId, int projectId, int memberId, MemberPermissionsRequest request)
+    {
+        var (project, member) = await FindManagedMemberAsync(userId, projectId, memberId);
+        if (request.IsAdmin && project.OwnerId != userId)
+            throw new BadRequestException("Só o dono do projeto pode dar admin.");
+
+        member.IsAdmin = request.IsAdmin;
+
+        // admin mexe em todas as colunas
+        var blocked = request.IsAdmin ? [] : (request.BlockedColumnIds ?? []).Distinct().ToList();
+        if (blocked.Any(id => project.Columns.All(c => c.Id != id)))
+            throw new BadRequestException("Coluna inválida.");
+
+        var current = await _db.MemberBlockedColumns.Where(b => b.ProjectMemberId == member.Id).ToListAsync();
+        _db.MemberBlockedColumns.RemoveRange(current.Where(b => !blocked.Contains(b.ColumnId)));
+        _db.MemberBlockedColumns.AddRange(blocked
+            .Where(id => current.All(b => b.ColumnId != id))
+            .Select(id => new MemberBlockedColumn { ProjectMemberId = member.Id, ColumnId = id }));
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Permissões do usuário {MemberId} no projeto {ProjectId}: admin {IsAdmin}, {BlockedCount} colunas bloqueadas",
+            memberId, projectId, member.IsAdmin, blocked.Count);
+    }
+
+    // tira a pessoa do projeto; a colaboração entre os dois continua
+    public async Task RemoveMemberAsync(int userId, int projectId, int memberId)
+    {
+        var (_, member) = await FindManagedMemberAsync(userId, projectId, memberId);
+
+        _db.ProjectMembers.Remove(member);
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation("Usuário {MemberId} removido do projeto {ProjectId}", memberId, projectId);
+    }
+
     // ---------- ajudantes ----------
+
+    // o projeto e a pessoa, se o usuário puder cuidar dela
+    private async Task<(Project Project, ProjectMember Member)> FindManagedMemberAsync(
+        int userId, int projectId, int memberId)
+    {
+        var project = await _db.Projects
+            .Include(p => p.Columns)
+            .FirstOrDefaultAsync(p => p.Id == projectId
+                && (p.OwnerId == userId
+                    || _db.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId && m.IsAdmin)))
+            ?? throw new NotFoundException("Projeto não encontrado.");
+
+        var member = await _db.ProjectMembers
+            .FirstOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == memberId)
+            ?? throw new NotFoundException("Essa pessoa não está no projeto.");
+
+        if (member.IsAdmin && project.OwnerId != userId)
+            throw new BadRequestException("Só o dono do projeto pode mudar ou remover um admin.");
+
+        return (project, member);
+    }
 
     // só acha projeto do próprio usuário: o de outra pessoa dá 404, como se não existisse
     private async Task<Project> FindProjectAsync(int userId, int projectId) =>

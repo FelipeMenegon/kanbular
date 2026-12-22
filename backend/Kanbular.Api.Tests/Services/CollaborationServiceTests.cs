@@ -184,6 +184,42 @@ public class CollaborationServiceTests
     }
 
     [Fact]
+    public async Task A_shared_project_tells_who_owns_it_and_since_when_the_person_is_in()
+    {
+        using var database = new TestDatabase();
+        var (ana, bia, _) = await CollaboratorsWithProjectsAsync(database);
+
+        // um projeto da Carla, com Ana e Bia como membros
+        var carla = await database.AddUserAsync("carla@kanbular.dev");
+        var joined = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        using (var db = database.CreateContext())
+        {
+            (await db.Users.FindAsync(carla))!.DisplayName = "Carla";
+            var project = new Project { OwnerId = carla, Name = "Blog da Carla" };
+            db.Projects.Add(project);
+            await db.SaveChangesAsync();
+            db.ProjectMembers.AddRange(
+                new ProjectMember { ProjectId = project.Id, UserId = ana },
+                new ProjectMember { ProjectId = project.Id, UserId = bia, AddedAt = joined });
+            await db.SaveChangesAsync();
+        }
+
+        var shared = Assert.Single((await CreateService(database).GetOverviewAsync(ana)).Collaborators).Projects;
+
+        // o dono é a Carla, mesmo aparecendo na linha da Bia
+        var blog = shared.Single(p => p.Name == "Blog da Carla");
+        Assert.Equal("Carla", blog.Owner);
+        Assert.False(blog.Mine);
+        Assert.Equal(joined, blog.MemberSince);
+
+        // as permissões só vêm nos projetos de quem pergunta
+        Assert.Empty(blog.BlockedColumnIds);
+
+        // no projeto da própria Bia ela é a dona, não membro
+        Assert.Null(shared.Single(p => p.Name == "App da Bia").MemberSince);
+    }
+
+    [Fact]
     public async Task Undoing_the_collaboration_removes_both_from_each_others_projects()
     {
         using var database = new TestDatabase();

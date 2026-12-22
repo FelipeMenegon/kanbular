@@ -10,6 +10,11 @@ public record UpdateProjectRequest(string Name, string Color, string Style, bool
 public record CreateColumnRequest(string Name, string Color);
 public record UpdateColumnRequest(string Name, string Color);
 
+// PUT /api/projects/5/members/7/permissions: substitui as permissões anteriores.
+// BlockedColumnIds: colunas em que a pessoa não pode mexer (vazia = mexe em
+// todas). Admin mexe em todas, então a lista é ignorada.
+public record MemberPermissionsRequest(bool IsAdmin, List<int> BlockedColumnIds);
+
 // ---------- o que sai (responses) ----------
 
 // o que a API devolve sobre um projeto. Sem o OwnerId: o front só recebe os

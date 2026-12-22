@@ -11,5 +11,9 @@ public class ProjectMember
 
     public int UserId { get; set; }
 
+    // admin mexe em todas as colunas e cuida das pessoas do projeto. O dono é
+    // sempre admin, sem precisar de linha aqui
+    public bool IsAdmin { get; set; }
+
     public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 }

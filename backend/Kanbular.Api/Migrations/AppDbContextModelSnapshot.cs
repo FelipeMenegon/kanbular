@@ -89,6 +89,21 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("Collaborations");
                 });
 
+            modelBuilder.Entity("Kanbular.Api.Entities.MemberBlockedColumn", b =>
+                {
+                    b.Property<int>("ProjectMemberId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ColumnId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProjectMemberId", "ColumnId");
+
+                    b.HasIndex("ColumnId");
+
+                    b.ToTable("MemberBlockedColumns");
+                });
+
             modelBuilder.Entity("Kanbular.Api.Entities.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -145,6 +160,9 @@ namespace Kanbular.Api.Migrations
 
                     b.Property<DateTime>("AddedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("ProjectId")
                         .HasColumnType("integer");
@@ -388,6 +406,21 @@ namespace Kanbular.Api.Migrations
                     b.HasOne("Kanbular.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.MemberBlockedColumn", b =>
+                {
+                    b.HasOne("Kanbular.Api.Entities.BoardColumn", null)
+                        .WithMany()
+                        .HasForeignKey("ColumnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kanbular.Api.Entities.ProjectMember", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectMemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

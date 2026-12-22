@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<BoardColumn> Columns => Set<BoardColumn>();
     public DbSet<Collaboration> Collaborations => Set<Collaboration>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+    public DbSet<MemberBlockedColumn> MemberBlockedColumns => Set<MemberBlockedColumn>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +119,23 @@ public class AppDbContext : DbContext
 
             // "projetos de que eu participo"
             entity.HasIndex(m => m.UserId);
+        });
+
+        modelBuilder.Entity<MemberBlockedColumn>(entity =>
+        {
+            // a chave é o par: a mesma coluna só é bloqueada uma vez por pessoa
+            entity.HasKey(b => new { b.ProjectMemberId, b.ColumnId });
+
+            // saiu do projeto, ou a coluna foi excluída: o bloqueio some junto
+            entity.HasOne<ProjectMember>()
+                .WithMany()
+                .HasForeignKey(b => b.ProjectMemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<BoardColumn>()
+                .WithMany()
+                .HasForeignKey(b => b.ColumnId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<BoardColumn>(entity =>
