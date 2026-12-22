@@ -15,6 +15,19 @@
 </button>
 
 <div class="board-actions">
+  @if (!project().isMain) {
+    <button
+      type="button"
+      class="board-action"
+      title="Excluir projeto"
+      [attr.aria-label]="'Excluir projeto ' + project().name"
+      (click)="confirming.set(true)"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+    </button>
+  }
+
+  <!-- por último: a estrela fica sempre no canto, com ou sem lixeira -->
   <button
     type="button"
     class="board-action star"
@@ -31,19 +44,34 @@
       />
     </svg>
   </button>
-
-  @if (!project().isMain) {
-    <button
-      type="button"
-      class="board-action"
-      title="Excluir projeto"
-      [attr.aria-label]="'Excluir projeto ' + project().name"
-      (click)="confirming.set(true)"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-    </button>
-  }
 </div>
+
+@if (members().length) {
+  <button
+    type="button"
+    class="board-members"
+    aria-haspopup="dialog"
+    [title]="'Compartilhado com ' + memberNames()"
+    [attr.aria-label]="'Ver colaboradores de ' + project().name + ': ' + memberNames()"
+    (click)="membersOpened.emit()"
+  >
+    @for (person of faces(); track person.requestId) {
+      <app-avatar
+        [account]="person.avatar"
+        [size]="24"
+        [class.same-color]="person.sameColor"
+        aria-hidden="true"
+      />
+    }
+    @if (hiddenCount() > 0) {
+      <span class="board-members-more" aria-hidden="true">+{{ hiddenCount() }}</span>
+    }
+    <!-- card estreito (celular): só o primeiro rosto e quantos faltam -->
+    @if (members().length > 1) {
+      <span class="board-members-more narrow" aria-hidden="true">+{{ members().length - 1 }}</span>
+    }
+  </button>
+}
 
 @if (confirming()) {
   <div class="board-confirm" role="alertdialog" aria-label="Confirmar exclusão">

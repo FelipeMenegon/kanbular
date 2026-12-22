@@ -4,6 +4,7 @@
   position: relative;
   display: block;
   height: 112px;
+  container-type: inline-size; // os rostinhos se ajustam à largura do card
 
   overflow: hidden;
   border-radius: 12px;
@@ -73,8 +74,8 @@
   line-clamp: 2;
   overflow: hidden;
 
-  // deixa espaço pras ações no canto
-  padding-right: 8px;
+  // deixa espaço pra estrela e a lixeira, no canto de cima
+  padding-right: 56px;
 
   font-size: 16px;
   font-weight: 700;
@@ -82,6 +83,11 @@
   letter-spacing: -0.01em;
   word-break: break-word;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+// o principal não tem lixeira
+:host(.main) .board-name {
+  padding-right: 24px;
 }
 
 .board-badge {
@@ -102,12 +108,102 @@
   }
 }
 
-/* ---------- estrela e lixeira, no canto de baixo ---------- */
+/* ---------- quem participa, no canto de baixo ---------- */
+
+$face: 24px;
+$overlap: 5px; // quanto um rostinho entra no outro
+$gap: 2px; // o vão entre eles, por onde aparece o card
+
+.board-members {
+  position: absolute;
+  right: 14px;
+  bottom: 12px; // centro na mesma altura do "Aberto"
+
+  display: flex;
+  padding: 0;
+
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+
+  transition: filter 0.18s ease;
+
+  > * + * {
+    margin-left: -$overlap;
+  }
+
+  app-avatar {
+    font-size: 10px;
+    letter-spacing: 0;
+
+    // encaixe sem borda: recorta do rostinho a curva do próximo
+    &:has(+ app-avatar, + .board-members-more:not(.narrow)) {
+      mask: radial-gradient(
+        circle #{$face * 0.5 + $gap} at #{$face * 1.5 - $overlap} 50%,
+        transparent 97%,
+        #000000
+      );
+    }
+
+    // pessoa da mesma cor do card: um tom mais claro, pra não sumir nele
+    &.same-color {
+      background: color-mix(in srgb, var(--project-solid) 75%, #ffffff);
+    }
+  }
+
+  &:hover {
+    filter: brightness(1.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+.board-members-more {
+  display: grid;
+  place-items: center;
+
+  min-width: $face;
+  height: $face;
+  padding: 0 5px;
+
+  font-size: 10px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.35);
+  border-radius: $face * 0.5;
+}
+
+.board-members-more.narrow {
+  display: none;
+}
+
+// card estreito (celular)
+@container (max-width: 210px) {
+  .board-members > :not(:first-child, .narrow) {
+    display: none;
+  }
+
+  .board-members-more.narrow {
+    display: grid;
+  }
+
+  .board-name {
+    font-size: 14px;
+  }
+}
+
+/* ---------- lixeira e estrela, no canto de cima ---------- */
 
 .board-actions {
   position: absolute;
+  top: 8px;
   right: 8px;
-  bottom: 8px;
 
   display: flex;
   gap: 2px;
@@ -255,7 +351,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   :host,
-  .board-action {
+  .board-action,
+  .board-members {
     transition: none;
   }
 }
@@ -263,6 +360,10 @@
 /* ---------- estilo "Tracejado": fundo claro, então os detalhes usam a cor do tema ---------- */
 
 :host([data-style='dashed']) {
+  .board-members-more {
+    background-color: color-mix(in srgb, var(--project-solid) 70%, #000000);
+  }
+
   .board-name {
     text-shadow: none;
   }

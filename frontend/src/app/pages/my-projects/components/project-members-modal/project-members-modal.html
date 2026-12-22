@@ -1,0 +1,170 @@
+<div class="modal-background" (click)="closed.emit()">
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="project-members-title"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header" [class.with-person]="editing()">
+      @if (editing(); as person) {
+        <app-avatar [account]="person.avatar" [size]="44" aria-hidden="true" />
+      }
+      <div class="heading">
+        <!-- recebe o foco ao abrir: o leitor de tela já lê o título, e nenhum botão fica marcado -->
+        <h2 id="project-members-title" #heading tabindex="-1" cdkFocusInitial>
+          @if (editing()) {
+            <span class="ui-sr-only">Permissões de </span>
+          }
+          {{ title() }}
+        </h2>
+        @if (editing()) {
+          <p>{{ summary() }}</p>
+        }
+        @if (!panel()) {
+          <span class="count">{{ count() }} {{ count() === 1 ? 'Pessoa' : 'Pessoas' }}</span>
+        }
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-button" aria-label="Fechar" (click)="closed.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+
+    @if (panel(); as open) {
+      @if (open.kind === 'permissions') {
+        <div class="panel">
+          <div class="columns-title">
+            <h3>Colunas</h3>
+            @if (!admin()) {
+              <button type="button" class="text-button" (click)="toggleAll()">
+                {{ allBlocked() ? 'Liberar todas' : 'Bloquear todas' }}
+              </button>
+            }
+          </div>
+          <ul class="columns">
+            @for (column of project().columns; track column.id) {
+              <li>
+                <span class="column-name">
+                  <span [id]="'column-' + column.id">{{ column.name }}</span>
+                  @if (!admin() && blocked().has(column.id)) {
+                    <span class="view-only" [id]="'view-only-' + column.id">Só visualiza</span>
+                  }
+                </span>
+                <label class="ui-switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    [attr.aria-labelledby]="'column-' + column.id"
+                    [attr.aria-describedby]="
+                      !admin() && blocked().has(column.id) ? 'view-only-' + column.id : null
+                    "
+                    [checked]="admin() || !blocked().has(column.id)"
+                    [disabled]="admin()"
+                    (change)="setAllowed(column.id, $any($event.target).checked)"
+                  />
+                  <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+                </label>
+              </li>
+            }
+          </ul>
+
+          <app-admin-toggle [(checked)]="admin" />
+        </div>
+      } @else {
+        <div class="panel">
+          <p>
+            {{ open.person.name }} sai de <strong>{{ project().name }}</strong
+            >, mas vocês continuam colaboradores.
+          </p>
+        </div>
+      }
+
+      <div class="modal-footer">
+        <button type="button" class="ui-button ghost" [disabled]="saving()" (click)="back()">Cancelar</button>
+        @if (open.kind === 'permissions') {
+          <button
+            type="button"
+            class="ui-button primary"
+            [disabled]="saving() || !changed()"
+            (click)="savePermissions(open.person)"
+          >
+            {{ saving() ? 'Salvando…' : 'Salvar' }}
+          </button>
+        } @else {
+          <button type="button" class="ui-button danger" [disabled]="saving()" (click)="remove(open.person)">
+            {{ saving() ? 'Removendo…' : 'Remover' }}
+          </button>
+        }
+      </div>
+    } @else {
+      <ul class="people">
+        <li class="person">
+          <app-avatar [account]="me().avatar" [size]="40" aria-hidden="true" />
+          <div class="person-text">
+            <div class="person-name">
+              <h3>{{ me().name }} <span class="you">(Você)</span></h3>
+              <span class="admin">Admin</span>
+            </div>
+            <p>{{ me().since }}</p>
+          </div>
+        </li>
+
+        @for (item of people(); track item.person.requestId) {
+          <li class="person">
+            <app-avatar [account]="item.person.avatar" [size]="40" aria-hidden="true" />
+            <div class="person-text">
+              <div class="person-name">
+                <h3>{{ item.person.name }}</h3>
+                @if (item.admin) {
+                  <span class="admin">Admin</span>
+                }
+              </div>
+              <p>{{ item.since }}</p>
+              @if (item.access) {
+                <p>{{ item.access }}</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="icon-button person-menu"
+              title="Opções"
+              [attr.aria-label]="'Opções de ' + item.person.name"
+              [cdkMenuTriggerFor]="menu"
+              [cdkMenuPosition]="menuPosition"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+            </button>
+
+            <ng-template #menu>
+              <div class="menu" cdkMenu [attr.aria-label]="'Opções de ' + item.person.name">
+                <button
+                  type="button"
+                  class="menu-item"
+                  cdkMenuItem
+                  (cdkMenuItemTriggered)="openPanel('permissions', item.person)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+                  Editar permissões
+                </button>
+                <button
+                  type="button"
+                  class="menu-item danger"
+                  cdkMenuItem
+                  (cdkMenuItemTriggered)="openPanel('remove', item.person)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">person_remove</span>
+                  Remover do projeto
+                </button>
+              </div>
+            </ng-template>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

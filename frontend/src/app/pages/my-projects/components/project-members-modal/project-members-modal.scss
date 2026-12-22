@@ -1,0 +1,408 @@
+// mesmo visual da janela "Colaboradores" (collaborators-modal.scss)
+
+// título, fotos e molduras começam todos nesta linha
+$edge: 24px;
+
+.modal-background {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+
+  background-color: var(--overlay);
+  backdrop-filter: blur(4px);
+
+  animation: fadeIn 0.18s ease-out;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-modal);
+
+  overflow: hidden;
+  animation: slideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- topo ---------- */
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 23px $edge 19px;
+
+  // com subtítulo embaixo, ele fica colado no título, como nas outras janelas
+  &:has(+ .panel) {
+    padding-bottom: 2px;
+  }
+
+  h2 {
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    outline: none; // só recebe foco pelo código, ao abrir
+  }
+
+  // permissões: foto, nome e o resumo colado embaixo
+  &.with-person {
+    gap: 12px;
+    padding-bottom: 16px;
+
+    .heading {
+      flex: 1;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      align-self: flex-start;
+    }
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.count,
+.admin {
+  flex-shrink: 0;
+  padding: 3px 9px;
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.count {
+  color: var(--text-muted);
+  background-color: var(--chip);
+}
+
+.admin {
+  color: var(--accent-text);
+  background-color: var(--accent-tint);
+}
+
+.header-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  // o X (e não a área de clique) fica na linha da borda, sem esticar o topo
+  margin: -5px -6px -5px 0;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  transition: background-color 0.2s;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
+}
+
+/* ---------- pessoas ---------- */
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  min-height: 0;
+  padding: 6px $edge $edge;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.person-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+}
+
+.you {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.person-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  h3 {
+    min-width: 0;
+  }
+}
+
+// "⋯" na mesma coluna do X do topo
+.person-menu {
+  position: relative;
+  top: 2px; // no meio do nome + data, a olho
+  flex-shrink: 0;
+  margin-right: -6px; // o ícone (e não a área de clique) fica na linha da borda
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+
+  background-color: var(--card); // no escuro, mais claro que a janela: não some nela
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  outline: none;
+  box-shadow: var(--shadow-dropdown);
+
+  animation: fadeIn 0.12s ease-out;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--text-muted);
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background-color: var(--hover-overlay);
+  }
+
+  &.danger,
+  &.danger .material-symbols-outlined {
+    color: var(--high);
+  }
+
+  &.danger {
+    &:hover,
+    &:focus-visible {
+      background-color: var(--high-bg);
+    }
+  }
+}
+
+/* ---------- permissões e remover ---------- */
+
+.panel {
+  min-height: 0;
+  padding: 0 $edge 20px; // o topo já deixa os 2px entre o título e o subtítulo
+  overflow-y: auto;
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+app-admin-toggle {
+  margin-top: 12px;
+}
+
+.columns-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 24px; // a altura do botão: a janela não pula quando ele some
+}
+
+.text-button {
+  margin-right: -6px; // o texto (e não a área de clique) fica na linha da borda
+  height: 24px;
+  padding: 0 6px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-text);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+// mesma moldura do "Tornar admin", pras chaves ficarem alinhadas
+.columns {
+  margin-top: 6px;
+  padding: 0 16px;
+  list-style: none;
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 0;
+
+    font-size: 14px;
+    overflow-wrap: anywhere;
+
+    & + li {
+      border-top: 1px solid var(--border);
+    }
+  }
+}
+
+.column-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.view-only {
+  margin: -1px 0; // a etiqueta não estica a linha quando aparece
+  padding: 3px 9px;
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+
+  padding: 14px $edge;
+  background-color: var(--surface-muted);
+  border-top: 1px solid var(--border);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-background,
+  .modal,
+  .menu {
+    animation: none;
+  }
+}

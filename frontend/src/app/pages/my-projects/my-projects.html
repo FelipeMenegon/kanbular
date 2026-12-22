@@ -2,6 +2,14 @@
   <app-new-project-modal></app-new-project-modal>
 }
 
+@if (membersProject(); as project) {
+  <app-project-members-modal
+    [project]="project"
+    [members]="collab.projectMembers().get(project.id) ?? []"
+    (closed)="showMembers(null)"
+  />
+}
+
 <div class="page">
   <div class="page-header">
     <div class="page-heading">
@@ -29,9 +37,11 @@
             <app-project-card
               [project]="project"
               [active]="project.id === projects.active()?.id"
+              [members]="collab.projectMembers().get(project.id) ?? []"
               (opened)="open(project)"
               (favoriteToggled)="projects.toggleFavorite(project.id)"
               (removed)="projects.remove(project.id)"
+              (membersOpened)="showMembers(project)"
             ></app-project-card>
           </li>
         }
@@ -51,9 +61,11 @@
           <app-project-card
             [project]="project"
             [active]="project.id === projects.active()?.id"
+            [members]="collab.projectMembers().get(project.id) ?? []"
             (opened)="open(project)"
             (favoriteToggled)="projects.toggleFavorite(project.id)"
             (removed)="projects.remove(project.id)"
+            (membersOpened)="showMembers(project)"
           ></app-project-card>
         </li>
       }

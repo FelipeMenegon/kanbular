@@ -11,12 +11,20 @@ export interface CollabPerson {
 }
 
 // um projeto em comum com o colaborador (igual ao SharedProjectResponse da API)
+// o que o colaborador pode fazer num projeto meu. Admin mexe em todas as colunas
+export type MemberPermissions = Pick<SharedProject, 'isAdmin' | 'blockedColumnIds'>;
+
 export interface SharedProject {
   id: number;
   name: string;
   color: string;
   style: string;
   mine: boolean; // true = eu sou o dono
+  owner: string; // nome público do dono (pode ser uma terceira pessoa)
+  memberSince: string | null; // quando o colaborador entrou; null = ele é o dono
+  // só vêm nos meus projetos:
+  isAdmin: boolean;
+  blockedColumnIds: number[]; // colunas em que ele não pode mexer
 }
 
 export interface CollabOverview {
@@ -29,6 +37,21 @@ export interface CollabOverview {
 export function withAvatar(person: CollabPerson) {
   const color = PROJECT_COLORS[person.userId % PROJECT_COLORS.length].value;
   return { ...person, avatar: { name: person.name, color, photo: null } };
+}
+
+export type CollabPersonView = ReturnType<typeof withAvatar>;
+
+// Quem está em cada projeto MEU: id do projeto -> pessoas. Sai da lista de
+// colaboradores que já está na memória, sem pedir nada a mais pra API.
+export function membersByProject(collaborators: CollabPerson[]): Map<number, CollabPersonView[]> {
+  const members = new Map<number, CollabPersonView[]>();
+  for (const person of collaborators.map(withAvatar)) {
+    for (const project of person.projects) {
+      if (!project.mine) continue;
+      members.set(project.id, [...(members.get(project.id) ?? []), person]);
+    }
+  }
+  return members;
 }
 
 export const EMPTY_OVERVIEW: CollabOverview = { collaborators: [], received: [], sent: [] };
