@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Project } from '../../shared/models/project';
-import { CollaborationService } from '../../shared/services/collaboration.service';
 import { ProjectService } from '../../shared/services/project.service';
 import { ProjectCard } from './components/project-card/project-card';
 import { NewProjectModal } from './components/new-project-modal/new-project-modal';
@@ -17,7 +16,15 @@ import { ProjectMembersModal } from './components/project-members-modal/project-
 export class MyProjects {
   private router = inject(Router);
   readonly projects = inject(ProjectService);
-  readonly collab = inject(CollaborationService);
+
+  // favoritos e compartilhados só aparecem quando têm algum projeto
+  readonly sections = computed(() => [
+    ...[
+      { id: 'favorites', title: 'Favoritos', icon: 'star', projects: this.projects.favorites() },
+      { id: 'shared', title: 'Compartilhados', icon: 'group', projects: this.projects.shared() },
+    ].filter((section) => section.projects.length),
+    { id: 'all', title: 'Todos os projetos', icon: 'view_kanban', projects: this.projects.sorted() },
+  ]);
 
   // projeto com a janela de colaboradores aberta
   private readonly membersOf = signal<number | null>(null);

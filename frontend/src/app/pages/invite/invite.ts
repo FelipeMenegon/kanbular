@@ -1,13 +1,13 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Avatar } from '../../shared/components/avatar/avatar';
-import { formatCode, normalizeCode } from '../../shared/models/collaboration';
+import { CodeOwner, formatCode, normalizeCode } from '../../shared/models/collaboration';
 import { CollaborationService } from '../../shared/services/collaboration.service';
 
 // em que pé está a tela
 type InviteState =
   | { step: 'loading' }
-  | { step: 'ready'; name: string }
+  | ({ step: 'ready' } & CodeOwner)
   | { step: 'done'; name: string; accepted: boolean }
   | { step: 'error'; message: string };
 
@@ -32,8 +32,7 @@ export class Invite implements OnInit {
 
   async ngOnInit() {
     try {
-      const { name } = await this.collab.invite(this.code);
-      this.state.set({ step: 'ready', name });
+      this.state.set({ step: 'ready', ...(await this.collab.invite(this.code)) });
     } catch (error) {
       this.state.set({ step: 'error', message: (error as Error).message });
     }
@@ -45,10 +44,6 @@ export class Invite implements OnInit {
     this.sending.set(false);
 
     if (result) this.state.set({ step: 'done', ...result });
-  }
-
-  avatarOf(name: string) {
-    return { name, color: 'purple' as const, photo: null };
   }
 
   leave() {

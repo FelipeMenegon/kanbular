@@ -39,6 +39,17 @@ const TITLES = [
   'Responder feedback dos usuários',
 ];
 
+// o que os gráficos não usam
+const EXAMPLE = {
+  isMain: false,
+  columns: [],
+  role: 'owner',
+  canInvite: true,
+  blockedColumnIds: [],
+  people: [],
+  invites: [],
+} satisfies Partial<Project>;
+
 export function buildDemoData(now: Date): DemoData {
   const rand = random(20261206);
   const exp = (mean: number) => -Math.log(1 - rand()) * mean;
@@ -50,12 +61,11 @@ export function buildDemoData(now: Date): DemoData {
       color: 'purple',
       style: 'gradient',
       favorite: true,
-      isMain: false,
-      columns: [],
       createdAt: '',
+      ...EXAMPLE,
     },
-    { id: -2, name: 'App mobile', color: 'teal', style: 'solid', favorite: false, createdAt: '', isMain: false, columns: [] },
-    { id: -3, name: 'Marketing', color: 'orange', style: 'dashed', favorite: false, createdAt: '', isMain: false, columns: [] },
+    { id: -2, name: 'App mobile', color: 'teal', style: 'solid', favorite: false, createdAt: '', ...EXAMPLE },
+    { id: -3, name: 'Marketing', color: 'orange', style: 'dashed', favorite: false, createdAt: '', ...EXAMPLE },
   ];
   const projectWeights = [0.5, 0.32, 0.18];
 

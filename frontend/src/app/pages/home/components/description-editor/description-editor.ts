@@ -38,7 +38,9 @@ const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', '
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DescriptionEditor), multi: true },
   ],
   host: {
-    contenteditable: 'true',
+    '[attr.contenteditable]': '!disabled()',
+    '[attr.aria-readonly]': 'disabled() || null',
+    '[class.is-disabled]': 'disabled()',
     role: 'textbox',
     'aria-multiline': 'true',
     spellcheck: 'true',
@@ -61,6 +63,7 @@ export class DescriptionEditor implements ControlValueAccessor, OnDestroy {
   placeholder = input('');
 
   isEmpty = signal(true);
+  disabled = signal(false); // só leitura (ngModel com [disabled])
   private pendingUploads = signal(0);
   uploading = computed(() => this.pendingUploads() > 0);
 
@@ -82,6 +85,10 @@ export class DescriptionEditor implements ControlValueAccessor, OnDestroy {
     this.lastValue = text;
     this.render(text);
     this.updateEmpty();
+  }
+
+  setDisabledState(disabled: boolean) {
+    this.disabled.set(disabled);
   }
 
   registerOnChange(fn: (value: string) => void) {
@@ -122,7 +129,7 @@ export class DescriptionEditor implements ControlValueAccessor, OnDestroy {
 
   onClick(event: MouseEvent) {
     const remove = (event.target as HTMLElement).closest('.desc-image-remove');
-    if (!remove) return;
+    if (!remove || this.disabled()) return;
 
     event.preventDefault();
     remove.closest('.desc-image')?.remove();

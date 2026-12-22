@@ -3,18 +3,26 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { ConnectedPosition } from '@angular/cdk/overlay';
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { CollabPersonView } from '../../../../shared/models/collaboration';
-import { Project } from '../../../../shared/models/project';
+import { PendingInvite, Project, ProjectPerson, ProjectRole } from '../../../../shared/models/project';
 import { AccountService } from '../../../../shared/services/account.service';
+import { AuthService } from '../../../../shared/services/auth.service';
 import { CollaborationService } from '../../../../shared/services/collaboration.service';
-import { AdminToggle } from './admin-toggle/admin-toggle';
+import { ProjectPeopleService } from '../../../../shared/services/project-people.service';
+import { PermissionToggle } from './permission-toggle/permission-toggle';
 
-// o que a janela mostra no lugar das pessoas: as permissões de alguém, ou a
-// pergunta antes de remover
-interface Panel {
-  kind: 'permissions' | 'remove';
-  person: CollabPersonView;
-}
+// o que a janela mostra no lugar das pessoas: as permissões de alguém, quem dá
+// pra convidar, ou a pergunta antes de remover alguém ou de sair
+type Panel =
+  | { kind: 'permissions'; person: ProjectPerson }
+  | { kind: 'remove'; person: ProjectPerson }
+  | { kind: 'invite' }
+  | { kind: 'leave' };
+
+const ROLE_NAMES: Record<ProjectRole, string | null> = {
+  owner: 'Dono',
+  admin: 'Admin',
+  member: null, // sem etiqueta: é o comum
+};
 
 // menu "⋯" do lado direito do botão, pra não cobrir as outras pessoas; sem
 // espaço ali (celular), abre do lado esquerdo. Perto do fim da tela, sobe
@@ -26,11 +34,15 @@ const MENU_POSITION: ConnectedPosition[] = [
 ];
 
 // Janela "Colaboradores do projeto" (clique nos rostinhos do card): quem está
-// no projeto. Ela só abre nos meus projetos, então quem
-// está vendo é sempre o dono: ele muda permissões, dá admin e remove.
+// no projeto e os convites sem resposta. O que cada um vê aqui depende do papel:
+// - dono: convida, muda permissões, dá admin e remove;
+// - admin: cuida dos membros comuns, e convida se o dono deixar;
+// - membro: só vê as pessoas.
+// Quem está sozinho no projeto cai direto em "Convidar pessoas".
+// A API confere tudo de novo; aqui é só pra não mostrar botão que não funciona.
 @Component({
   selector: 'app-project-members-modal',
-  imports: [A11yModule, AdminToggle, Avatar, CdkMenu, CdkMenuItem, CdkMenuTrigger],
+  imports: [A11yModule, Avatar, CdkMenu, CdkMenuItem, CdkMenuTrigger, PermissionToggle],
   templateUrl: './project-members-modal.html',
   styleUrl: './project-members-modal.scss',
   host: {
@@ -38,31 +50,54 @@ const MENU_POSITION: ConnectedPosition[] = [
   },
 })
 export class ProjectMembersModal {
+  private projectPeople = inject(ProjectPeopleService);
   private collab = inject(CollaborationService);
   private account = inject(AccountService);
+  private auth = inject(AuthService);
   private heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   readonly project = input.required<Project>();
-  readonly members = input.required<CollabPersonView[]>();
 
   readonly closed = output<void>();
 
   readonly menuPosition = MENU_POSITION;
 
-  readonly panel = signal<Panel | null>(null);
+  // só eu, e ninguém convidado: uma lista só comigo não serve pra nada
+  readonly alone = computed(() => {
+    const { people, invites } = this.project();
+    return people.length === 1 && !invites.length;
+  });
+
+  // o que a pessoa abriu; sem nada aberto, a lista (ou o convite, pra quem está sozinho)
+  private readonly chosen = signal<Panel | null>(null);
+  readonly panel = computed<Panel | null>(
+    () => this.chosen() ?? (this.alone() && this.project().canInvite ? { kind: 'invite' } : null),
+  );
   readonly saving = signal(false);
 
   // rascunho das permissões abertas: só vale depois do "Salvar"
   readonly admin = signal(false);
+  readonly mayInvite = signal(false);
   readonly blocked = signal<ReadonlySet<number>>(new Set());
 
   private dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 
+  readonly isOwner = computed(() => this.project().role === 'owner');
+
   readonly title = computed(() => {
     const panel = this.panel();
-    if (panel?.kind === 'permissions') return panel.person.name;
-    if (panel?.kind === 'remove') return `Remover ${panel.person.name}?`;
-    return `Colaboradores de ${this.project().name}`;
+    switch (panel?.kind) {
+      case 'permissions':
+        return panel.person.name;
+      case 'remove':
+        return `Remover ${panel.person.name}?`;
+      case 'invite':
+        return 'Convidar pessoas';
+      case 'leave':
+        return `Sair de ${this.project().name}?`;
+      default:
+        return `Colaboradores de ${this.project().name}`;
+    }
   });
 
   // de quem são as permissões abertas
@@ -73,7 +108,7 @@ export class ProjectMembersModal {
 
   // embaixo do nome: muda junto com as chaves
   readonly summary = computed(() => {
-    if (this.admin()) return 'Admin';
+    if (this.admin()) return this.mayInvite() ? 'Admin, pode convidar pessoas' : 'Admin';
     const { columns } = this.project();
     const free = columns.filter((column) => !this.blocked().has(column.id)).length;
     return this.accessText(free, columns.length) ?? 'Mexe em todas as colunas';
@@ -85,49 +120,66 @@ export class ProjectMembersModal {
   readonly changed = computed(() => {
     const person = this.editing();
     if (!person) return false;
-    const here = this.shared(person);
-    if (this.admin() !== (here?.isAdmin ?? false)) return true;
-    if (this.admin()) return false;
-    const before = here?.blockedColumnIds ?? [];
+    if (this.admin() !== (person.role === 'admin')) return true;
+    if (this.admin()) return this.mayInvite() !== person.canInvite;
     const now = this.blocked();
-    return before.length !== now.size || before.some((id) => !now.has(id));
-  });
-
-  // eu
-  readonly me = computed(() => {
-    const { name, color, photo } = this.account.account();
-    return {
-      name: this.account.publicName(),
-      avatar: { name, color, photo },
-      since: `No projeto desde ${this.formatDate(this.project().createdAt)}`,
-    };
+    return person.blockedColumnIds.length !== now.size || person.blockedColumnIds.some((id) => !now.has(id));
   });
 
   readonly people = computed(() => {
-    const total = this.project().columns.length;
-    return this.members().map((person) => {
-      const here = this.shared(person);
-      const free = total - (here?.blockedColumnIds?.length ?? 0);
+    const project = this.project();
+    const myId = this.auth.user()?.id;
+    const { name, color, photo } = this.account.account();
+
+    return project.people.map((person) => {
+      const me = person.userId === myId;
+      // as permissões dos outros só vêm pra quem cuida das pessoas; as minhas, sempre
+      const blocked = me ? project.blockedColumnIds : person.blockedColumnIds;
       return {
         person,
-        since: here?.memberSince
-          ? `No projeto desde ${this.formatDate(here.memberSince)}`
-          : `Colaborador desde ${this.formatDate(person.since)}`,
-        admin: here?.isAdmin ?? false,
+        me,
+        name: me ? this.account.publicName() : person.name,
+        avatar: me ? { name, color, photo } : person.avatar,
+        role: ROLE_NAMES[person.role],
+        since: `No projeto desde ${this.formatDate(person.since)}`,
         // só aparece quando tem alguma coluna bloqueada
-        access: this.accessText(free, total),
+        access: this.accessText(project.columns.length - blocked.length, project.columns.length),
+        manageable: !me && (this.isOwner() || (project.role === 'admin' && person.role === 'member')),
       };
     });
   });
 
-  // eu + os colaboradores
-  readonly count = computed(() => this.members().length + 1);
+  readonly invites = computed(() =>
+    this.project().invites.map((invite) => ({
+      invite,
+      since: `Convite enviado em ${this.formatDate(invite.createdAt)}`,
+    })),
+  );
 
-  openPanel(kind: Panel['kind'], person: CollabPersonView) {
-    const here = this.shared(person);
-    this.admin.set(here?.isAdmin ?? false);
-    this.blocked.set(new Set(here?.blockedColumnIds));
-    this.show({ kind, person });
+  // meus colaboradores que ainda não estão aqui nem foram convidados
+  readonly candidates = computed(() => {
+    const { people, invites } = this.project();
+    const here = new Set([...people, ...invites].map((person) => person.userId));
+    return this.collab
+      .collaborators()
+      .filter((person) => !here.has(person.userId));
+  });
+  readonly hasCollaborators = computed(() => this.collab.collaborators().length > 0);
+
+  // a pessoa com um convite indo ou sendo cancelado agora (Users.id)
+  readonly busyId = signal<number | null>(null);
+
+  openPermissions(person: ProjectPerson) {
+    this.admin.set(person.role === 'admin');
+    this.mayInvite.set(person.canInvite);
+    this.blocked.set(new Set(person.blockedColumnIds));
+    this.show({ kind: 'permissions', person });
+  }
+
+  // quem vira admin já pode convidar; o dono desliga se não quiser
+  setAdmin(on: boolean) {
+    this.admin.set(on);
+    this.mayInvite.set(on);
   }
 
   // com o menu "⋯" aberto, o Esc já foi usado pra fechar só ele
@@ -135,9 +187,9 @@ export class ProjectMembersModal {
     if (!event.defaultPrevented) this.back();
   }
 
-  // Esc e "Cancelar": volta pras pessoas; se já está nelas, fecha a janela
+  // Esc e "Cancelar": volta pras pessoas; se já está nelas (ou sozinho), fecha a janela
   back() {
-    if (this.panel()) this.show(null);
+    if (this.panel() && !this.alone()) this.show(null);
     else this.closed.emit();
   }
 
@@ -154,14 +206,47 @@ export class ProjectMembersModal {
     this.blocked.set(new Set(this.allBlocked() ? [] : this.project().columns.map(({ id }) => id)));
   }
 
-  async savePermissions(person: CollabPersonView) {
+  async savePermissions(person: ProjectPerson) {
     const isAdmin = this.admin();
-    const blockedColumnIds = isAdmin ? [] : [...this.blocked()];
-    await this.run(this.collab.savePermissions(this.project().id, person, { isAdmin, blockedColumnIds }));
+    await this.run(
+      this.projectPeople.savePermissions(this.project(), person, {
+        isAdmin,
+        canInvite: isAdmin && this.mayInvite(),
+        blockedColumnIds: isAdmin ? [] : [...this.blocked()],
+      }),
+    );
   }
 
-  async remove(person: CollabPersonView) {
-    await this.run(this.collab.removeFromProject(this.project().id, person));
+  async remove(person: ProjectPerson) {
+    await this.run(this.projectPeople.remove(this.project(), person));
+  }
+
+  // o projeto some da lista na hora, e esta janela fecha junto com ele
+  leave() {
+    this.projectPeople.leave(this.project());
+  }
+
+  async invite(person: { userId: number; name: string }) {
+    // conta antes: a lista só muda quando o projeto atualizado chega
+    const last = this.candidates().length === 1;
+    this.chosen.set({ kind: 'invite' }); // continua aqui depois do primeiro convite
+    this.busyId.set(person.userId);
+    const ok = await this.projectPeople.invite(this.project(), person);
+    this.busyId.set(null);
+    // não sobrou ninguém pra convidar: volta pra lista, com o convite pendente
+    if (ok && last && this.panel()?.kind === 'invite') this.show(null);
+  }
+
+  async cancelInvite(invite: PendingInvite) {
+    this.busyId.set(invite.userId);
+    await this.projectPeople.cancelInvite(invite);
+    this.busyId.set(null);
+  }
+
+  // sem colaboradores ainda: troca esta janela pela do código de convite
+  showCode() {
+    this.closed.emit();
+    this.collab.openCode();
   }
 
   // deu certo: volta pras pessoas. Deu erro: fica onde está (o toast já avisou)
@@ -173,14 +258,9 @@ export class ProjectMembersModal {
   }
 
   // o botão clicado some da tela: o foco vai pro título, que diz onde a pessoa está
-  private show(panel: Panel | null) {
-    this.panel.set(panel);
+  show(panel: Panel | null) {
+    this.chosen.set(panel);
     this.heading().nativeElement.focus();
-  }
-
-  // este projeto, na lista de projetos em comum com a pessoa
-  private shared(person: CollabPersonView) {
-    return person.projects.find((p) => p.id === this.project().id);
   }
 
   // nada quando a pessoa mexe em todas

@@ -1,31 +1,54 @@
 
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { CdkDragDrop, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragEnter,
+  CdkDragSortEvent,
+  CdkDragStart,
+  CdkDropList,
+  DragDropModule,
+} from '@angular/cdk/drag-drop';
 import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
+import { Avatar } from '../../../../shared/components/avatar/avatar';
+import { BoardService } from '../../../../shared/services/board.service';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
+import { MoveTarget } from '../../../../shared/models/board-state';
 import {
   BoardColumn,
+  ColumnSort,
   MAX_COLUMN_NAME,
   MAX_COLUMNS,
+  canEditColumns,
 } from '../../../../shared/models/project';
 
-type SortOrder = 'newest' | 'oldest' | 'manual';
+// quantos rostinhos de quem está online cabem no topo; o resto vira "+N"
+const FACE_LIMIT = 5;
+
+// um lugar no quadro: a coluna e a posição nela, contando de cima
+interface Place {
+  column: BoardColumn;
+  index: number;
+}
+
+const samePlace = (a: Place, b: Place | null) =>
+  a.column.key === b?.column.key && a.index === b.index;
 
 // opções do menu "⋯" de cada coluna
-const SORT_OPTIONS: { value: SortOrder; label: string; hint: string }[] = [
+const SORT_OPTIONS: { value: ColumnSort; label: string; hint: string }[] = [
   { value: 'newest', label: 'Mais recentes', hint: 'As criadas por último no topo' },
   { value: 'oldest', label: 'Mais antigas', hint: 'As criadas primeiro no topo' },
   { value: 'manual', label: 'Manual', hint: 'Na ordem em que você arrastou' },
 ];
 
 @Component({
-  imports: [TaskComponent, Modaltask, Taskdetail, DragDropModule],
+  imports: [Avatar, TaskComponent, Modaltask, Taskdetail, DragDropModule],
   selector: 'app-kanban',
   styleUrl: './kanban.scss',
   templateUrl: './kanban.html',
@@ -39,13 +62,39 @@ export class Kanban {
 
   public taskService = inject(TaskService);
   public projects = inject(ProjectService);
+  public board = inject(BoardService);
   private toast = inject(ToastService);
 
-  // as colunas vêm do projeto aberto (o principal tem sempre as 4 padrão)
-  readonly columns = computed(() => this.projects.active()?.columns ?? []);
+  // as colunas do quadro; enquanto ele carrega, as que vieram com o projeto
+  readonly columns = computed(
+    () => this.board.view()?.columns ?? this.projects.active()?.columns ?? [],
+  );
 
-  // as colunas do projeto principal são fixas
-  readonly editable = computed(() => this.projects.active()?.isMain === false);
+  // as colunas do projeto principal são fixas, e membro comum não mexe nelas
+  readonly isMain = computed(() => this.projects.active()?.isMain ?? false);
+  readonly editable = computed(() => {
+    const project = this.projects.active();
+    return !!project && canEditColumns(project);
+  });
+
+  // colunas em que eu só visualizo (o dono escolhe nas permissões)
+  private readonly blocked = computed(
+    () => new Set(this.projects.active()?.blockedColumnIds),
+  );
+
+  isBlocked(column: BoardColumn) {
+    return this.blocked().has(column.id);
+  }
+
+  // quem mais está com o quadro aberto agora
+  readonly faces = computed(() => this.board.others().slice(0, FACE_LIMIT));
+  readonly hiddenFaces = computed(() => this.board.others().length - this.faces().length);
+  readonly onlineNames = computed(() =>
+    this.board
+      .others()
+      .map((person) => person.name)
+      .join(', '),
+  );
   readonly canAddColumn = computed(() => this.editable() && this.columns().length < MAX_COLUMNS);
 
   readonly sortOptions = SORT_OPTIONS;
@@ -59,33 +108,9 @@ export class Kanban {
   // Sem isso, deslizar o dedo pra trocar de coluna arrastaria a task junto.
   readonly dragStartDelay = { touch: 250, mouse: 0 };
 
-  // ordenação de cada coluna (pela Key); a que não está aqui usa "Mais recentes"
-  sortOrders = signal<Record<string, SortOrder>>({});
-
-  sortOrder(status: string): SortOrder {
-    return this.sortOrders()[status] ?? 'newest';
-  }
-
-  sortedTasks(status: string) {
-    return this.sortTasks(
-      this.taskService.tasks().filter((task) => task.status === status),
-      this.sortOrder(status),
-    );
-  }
-
-  private sortTasks(tasks: Task[], order: SortOrder) {
-    return [...tasks].sort((a, b) => {
-      if (order === 'manual') {
-        return a.position - b.position;
-      }
-
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-
-      return order === 'newest'
-        ? dateB - dateA
-        : dateA - dateB;
-    });
+  // as tasks da coluna, na ordenação salva nela
+  tasksOf(column: BoardColumn): Task[] {
+    return this.board.tasksByColumn().get(column.key) ?? [];
   }
 
   // o CDK só dispara o drop depois da animação da task pousando ($drop-time no scss),
@@ -94,9 +119,20 @@ export class Kanban {
   // numa coluna o número já muda, sem esperar soltar nem a animação.
   landing = signal<{ from: string; to: string } | null>(null);
 
-  onListEntered(status: string) {
-    this.landing.update((current) => (current ? { ...current, to: status } : current));
+  onListEntered({ container, currentIndex }: CdkDragEnter<BoardColumn>) {
+    this.place = { column: container.data, index: currentIndex };
+    this.landing.update((current) => (current ? { ...current, to: container.data.key } : current));
   }
+
+  onListSorted({ container, currentIndex }: CdkDragSortEvent<BoardColumn>) {
+    this.place = { column: container.data, index: currentIndex };
+  }
+
+  // onde a task que estou arrastando cairia agora, e de onde ela saiu
+  private place: Place | null = null;
+  private startPlace: Place | null = null;
+  // onde ela caiu, já enviado ao servidor
+  private sentPlace: Place | null = null;
 
   // quantidade mostrada no cabeçalho da coluna, já contando a task que está pousando
   columnCount(status: string, count: number) {
@@ -107,42 +143,47 @@ export class Kanban {
     return count;
   }
 
-  drop(event: CdkDragDrop<Task[]>, newStatus: string) {
-    this.landing.set(null);
-    const task: Task = event.item.data;
-
-    // o índice do drop é relativo ao que está na tela (ordenado por data e/ou filtrado
-    // pela busca), não às posições salvas. Por isso a ordem que o usuário está vendo
-    // vira a nova ordem manual da coluna, com a task inserida onde foi solta.
-    // (precisa ser calculado ANTES de trocar a coluna pra 'manual')
-    const visible = this.sortedTasks(newStatus).filter((t) => t.id !== task.id);
-    const column = this.sortTasks(
-      this.taskService.tasks().filter((t) => t.status === newStatus && t.id !== task.id),
-      this.sortOrder(newStatus),
-    );
-
-    column.splice(this.realDropIndex(visible, column, event.currentIndex), 0, task);
-
-    this.sortOrders.update(current => ({
-      ...current,
-      [newStatus]: 'manual'
-    }));
-
-    this.taskService.reorderColumn(
-      task.id,
-      newStatus,
-      column.map((t) => t.id),
-    );
+  // Soltou o mouse: envia na hora, sem esperar a animação do pouso. Assim quem
+  // está com o quadro aberto vê a task chegar antes mesmo de ela pousar aqui.
+  onTaskDragReleased(task: Task) {
+    this.swing.stop();
+    this.draggingId.set(null);
+    if (this.place) this.send(task, this.place);
   }
 
-  // com a busca ativa a coluna mostra só parte das tasks, então o índice do drop
-  // precisa ser traduzido pro índice na coluna completa (na mesma ordenação)
-  private realDropIndex(visible: Task[], column: Task[], visibleIndex: number) {
-    const target = visible[visibleIndex];
-    if (target) return column.findIndex((t) => t.id === target.id);
+  // A animação terminou: a tela, que estava parada durante o arraste, passa a
+  // mostrar a task no lugar novo (e o que os outros fizeram enquanto isso).
+  drop(event: CdkDragDrop<BoardColumn>) {
+    this.landing.set(null);
+    // por garantia: vale o lugar que o CDK diz que ela caiu
+    this.send(event.item.data, { column: event.container.data, index: event.currentIndex });
+    this.board.freeze(false);
+  }
 
-    const last = visible.at(-1);
-    return last ? column.findIndex((t) => t.id === last.id) + 1 : column.length;
+  // Manda ONDE a task caiu em relação às vizinhas ("antes da 12"), e não a
+  // coluna inteira: assim, se outra pessoa mexeu na mesma coluna nesse meio
+  // tempo, as duas mudanças valem.
+  private send(task: Task, place: Place) {
+    if (samePlace(place, this.sentPlace ?? this.startPlace)) return; // não mudou
+    this.sentPlace = place;
+
+    const others = this.tasksOf(place.column).filter((t) => t.id !== task.id);
+    const target: MoveTarget = {
+      status: place.column.key,
+      beforeId: others[place.index]?.id,
+      afterId: others[place.index - 1]?.id,
+    };
+    this.board
+      .moveTask(task, target)
+      .catch((error) => this.showError(error, 'Não foi possível mover a tarefa'));
+  }
+
+  // o CDK pergunta antes de deixar a task entrar na coluna (this = nada, por
+  // isso é uma função guardada numa propriedade)
+  readonly canEnter = (_drag: CdkDrag, list: CdkDropList<BoardColumn>) => !this.isBlocked(list.data);
+
+  private showError(error: unknown, fallback: string) {
+    this.toast.error(this.projects.apiMessage(error, fallback));
   }
 
   toggleSortMenu(column: string) {
@@ -151,13 +192,13 @@ export class Kanban {
     );
   }
 
-  setSortOrder(order: SortOrder, status: string) {
-    this.sortOrders.update(current => ({
-      ...current,
-      [status]: order
-    }));
-
+  // a ordenação é da coluna: muda pra todo mundo que está no quadro
+  setSort(column: BoardColumn, sort: ColumnSort) {
     this.showSortMenu.set(null);
+    if (sort === column.sort) return;
+    this.board
+      .sortColumn(column, sort)
+      .catch((error) => this.showError(error, 'Não foi possível mudar a ordenação'));
   }
 
   // clique dentro de algum menu/botão de ordenar não conta como "fora"
@@ -194,6 +235,17 @@ export class Kanban {
       this.projects.activeProjectId();
       this.closeColumnEditors();
     });
+
+    // conta pros outros em qual task estou mexendo
+    effect(() => {
+      const dragging = this.draggingId();
+      const open = this.taskService.editingTask()?.id ?? null;
+      if (dragging !== null) this.board.setActivity(dragging, 'drag');
+      else this.board.setActivity(open, open === null ? null : 'open');
+    });
+
+    // ouve as mudanças do quadro só enquanto ele está na tela
+    this.board.watch(true);
   }
 
   // Esc fecha o menu, a renomeação, a confirmação e o "Adicionar coluna"
@@ -216,7 +268,10 @@ export class Kanban {
     this.renamingKey.set(null);
 
     const name = value.trim();
-    if (name && name !== column.name) this.projects.updateColumn(column, name, column.color);
+    if (!name || name === column.name) return;
+    this.board
+      .renameColumn(column, name)
+      .catch((error) => this.showError(error, 'Não foi possível alterar a coluna'));
   }
 
   askDelete(column: BoardColumn) {
@@ -226,18 +281,16 @@ export class Kanban {
     this.deletingKey.set(column.key);
   }
 
-  confirmDelete(column: BoardColumn, taskCount: number) {
+  async confirmDelete(column: BoardColumn, taskCount: number) {
     const moveTo = taskCount > 0 && this.deleteMode() === 'move' ? this.moveTarget() : null;
     this.deletingKey.set(null);
 
-    this.projects.removeColumn(column, moveTo).subscribe({
-      next: () => {
-        this.taskService.applyColumnRemoval(column.projectId, column.key, moveTo);
-        this.toast.success('Coluna excluída');
-      },
-      error: (error) =>
-        this.toast.error(this.projects.apiMessage(error, 'Não foi possível excluir a coluna')),
-    });
+    try {
+      await this.board.removeColumn(column, moveTo);
+      this.toast.success('Coluna excluída');
+    } catch (error) {
+      this.showError(error, 'Não foi possível excluir a coluna');
+    }
   }
 
   // Enter cria a coluna e deixa o campo aberto pra criar outra; vazio fecha
@@ -250,7 +303,9 @@ export class Kanban {
     }
 
     // as colunas não têm mais cor na tela, mas o backend ainda guarda uma
-    this.projects.addColumn(project.id, name, 'gray');
+    this.board
+      .addColumn(project.id, name, 'gray')
+      .catch((error) => this.showError(error, 'Não foi possível criar a coluna'));
     input.value = '';
     if (this.columns().length + 1 >= MAX_COLUMNS) this.addingColumn.set(false);
   }
@@ -279,24 +334,37 @@ export class Kanban {
   // balanço da task arrastada (ver drag-swing.ts)
   private swing = new DragSwing();
 
-  onTaskDragStarted(event: CdkDragStart, status: string) {
+  // task que eu estou arrastando agora
+  private readonly draggingId = signal<number | null>(null);
+
+  onTaskDragStarted(event: CdkDragStart<Task>, column: BoardColumn) {
+    const task = event.source.data;
     this.dragged = true;
-    this.landing.set({ from: status, to: status });
+    this.board.freeze(true);
+    this.draggingId.set(task.id);
+    this.startPlace = { column, index: this.tasksOf(column).findIndex((t) => t.id === task.id) };
+    this.place = this.startPlace;
+    this.sentPlace = null;
+    this.landing.set({ from: column.key, to: column.key });
     this.onDragStarted();
     this.swing.start(event.event);
-  }
-
-  onTaskDragReleased() {
-    this.swing.stop();
   }
 
   onTaskDragEnded() {
     this.onDragEnded();
     this.landing.set(null);
+    // o CDK avisa "terminou" logo ANTES do drop, que ainda precisa da tela como
+    // está. No fim da fila, serve só pro arraste que não chegou a cair em nada.
+    queueMicrotask(() => this.board.freeze(false));
   }
 
   ngOnDestroy() {
     this.swing.stop();
+    this.onDragEnded();
+    document.removeEventListener('mouseup', this.onDragEnded);
+    this.board.freeze(false);
+    this.board.setActivity(null, null);
+    this.board.watch(false);
   }
 
   openTask(task: Task) {

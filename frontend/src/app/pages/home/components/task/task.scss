@@ -67,6 +67,55 @@
   }
 }
 
+// coluna que eu só visualizo: dá pra abrir, não pra arrastar
+:host(.cdk-drag-disabled) .task-container {
+  cursor: pointer;
+}
+
+// ---------- outra pessoa mexendo ----------
+
+// contorno na cor da pessoa. É sombra, e não borda: não muda o tamanho do card
+.task-container.busy {
+  border-color: var(--project-solid);
+  box-shadow: 0 0 0 1px var(--project-solid);
+}
+
+.busy-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 8px;
+  box-sizing: border-box;
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+  color: #ffffff;
+  background-color: var(--project-solid);
+  border-radius: 999px;
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+}
+
+// outra pessoa acabou de mudar a task (o tempo está em board.service.ts)
+.task-container.flash {
+  animation: flash 1200ms ease-out;
+}
+
+@keyframes flash {
+  0%,
+  30% {
+    border-color: var(--accent-text);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
 // ---------- durante o arrasto ----------
 // :host(...) é o próprio <app-task>; o CDK coloca as classes nele.
 

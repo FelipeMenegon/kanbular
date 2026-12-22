@@ -12,7 +12,7 @@
         <span class="modal-icon material-symbols-outlined">add_task</span>
         <div>
           <h2 id="modal-title">Nova tarefa</h2>
-          <p>Adicione uma tarefa ao backlog</p>
+          <p>Adicione uma tarefa em {{ taskService.newTaskColumn()?.name ?? 'Backlog' }}</p>
         </div>
       </div>
 

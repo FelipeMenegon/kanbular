@@ -6,7 +6,7 @@
     @if (s.step === 'loading') {
       <div class="spinner" aria-label="Abrindo o convite"></div>
     } @else if (s.step === 'ready') {
-      <app-avatar [account]="avatarOf(s.name)" [size]="64" />
+      <app-avatar [account]="s.avatar" [size]="64" />
       <h1>Colaborar com {{ s.name }}?</h1>
       <p>
         Você abriu o convite de <strong>{{ s.name }}</strong> (código {{ shownCode }}). Envie uma

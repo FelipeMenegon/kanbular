@@ -179,6 +179,13 @@ $gap: 2px; // o vão entre eles, por onde aparece o card
   border-radius: $face * 0.5;
 }
 
+// ninguém no projeto ainda: o botão de convidar
+.board-members-more.invite {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+
 .board-members-more.narrow {
   display: none;
 }

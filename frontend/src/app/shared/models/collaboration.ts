@@ -1,19 +1,17 @@
 import { encode } from 'uqr';
-import { PROJECT_COLORS } from './project';
+import { PersonAvatar } from './project';
 
 // uma pessoa nas listas de colaboração (igual ao CollabPersonResponse da API)
 export interface CollabPerson {
   requestId: number; // id do pedido: usado pra aceitar, recusar ou desfazer
   userId: number;
   name: string; // nome público
+  avatar: PersonAvatar;
   since: string; // quando pediu (pendente) ou quando aceitou (colaborador)
   projects: SharedProject[]; // projetos em que vocês dois estão (vazio nos pedidos)
 }
 
 // um projeto em comum com o colaborador (igual ao SharedProjectResponse da API)
-// o que o colaborador pode fazer num projeto meu. Admin mexe em todas as colunas
-export type MemberPermissions = Pick<SharedProject, 'isAdmin' | 'blockedColumnIds'>;
-
 export interface SharedProject {
   id: number;
   name: string;
@@ -33,25 +31,23 @@ export interface CollabOverview {
   sent: CollabPerson[]; // pedidos que eu mandei e ainda não aceitaram
 }
 
-// cada pessoa ganha uma cor fixa (pelo id), pra não mudar a cada visita
-export function withAvatar(person: CollabPerson) {
-  const color = PROJECT_COLORS[person.userId % PROJECT_COLORS.length].value;
-  return { ...person, avatar: { name: person.name, color, photo: null } };
+// GET /api/invites: alguém quer que eu entre num projeto
+export interface ProjectInvite {
+  id: number;
+  projectId: number;
+  projectName: string;
+  color: string;
+  style: string;
+  inviterId: number;
+  inviter: string; // nome público de quem convidou
+  inviterAvatar: PersonAvatar;
+  createdAt: string;
 }
 
-export type CollabPersonView = ReturnType<typeof withAvatar>;
-
-// Quem está em cada projeto MEU: id do projeto -> pessoas. Sai da lista de
-// colaboradores que já está na memória, sem pedir nada a mais pra API.
-export function membersByProject(collaborators: CollabPerson[]): Map<number, CollabPersonView[]> {
-  const members = new Map<number, CollabPersonView[]>();
-  for (const person of collaborators.map(withAvatar)) {
-    for (const project of person.projects) {
-      if (!project.mine) continue;
-      members.set(project.id, [...(members.get(project.id) ?? []), person]);
-    }
-  }
-  return members;
+// GET /api/collaborators/invite/{code}: de quem é o código
+export interface CodeOwner {
+  name: string;
+  avatar: PersonAvatar;
 }
 
 export const EMPTY_OVERVIEW: CollabOverview = { collaborators: [], received: [], sent: [] };

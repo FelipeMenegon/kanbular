@@ -2,12 +2,15 @@ export type ProjectColor = 'purple' | 'blue' | 'teal' | 'green' | 'orange' | 'pi
 
 export type ProjectStyle = 'gradient' | 'solid' | 'dashed';
 
+// o que eu sou no projeto: quem criou, quem cuida junto ou quem participa
+export type ProjectRole = 'owner' | 'admin' | 'member';
+
 export interface Project {
   id: number;
   name: string;
   color: ProjectColor;
   style: ProjectStyle;
-  favorite: boolean;
+  favorite: boolean; // só meu: cada pessoa tem os próprios favoritos
   createdAt: string; // ISO, pra ordenar e sobreviver ao JSON do localStorage
 
   // o projeto principal: sempre o primeiro, com as 4 colunas padrão fixas.
@@ -16,6 +19,49 @@ export interface Project {
 
   // colunas do quadro, da esquerda pra direita
   columns: BoardColumn[];
+
+  // o que EU posso fazer aqui
+  role: ProjectRole;
+  canInvite: boolean;
+  blockedColumnIds: number[]; // colunas que eu só visualizo
+
+  people: ProjectPerson[]; // todo mundo do projeto, o dono primeiro
+  invites: PendingInvite[]; // convites sem resposta (só vêm pra quem pode convidar)
+}
+
+// O avatar de alguém, igual ao que a própria pessoa vê no perfil (AvatarResponse da API).
+// Vai direto no <app-avatar>.
+export interface PersonAvatar {
+  initials: string; // do nome completo, que não vem junto
+  color: ProjectColor;
+  photo: string | null; // endereço da imagem
+}
+
+// uma pessoa do projeto. As permissões só vêm pra quem cuida das pessoas (dono e admins)
+export interface ProjectPerson {
+  userId: number;
+  name: string; // nome público
+  avatar: PersonAvatar;
+  role: ProjectRole;
+  since: string;
+  canInvite: boolean;
+  blockedColumnIds: number[];
+}
+
+export interface PendingInvite {
+  id: number;
+  userId: number;
+  name: string;
+  avatar: PersonAvatar;
+  createdAt: string;
+}
+
+// PUT /api/projects/{id}/members/{userId}/permissions. Admin mexe em todas as
+// colunas; "canInvite" só vale pra admin (membro comum nunca convida).
+export interface MemberPermissions {
+  isAdmin: boolean;
+  canInvite: boolean;
+  blockedColumnIds: number[];
 }
 
 // cor guardada em cada coluna no backend (ColumnRules.Colors). A tela não
@@ -30,6 +76,9 @@ export type ColumnColor =
   | 'purple'
   | 'pink';
 
+// ordem das tasks na coluna. Fica salva no servidor: é a mesma pra todo mundo
+export type ColumnSort = 'newest' | 'oldest' | 'manual';
+
 export interface BoardColumn {
   id: number;
   projectId: number;
@@ -38,13 +87,19 @@ export interface BoardColumn {
   name: string;
   color: ColumnColor;
   position: number;
+  sort: ColumnSort;
+}
+
+// só quem cuida do projeto muda as colunas, e as do principal são fixas
+export function canEditColumns(project: Project) {
+  return !project.isMain && project.role !== 'member';
 }
 
 export const MAX_COLUMN_NAME = 30; // ColumnRules.MaxNameLength no backend
 export const MAX_COLUMNS = 10; // ColumnRules.MaxColumns no backend
 
 // as 4 colunas padrão: os nomes servem quando o projeto da task não está
-// carregado (ex.: notificações de exemplo)
+// carregado
 export const DEFAULT_COLUMN_NAMES: Record<string, string> = {
   backlog: 'Backlog',
   todo: 'A Fazer',

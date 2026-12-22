@@ -1,16 +1,16 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { API_URL } from '../config/api.config';
-import { Observable, tap } from 'rxjs';
+import { debounceTime, firstValueFrom, merge } from 'rxjs';
 import {
   BoardColumn,
-  ColumnColor,
   DEFAULT_COLUMN_NAMES,
   Project,
   ProjectColor,
   ProjectStyle,
 } from '../models/project';
 import { AuthService } from './auth.service';
+import { RealtimeService } from './realtime.service';
 import { ThemeService } from './theme.service';
 import { ToastService } from './toast.service';
 
@@ -34,6 +34,7 @@ export class ProjectService {
   private toast = inject(ToastService);
   private theme = inject(ThemeService);
   private auth = inject(AuthService);
+  private realtime = inject(RealtimeService);
   private apiUrl = `${API_URL}/projects`;
 
   // os projetos como vieram da API (é daqui que sai o que volta pra ela)
@@ -71,6 +72,9 @@ export class ProjectService {
 
   readonly favorites = computed(() => this.sorted().filter((p) => p.favorite));
 
+  // com mais alguém dentro, seja eu o dono ou não
+  readonly shared = computed(() => this.sorted().filter((p) => p.people.length > 1));
+
   // o projeto principal (colunas fixas; é o das estatísticas)
   readonly main = computed(() => this.projects().find((p) => p.isMain) ?? null);
 
@@ -99,26 +103,55 @@ export class ProjectService {
         if (loggedIn) {
           this.load();
         } else {
+          this.loadId++;
           this.saved.set([]);
           this.loaded.set(false);
         }
       });
     });
+
+    // alguém mexeu num projeto meu (nome, pessoas, permissões). Avisos seguidos
+    // viram uma busca só.
+    merge(this.realtime.on('ProjectsChanged'), this.realtime.reconnected)
+      .pipe(debounceTime(100))
+      .subscribe(() => this.load());
+
+    this.realtime.on('ProjectRemoved').subscribe((id) => this.onRemoved(id));
   }
 
+  // só a busca mais recente vale: uma resposta atrasada não desfaz a nova
+  private loadId = 0;
+
   // GET /api/projects
-  load() {
-    this.http.get<Project[]>(this.apiUrl).subscribe({
-      next: (projects) => {
-        this.saved.set(projects);
-        this.loaded.set(true);
-        this.forgetLegacyProjects();
-      },
-      error: () => {
-        this.loaded.set(true);
-        this.toast.error('Não foi possível carregar os projetos');
-      },
-    });
+  async load(): Promise<void> {
+    const id = ++this.loadId;
+    try {
+      const projects = await firstValueFrom(this.http.get<Project[]>(this.apiUrl));
+      if (id !== this.loadId) return;
+      this.saved.set(projects);
+      this.forgetLegacyProjects();
+    } catch {
+      if (id !== this.loadId) return;
+      // já tem a lista na tela: não incomoda (a próxima mudança busca de novo)
+      if (!this.loaded()) this.toast.error('Não foi possível carregar os projetos');
+    }
+    this.loaded.set(true);
+  }
+
+  // perdi o acesso (me removeram ou excluíram o projeto). Se ele já não está na
+  // lista, fui eu que saí ou excluí. Se sou o dono, excluí em outra aba.
+  private onRemoved(id: number) {
+    const project = this.saved().find((p) => p.id === id);
+    if (!project) return;
+    this.forget(id);
+    if (project.role !== 'owner') this.toast.error(`Você não faz mais parte de ${project.name}`);
+  }
+
+  // tira o projeto da tela, sem falar com a API
+  forget(id: number) {
+    this.saved.update((projects) => projects.filter((p) => p.id !== id));
+    if (this.activeId() === id) this.setActive(null);
+    this.saveRecent(this.recentIds().filter((r) => r !== id));
   }
 
   openCreate() {
@@ -140,18 +173,17 @@ export class ProjectService {
     });
   }
 
-  // PUT /api/projects/{id}: muda na tela na hora e desfaz se a API recusar
+  // PUT /api/projects/{id}/favorite: muda na tela na hora e desfaz se a API recusar
   toggleFavorite(id: number) {
     const project = this.saved().find((p) => p.id === id);
     if (!project) return;
 
     const favorite = !project.favorite;
-    this.replace({ ...project, favorite });
+    this.setFavorite(id, favorite);
 
-    const { name, color, style } = project;
-    this.http.put<Project>(`${this.apiUrl}/${id}`, { name, color, style, favorite }).subscribe({
+    this.http.put<void>(`${this.apiUrl}/${id}/favorite`, { favorite }).subscribe({
       error: () => {
-        this.replace(project);
+        this.setFavorite(id, !favorite);
         this.toast.error('Não foi possível atualizar o projeto');
       },
     });
@@ -159,19 +191,17 @@ export class ProjectService {
 
   // DELETE /api/projects/{id}: a API apaga as tasks do projeto junto
   remove(id: number) {
-    // o principal não pode ser excluído (a API também recusa)
-    if (this.projects().find((p) => p.id === id)?.isMain) return;
+    // o principal não pode ser excluído, e só o dono exclui (a API também recusa)
+    const project = this.saved().find((p) => p.id === id);
+    if (!project || project.isMain || project.role !== 'owner') return;
 
-    const before = this.saved();
-    this.saved.update((projects) => projects.filter((p) => p.id !== id));
-    if (this.activeId() === id) this.setActive(null);
-    this.saveRecent(this.recentIds().filter((r) => r !== id));
+    this.forget(id);
 
     this.http.delete(`${this.apiUrl}/${id}`).subscribe({
       next: () => this.toast.success('Projeto excluído'),
       error: () => {
-        this.saved.set(before);
         this.toast.error('Não foi possível excluir o projeto');
+        this.load();
       },
     });
   }
@@ -190,54 +220,9 @@ export class ProjectService {
     );
   }
 
-  // POST /api/projects/{id}/columns: a coluna nova entra no fim
-  addColumn(projectId: number, name: string, color: ColumnColor) {
-    this.http
-      .post<BoardColumn>(`${this.apiUrl}/${projectId}/columns`, { name: name.trim(), color })
-      .subscribe({
-        next: (column) => this.setColumns(projectId, (columns) => [...columns, column]),
-        error: (error) => this.toast.error(this.apiMessage(error, 'Não foi possível criar a coluna')),
-      });
-  }
-
-  // PUT /api/projects/{id}/columns/{columnId}: muda na tela na hora e desfaz se a API recusar
-  updateColumn(column: BoardColumn, name: string, color: ColumnColor) {
-    const updated = { ...column, name: name.trim(), color };
-    const swap = (to: BoardColumn) =>
-      this.setColumns(column.projectId, (columns) => columns.map((c) => (c.id === column.id ? to : c)));
-
-    swap(updated);
-    this.http
-      .put<BoardColumn>(`${this.apiUrl}/${column.projectId}/columns/${column.id}`, {
-        name: updated.name,
-        color,
-      })
-      .subscribe({
-        error: (error) => {
-          swap(column);
-          this.toast.error(this.apiMessage(error, 'Não foi possível alterar a coluna'));
-        },
-      });
-  }
-
-  // DELETE /api/projects/{id}/columns/{columnId}[?moveTo=key]
-  // moveTo = coluna que recebe as tasks; null = as tasks são apagadas junto.
-  // Quem chama atualiza as tasks da tela quando der certo (TaskService).
-  removeColumn(column: BoardColumn, moveTo: string | null): Observable<void> {
-    const params: Record<string, string> = moveTo === null ? {} : { moveTo };
-    return this.http
-      .delete<void>(`${this.apiUrl}/${column.projectId}/columns/${column.id}`, { params })
-      .pipe(
-        tap(() =>
-          this.setColumns(column.projectId, (columns) => columns.filter((c) => c.id !== column.id)),
-        ),
-      );
-  }
-
-  private setColumns(projectId: number, change: (columns: BoardColumn[]) => BoardColumn[]) {
-    this.saved.update((projects) =>
-      projects.map((p) => (p.id === projectId ? { ...p, columns: change(p.columns) } : p)),
-    );
+  // o BoardService avisa quando as colunas do quadro mudam
+  setColumns(projectId: number, columns: BoardColumn[]) {
+    this.saved.update((projects) => projects.map((p) => (p.id === projectId ? { ...p, columns } : p)));
   }
 
   // a API manda o motivo no campo "detail" do erro
@@ -283,8 +268,8 @@ export class ProjectService {
     }
   }
 
-  private replace(project: Project) {
-    this.saved.update((projects) => projects.map((p) => (p.id === project.id ? project : p)));
+  private setFavorite(id: number, favorite: boolean) {
+    this.saved.update((projects) => projects.map((p) => (p.id === id ? { ...p, favorite } : p)));
   }
 
   private loadActive(): number | null {

@@ -11,6 +11,8 @@
 // respiro da página: o mesmo nas laterais do título e das colunas
 $page-x: 32px;
 
+$ease-out: cubic-bezier(0.2, 0, 0, 1); // começa rápido e assenta devagar
+
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -30,6 +32,48 @@ $page-x: 32px;
     font-weight: 700;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
+  }
+}
+
+// quem mais está com o quadro aberto, ao lado do nome do projeto
+.online {
+  display: flex;
+  align-items: center;
+
+  > * + * {
+    margin-left: -6px;
+  }
+
+  app-avatar,
+  .online-more {
+    // borda na cor do fundo da página: separa um rostinho do outro
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+}
+
+.online-more {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  box-sizing: border-box;
+
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
+}
+
+.face-in {
+  animation: face-in 180ms $ease-out;
+}
+
+@keyframes face-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
   }
 }
 
@@ -103,6 +147,7 @@ $page-x: 32px;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  min-height: 50px; // a altura com o botão "⋯": sem ele (só visualiza), a coluna não sobe
 
   // header fixo no topo enquanto as tasks rolam por baixo
   position: sticky;
@@ -165,6 +210,21 @@ $page-x: 32px;
   border-radius: 999px;
 }
 
+// coluna em que eu não posso mexer
+.view-only {
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 6px;
+  padding: 3px 9px;
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
+}
+
 // ---------- tasks ----------
 
 .card app-task {
@@ -176,7 +236,6 @@ $page-x: 32px;
 // Tudo que muda entre "pegar", "arrastar" e "soltar" é animado com a mesma
 // curva, pra nada pular de um estado pro outro.
 
-$ease-out: cubic-bezier(0.2, 0, 0, 1); // começa rápido e assenta devagar
 $drop-time: 260ms;
 
 // a cópia da task que segue o mouse. O CDK move ela com "transform" a partir
@@ -543,6 +602,7 @@ app-task.cdk-drag-placeholder {
 
 // quem pediu "menos movimento" no sistema: o menu abre sem animar
 @media (prefers-reduced-motion: reduce) {
+  .face-in,
   .sort-menu,
   .add-popover,
   .column-confirm {

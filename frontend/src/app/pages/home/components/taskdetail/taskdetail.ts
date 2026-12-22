@@ -1,5 +1,21 @@
-import { Component, HostListener, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { filter } from 'rxjs';
+import { BoardService } from '../../../../shared/services/board.service';
+import { RealtimeService } from '../../../../shared/services/realtime.service';
 import { TaskService } from '../../../../shared/services/task.service';
 import { AttachmentService } from '../../../../shared/services/attachment.service';
 import { ToastService } from '../../../../shared/services/toast.service';
@@ -17,6 +33,26 @@ import {
   validateFile,
 } from '../../../../shared/utils/attachments';
 
+// os campos que a pessoa edita aqui
+type Draft = Pick<Task, 'title' | 'description' | 'priority' | 'status'>;
+type Field = keyof Draft;
+
+const FIELDS: readonly Field[] = ['title', 'description', 'priority', 'status'];
+
+const FIELD_NAMES: Record<Field, string> = {
+  title: 'o título',
+  description: 'a descrição',
+  priority: 'a prioridade',
+  status: 'a coluna',
+};
+
+const draftOf = ({ title, description, priority, status }: Task): Draft => ({
+  title,
+  description,
+  priority,
+  status,
+});
+
 @Component({
   selector: 'app-taskdetail',
   imports: [FormsModule, AttachmentChip, DescriptionEditor],
@@ -28,7 +64,10 @@ export class Taskdetail implements OnInit {
   private attachmentService = inject(AttachmentService);
   private toast = inject(ToastService);
   private projects = inject(ProjectService);
+  private board = inject(BoardService);
+  private realtime = inject(RealtimeService);
 
+  // sempre a versão mais nova: muda sozinha quando outra pessoa mexe na task
   task = input.required<Task>();
 
   // anexos são salvos na hora (não esperam o botão Salvar)
@@ -40,17 +79,44 @@ export class Taskdetail implements OnInit {
   readonly maxFileSizeLabel = formatSize(MAX_FILE_SIZE);
 
   private descriptionEditor = viewChild(DescriptionEditor);
+  private descriptionElement = viewChild(DescriptionEditor, { read: ElementRef });
 
-  title = '';
-  description = '';
-  priority: Task['priority'] = 'medium';
-  status: Task['status'] = 'backlog';
+  // o que está escrito nos campos
+  readonly title = signal('');
+  readonly description = signal('');
+  readonly priority = signal<Task['priority']>('medium');
+  readonly status = signal<Task['status']>('');
+
+  // O valor de cada campo quando comecei a editar. Campo igual à base = não
+  // mexi nele, então ele acompanha a task ao vivo. Só o que mudou é salvo.
+  private readonly base = signal<Draft>({ title: '', description: '', priority: 'medium', status: '' });
+
+  // campos que eu estou editando e outra pessoa mudou nesse meio tempo
+  readonly conflicts = signal<ReadonlySet<Field>>(new Set());
+  readonly conflictText = computed(() => {
+    const names = FIELDS.filter((field) => this.conflicts().has(field)).map((field) => FIELD_NAMES[field]);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : (names[0] ?? '');
+  });
+
+  // colunas do projeto que eu só visualizo
+  private readonly blockedKeys = computed(() => {
+    const project = this.projects.projects().find((p) => p.id === this.task().projectId);
+    const blocked = new Set(project?.blockedColumnIds);
+    return new Set(project?.columns.filter((c) => blocked.has(c.id)).map((c) => c.key));
+  });
+
+  // a task está numa coluna em que eu não posso mexer: dá pra ver, não pra mudar
+  readonly readOnly = computed(() => this.blockedKeys().has(this.task().status));
+
+  // quem mais está com ela aberta (ou arrastando)
+  readonly busy = computed(() => this.board.busy().get(this.task().id) ?? null);
 
   // as colunas do projeto da task
   readonly statuses = computed(() =>
     this.projects.columnsOf(this.task().projectId).map((c) => ({
       value: c.key,
       label: c.name,
+      blocked: this.blockedKeys().has(c.key),
     })),
   );
 
@@ -60,9 +126,92 @@ export class Taskdetail implements OnInit {
     { value: 'high', label: 'Alta' },
   ];
 
+  constructor() {
+    // outra pessoa mudou a task enquanto ela está aberta aqui
+    effect(() => {
+      this.task();
+      untracked(() => this.sync());
+    });
+
+    this.realtime
+      .on('AttachmentsChanged')
+      .pipe(
+        filter((taskId) => taskId === this.task().id),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.loadAttachments());
+  }
+
   ngOnInit() {
     this.reset();
     this.loadAttachments();
+  }
+
+  private current(): Draft {
+    return {
+      title: this.title(),
+      description: this.description(),
+      priority: this.priority(),
+      status: this.status(),
+    };
+  }
+
+  // Traz pros campos o que mudou na task:
+  // - campo em que não mexi: mostra o valor novo;
+  // - campo que estou editando: o meu texto fica, e aparece o aviso.
+  // Chamado quando a task muda e a cada tecla (ver o caso da descrição).
+  sync() {
+    const latest = draftOf(this.task());
+    const mine = this.current();
+    const base = { ...this.base() };
+    const conflicts = new Set(this.conflicts());
+
+    for (const field of FIELDS) {
+      const touched = mine[field] !== base[field];
+      if (!touched) conflicts.delete(field);
+      if (latest[field] === base[field]) continue;
+
+      if (!touched) {
+        // com o cursor dentro da descrição, trocar o texto faria o cursor
+        // pular: espera sair do campo (se ela digitar, vira conflito)
+        if (field === 'description' && this.isDescriptionFocused()) continue;
+        this.setField(field, latest);
+      } else if (latest[field] !== mine[field]) {
+        conflicts.add(field);
+      } else {
+        conflicts.delete(field); // as duas escreveram a mesma coisa
+      }
+      base[field] = latest[field] as never;
+    }
+
+    this.base.set(base);
+    this.conflicts.set(conflicts);
+  }
+
+  // desiste do que escrevi nos campos em conflito e fica com o da outra pessoa
+  useTheirs() {
+    const latest = draftOf(this.task());
+    for (const field of this.conflicts()) this.setField(field, latest);
+    this.base.update((base) => ({ ...base, ...latest }));
+    this.conflicts.set(new Set());
+  }
+
+  private setField(field: Field, from: Draft) {
+    switch (field) {
+      case 'title':
+        return this.title.set(from.title);
+      case 'description':
+        return this.description.set(from.description);
+      case 'priority':
+        return this.priority.set(from.priority);
+      case 'status':
+        return this.status.set(from.status);
+    }
+  }
+
+  private isDescriptionFocused() {
+    const element: HTMLElement | undefined = this.descriptionElement()?.nativeElement;
+    return !!element?.contains(document.activeElement);
   }
 
   private loadAttachments() {
@@ -109,7 +258,10 @@ export class Taskdetail implements OnInit {
       this.attachmentService.upload(this.task().id, file).subscribe({
         next: (attachment) => {
           this.uploadingCount.update((n) => n - 1);
-          this.attachments.update((list) => [...list, attachment]);
+          // o aviso ao vivo pode ter recarregado a lista antes desta resposta
+          this.attachments.update((list) =>
+            list.some((a) => a.id === attachment.id) ? list : [...list, attachment],
+          );
         },
         error: () => {
           this.uploadingCount.update((n) => n - 1);
@@ -138,7 +290,7 @@ export class Taskdetail implements OnInit {
   get currentStatus() {
     // coluna que não existe mais (não deveria acontecer): mostra a Key
     const status = this.task().status;
-    return this.statuses().find((s) => s.value === status) ?? { value: status, label: status };
+    return this.statuses().find((s) => s.value === status) ?? { value: status, label: status, blocked: false };
   }
 
   get createdAtLabel() {
@@ -158,27 +310,37 @@ export class Taskdetail implements OnInit {
     return `Há ${days} dias`;
   }
 
-  get isDirty() {
-    const task = this.task();
-    return (
-      this.title.trim() !== task.title ||
-      this.description.trim() !== task.description ||
-      this.priority !== task.priority ||
-      this.status !== task.status
-    );
-  }
+  // só os campos em que mexi (é o que o Salvar manda)
+  readonly changes = computed<Partial<Draft>>(() => {
+    const mine: Draft = {
+      title: this.title().trim(),
+      description: this.description().trim(),
+      priority: this.priority(),
+      status: this.status(),
+    };
+    const typed = this.current();
+    const base = this.base();
+    // typed: um espaço sobrando no texto salvo não conta como mudança minha
+    const changed = FIELDS.filter((f) => typed[f] !== base[f] && mine[f] !== base[f]);
+    return Object.fromEntries(changed.map((f) => [f, mine[f]]));
+  });
+
+  readonly isDirty = computed(() => Object.keys(this.changes()).length > 0);
 
   // espera as imagens coladas na descrição terminarem de subir
-  get canSave() {
-    return this.isDirty && this.title.trim().length > 0 && !this.descriptionEditor()?.uploading();
-  }
+  readonly canSave = computed(
+    () =>
+      this.isDirty() &&
+      !this.readOnly() &&
+      this.title().trim().length > 0 &&
+      !this.descriptionEditor()?.uploading(),
+  );
 
   reset() {
-    const task = this.task();
-    this.title = task.title;
-    this.description = task.description;
-    this.priority = task.priority;
-    this.status = task.status;
+    const latest = draftOf(this.task());
+    FIELDS.forEach((field) => this.setField(field, latest));
+    this.base.set(latest);
+    this.conflicts.set(new Set());
   }
 
   @HostListener('document:keydown.escape')
@@ -189,14 +351,9 @@ export class Taskdetail implements OnInit {
   @HostListener('document:keydown.control.enter')
   @HostListener('document:keydown.meta.enter')
   save() {
-    if (!this.canSave) return;
+    if (!this.canSave()) return;
 
-    this.taskService.saveTask(this.task(), {
-      title: this.title.trim(),
-      description: this.description.trim(),
-      priority: this.priority,
-      status: this.status,
-    });
+    this.taskService.saveTask(this.task(), this.changes());
 
     this.close();
   }

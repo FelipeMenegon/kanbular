@@ -13,6 +13,18 @@
     <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
   </div>
 
+  <!-- quem mais está com o quadro aberto agora -->
+  @if (faces().length) {
+    <div class="online" role="img" [title]="'Aqui agora: ' + onlineNames()" [attr.aria-label]="'Aqui agora: ' + onlineNames()">
+      @for (person of faces(); track person.userId) {
+        <app-avatar [account]="person.avatar" [size]="30" animate.enter="face-in" />
+      }
+      @if (hiddenFaces() > 0) {
+        <span class="online-more">+{{ hiddenFaces() }}</span>
+      }
+    </div>
+  }
+
   <!-- nova coluna (fora do projeto principal): o campo abre num menu abaixo do botão -->
   @if (canAddColumn()) {
     <div class="add-column-container">
@@ -50,13 +62,18 @@
   <!-- as colunas vêm do projeto aberto (kanban.ts: columns). A "key" é o que
        a task guarda em status -->
   @for (column of columns(); track column.key) {
-    @let tasks = sortedTasks(column.key);
+    @let tasks = tasksOf(column);
+    @let blocked = isBlocked(column);
 
+    <!-- coluna que eu só visualizo: as tasks não saem dela nem entram nela -->
     <div
       class="card"
       cdkDropList
-      (cdkDropListEntered)="onListEntered(column.key)"
-      (cdkDropListDropped)="drop($event, column.key)"
+      [cdkDropListData]="column"
+      [cdkDropListEnterPredicate]="canEnter"
+      (cdkDropListEntered)="onListEntered($event)"
+      (cdkDropListSorted)="onListSorted($event)"
+      (cdkDropListDropped)="drop($event)"
     >
       <div class="card-header">
         @if (renamingKey() === column.key) {
@@ -84,62 +101,68 @@
             <span class="column-label">{{ column.name }}</span>
           }
           <span class="count">{{ columnCount(column.key, tasks.length) }}</span>
+          @if (blocked) {
+            <span class="view-only" title="Você não pode mexer nas tarefas desta coluna">Só visualiza</span>
+          }
         }
 
-        <div class="sort-container">
-          <button
-            class="icon-button"
-            [class.open]="showSortMenu() === column.key"
-            aria-label="Opções da coluna"
-            (click)="toggleSortMenu(column.key)"
-          >
-            <span class="material-symbols-outlined">more_horiz</span>
-          </button>
+        <!-- ordenar também muda a coluna pra todo mundo: precisa poder mexer nela -->
+        @if (!blocked) {
+          <div class="sort-container">
+            <button
+              class="icon-button"
+              [class.open]="showSortMenu() === column.key"
+              aria-label="Opções da coluna"
+              (click)="toggleSortMenu(column.key)"
+            >
+              <span class="material-symbols-outlined">more_horiz</span>
+            </button>
 
-          @if (showSortMenu() === column.key) {
-            <div class="sort-menu" role="menu">
-              <p class="sort-title">Ordenar tarefas</p>
+            @if (showSortMenu() === column.key) {
+              <div class="sort-menu" role="menu">
+                <p class="sort-title">Ordenar tarefas</p>
 
-              @for (option of sortOptions; track option.value) {
-                @let active = sortOrder(column.key) === option.value;
+                @for (option of sortOptions; track option.value) {
+                  @let active = column.sort === option.value;
 
-                <button
-                  role="menuitemradio"
-                  [attr.aria-checked]="active"
-                  [class.active]="active"
-                  (click)="setSortOrder(option.value, column.key)"
-                >
-                  <span class="option-text">
-                    <span class="option-label">{{ option.label }}</span>
-                    <span class="option-hint">{{ option.hint }}</span>
-                  </span>
+                  <button
+                    role="menuitemradio"
+                    [attr.aria-checked]="active"
+                    [class.active]="active"
+                    (click)="setSort(column, option.value)"
+                  >
+                    <span class="option-text">
+                      <span class="option-label">{{ option.label }}</span>
+                      <span class="option-hint">{{ option.hint }}</span>
+                    </span>
 
-                  @if (active) {
-                    <span class="check material-symbols-outlined">check</span>
-                  }
-                </button>
-              }
-
-              @if (editable()) {
-                @if (columns().length > 1) {
-                  <div class="menu-divider"></div>
-
-                  <button role="menuitem" class="danger" (click)="askDelete(column)">
-                    <span class="material-symbols-outlined menu-icon">delete</span>
-                    <span class="option-label">Excluir coluna</span>
+                    @if (active) {
+                      <span class="check material-symbols-outlined">check</span>
+                    }
                   </button>
                 }
-              } @else {
-                <div class="menu-divider"></div>
 
-                <p class="menu-note">
-                  <span class="material-symbols-outlined">lock</span>
-                  As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.
-                </p>
-              }
-            </div>
-          }
-        </div>
+                @if (editable()) {
+                  @if (columns().length > 1) {
+                    <div class="menu-divider"></div>
+
+                    <button role="menuitem" class="danger" (click)="askDelete(column)">
+                      <span class="material-symbols-outlined menu-icon">delete</span>
+                      <span class="option-label">Excluir coluna</span>
+                    </button>
+                  }
+                } @else if (isMain()) {
+                  <div class="menu-divider"></div>
+
+                  <p class="menu-note">
+                    <span class="material-symbols-outlined">lock</span>
+                    As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.
+                  </p>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
 
       <!-- excluir a coluna: pergunta o que fazer com as tarefas dela -->
@@ -198,12 +221,15 @@
       @for (task of tasks; track task.id) {
         <app-task
           [task]="task"
+          [busy]="board.busy().get(task.id) ?? null"
+          [flash]="board.flashing().has(task.id)"
           cdkDrag
+          [cdkDragDisabled]="blocked"
           [cdkDragStartDelay]="dragStartDelay"
           [cdkDragData]="task"
           (pointerdown)="onTaskPointerDown()"
-          (cdkDragStarted)="onTaskDragStarted($event, column.key)"
-          (cdkDragReleased)="onTaskDragReleased()"
+          (cdkDragStarted)="onTaskDragStarted($event, column)"
+          (cdkDragReleased)="onTaskDragReleased(task)"
           (cdkDragEnded)="onTaskDragEnded()"
           (click)="openTask(task)">
         </app-task>

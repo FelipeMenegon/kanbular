@@ -1,14 +1,15 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { CollabPersonView } from '../../../../shared/models/collaboration';
 import { Project } from '../../../../shared/models/project';
+import { AuthService } from '../../../../shared/services/auth.service';
 
 // quantos rostinhos cabem no canto do card; o resto vira "+N"
 const FACE_LIMIT = 3;
 
 // Quadro na grade de "Meus Projetos": capa colorida com o nome, estrela de
 // favorito e lixeira (que pede confirmação no próprio card). Projeto
-// compartilhado mostra embaixo quem participa; clicar ali abre os detalhes.
+// compartilhado mostra embaixo quem mais participa; clicar ali abre os detalhes.
+// Ainda sem ninguém, no mesmo lugar fica o botão de convidar.
 @Component({
   selector: 'app-project-card',
   imports: [Avatar],
@@ -24,17 +25,25 @@ const FACE_LIMIT = 3;
   },
 })
 export class ProjectCard {
+  private auth = inject(AuthService);
+
   readonly project = input.required<Project>();
   readonly active = input(false);
-  readonly members = input<CollabPersonView[]>([]); // colaboradores que estão no projeto
 
-  // no card só cabe uma letra por rostinho: usa o primeiro nome
+  // todo mundo do projeto, menos eu
+  readonly members = computed(() => {
+    const me = this.auth.user()?.id;
+    return this.project().people.filter((person) => person.userId !== me);
+  });
+
+  readonly canDelete = computed(() => this.project().role === 'owner' && !this.project().isMain);
+
   readonly faces = computed(() =>
     this.members()
       .slice(0, FACE_LIMIT)
       .map((person) => ({
-        requestId: person.requestId,
-        avatar: { ...person.avatar, name: person.name.trim().split(/\s+/)[0] },
+        userId: person.userId,
+        avatar: person.avatar,
         sameColor: person.avatar.color === this.project().color && this.project().style !== 'dashed',
       })),
   );

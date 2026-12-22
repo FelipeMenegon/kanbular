@@ -15,7 +15,7 @@
 </button>
 
 <div class="board-actions">
-  @if (!project().isMain) {
+  @if (canDelete()) {
     <button
       type="button"
       class="board-action"
@@ -55,7 +55,7 @@
     [attr.aria-label]="'Ver colaboradores de ' + project().name + ': ' + memberNames()"
     (click)="membersOpened.emit()"
   >
-    @for (person of faces(); track person.requestId) {
+    @for (person of faces(); track person.userId) {
       <app-avatar
         [account]="person.avatar"
         [size]="24"
@@ -70,6 +70,17 @@
     @if (members().length > 1) {
       <span class="board-members-more narrow" aria-hidden="true">+{{ members().length - 1 }}</span>
     }
+  </button>
+} @else if (project().canInvite && !project().isMain) {
+  <button
+    type="button"
+    class="board-members"
+    aria-haspopup="dialog"
+    title="Convidar pessoas"
+    [attr.aria-label]="'Convidar pessoas para ' + project().name"
+    (click)="membersOpened.emit()"
+  >
+    <span class="board-members-more invite material-symbols-outlined" aria-hidden="true">person_add</span>
   </button>
 }
 

@@ -1,6 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, input } from '@angular/core';
 import { Task } from '../../../../shared/models/task';
 import { DatePipe } from '@angular/common';
+import { TaskBusy } from '../../../../shared/services/board.service';
 import { plainDescription } from '../../../../shared/utils/description';
 
 @Component({
@@ -12,6 +13,11 @@ import { plainDescription } from '../../../../shared/utils/description';
 export class TaskComponent {
 
   @Input() task!: Task;
+
+  // outra pessoa mexendo nela agora (contorno na cor da pessoa, com o nome)
+  readonly busy = input<TaskBusy | null>(null);
+  // outra pessoa acabou de mudar ela: pisca uma vez
+  readonly flash = input(false);
 
   // sem as imagens coladas ([[img:ID]]): no card só aparece o texto
   get description() {

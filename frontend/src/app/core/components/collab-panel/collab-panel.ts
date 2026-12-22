@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Avatar } from '../../../shared/components/avatar/avatar';
-import { COLLAB_CODE_LENGTH, normalizeCode, withAvatar } from '../../../shared/models/collaboration';
+import { COLLAB_CODE_LENGTH, normalizeCode } from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 
 // quantos rostinhos aparecem na fileira de colaboradores
@@ -29,7 +29,7 @@ export class CollabPanel {
   readonly sending = signal(false);
   readonly invalid = signal(false);
 
-  readonly collaborators = computed(() => this.collab.collaborators().map(withAvatar));
+  readonly collaborators = this.collab.collaborators;
   readonly shownCollaborators = computed(() => this.collaborators().slice(0, AVATAR_LIMIT));
   readonly collaboratorNames = computed(() =>
     this.collaborators()

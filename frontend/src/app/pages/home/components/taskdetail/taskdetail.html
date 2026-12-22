@@ -14,12 +14,26 @@
         </span>
         <span class="material-symbols-outlined breadcrumb-sep">chevron_right</span>
         <span class="breadcrumb-id">Tarefa #{{ task().id }}</span>
+        @if (busy(); as person) {
+          <span class="breadcrumb-busy" [attr.data-color]="person.color">
+            <span class="busy-dot" aria-hidden="true"></span>
+            {{ person.name }} também está aqui
+          </span>
+        }
       </div>
 
       <button type="button" class="icon-button" (click)="close()" aria-label="Fechar">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
+
+    @if (conflicts().size) {
+      <div class="notice" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">sync_problem</span>
+        <p>Outra pessoa mudou {{ conflictText() }} enquanto você editava. Se salvar, fica o seu.</p>
+        <button type="button" class="ui-button ghost" (click)="useTheirs()">Usar o dela</button>
+      </div>
+    }
 
     <div class="detail-content">
 
@@ -34,12 +48,14 @@
             maxlength="100"
             placeholder="Título da tarefa"
             aria-label="Título"
+            [readonly]="readOnly()"
             [(ngModel)]="title"
+            (ngModelChange)="sync()"
             (keydown.enter)="blurOnEnter($event)"></textarea>
-          <span class="material-symbols-outlined edit-hint">edit</span>
+          @if (!readOnly()) {<span class="material-symbols-outlined edit-hint">edit</span>}
         </div>
 
-        @if (!title.trim()) {
+        @if (!title().trim()) {
           <p class="field-error">O título não pode ficar vazio.</p>
         }
 
@@ -55,9 +71,12 @@
               class="description-input"
               name="description"
               aria-label="Descrição"
-              placeholder="Clique para adicionar uma descrição..."
-              [(ngModel)]="description" />
-            <span class="material-symbols-outlined edit-hint">edit</span>
+              [placeholder]="readOnly() ? 'Sem descrição' : 'Clique para adicionar uma descrição...'"
+              [disabled]="readOnly()"
+              [(ngModel)]="description"
+              (ngModelChange)="sync()"
+              (focusout)="sync()" />
+            @if (!readOnly()) {<span class="material-symbols-outlined edit-hint">edit</span>}
           </div>
 
           <!-- alinhado com a caixa da descrição (que sobra 10px pra esquerda) -->
@@ -70,6 +89,7 @@
                     [size]="attachment.size"
                     [previewUrl]="attachmentPreview(attachment)"
                     [href]="attachmentUrl(attachment)"
+                    [removable]="!readOnly()"
                     (remove)="removeAttachment(attachment)" />
                 }
                 @if (uploadingCount()) {
@@ -81,20 +101,22 @@
               </div>
             }
 
-            <button
-              type="button"
-              class="attach-button"
-              [disabled]="!canAttach"
-              (click)="fileInput.click()">
-              <span class="attach-icon">
-                <span class="material-symbols-outlined">attach_file</span>
-              </span>
-              <span class="attach-text">
-                <span class="attach-title">Anexar arquivo</span>
-                <span class="attach-hint">PDF, Word, Excel, Imagens... até {{ maxFileSizeLabel }}</span>
-              </span>
-              <span class="attach-count">{{ attachments().length }}/{{ maxFiles }}</span>
-            </button>
+            @if (!readOnly()) {
+              <button
+                type="button"
+                class="attach-button"
+                [disabled]="!canAttach"
+                (click)="fileInput.click()">
+                <span class="attach-icon">
+                  <span class="material-symbols-outlined">attach_file</span>
+                </span>
+                <span class="attach-text">
+                  <span class="attach-title">Anexar arquivo</span>
+                  <span class="attach-hint">PDF, Word, Excel, Imagens... até {{ maxFileSizeLabel }}</span>
+                </span>
+                <span class="attach-count">{{ attachments().length }}/{{ maxFiles }}</span>
+              </button>
+            }
             <input
               #fileInput
               type="file"
@@ -116,11 +138,12 @@
                 type="button"
                 role="radio"
                 class="status-option"
-                [class.selected]="status === option.value"
-                [attr.aria-checked]="status === option.value"
-                (click)="status = option.value">
+                [class.selected]="status() === option.value"
+                [attr.aria-checked]="status() === option.value"
+                [disabled]="readOnly() || option.blocked"
+                (click)="status.set(option.value); sync()">
                 {{ option.label }}
-                @if (status === option.value) {
+                @if (status() === option.value) {
                   <span class="material-symbols-outlined check">check</span>
                 }
               </button>
@@ -136,9 +159,10 @@
                 type="button"
                 role="radio"
                 [class]="'priority-chip ' + option.value"
-                [class.selected]="priority === option.value"
-                [attr.aria-checked]="priority === option.value"
-                (click)="priority = option.value">
+                [class.selected]="priority() === option.value"
+                [attr.aria-checked]="priority() === option.value"
+                [disabled]="readOnly()"
+                (click)="priority.set(option.value); sync()">
                 {{ option.label }}
               </button>
             }
@@ -159,15 +183,20 @@
     </div>
 
     <!-- Rodapé: só chama atenção quando há algo pra salvar -->
-    <div class="detail-footer" [class.dirty]="isDirty">
-      @if (isDirty) {
+    <div class="detail-footer" [class.dirty]="isDirty() && !readOnly()">
+      @if (readOnly()) {
+        <span class="footer-hint">
+          <span class="material-symbols-outlined">lock</span>
+          Você só pode visualizar as tarefas desta coluna
+        </span>
+      } @else if (isDirty()) {
         <span class="footer-status">
           <span class="unsaved-dot"></span>
           Alterações não salvas
         </span>
         <div class="footer-actions">
           <button type="button" class="button-secondary" (click)="reset()">Descartar</button>
-          <button type="button" class="button-primary" [disabled]="!canSave" (click)="save()">
+          <button type="button" class="button-primary" [disabled]="!canSave()" (click)="save()">
             Salvar
             <kbd>Ctrl S</kbd>
           </button>

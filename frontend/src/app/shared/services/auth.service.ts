@@ -42,6 +42,8 @@ export interface SessionUser {
   jobTitle: string;
   email: string;
   hasPassword: boolean; // false = conta do Google que ainda não criou senha
+  avatarColor: string; // '' = nunca salvou o avatar
+  photo: string | null; // data URL já reduzida
 }
 
 // o que dá pra mudar em PUT /api/auth/me
@@ -50,6 +52,8 @@ export interface ProfileUpdate {
   displayName: string;
   pronouns: string;
   jobTitle: string;
+  avatarColor: string;
+  photo?: string; // data URL; '' = tirar a foto; sem o campo, fica a que está
 }
 
 // um lugar onde a conta está logada (GET /api/auth/me/sessions)
@@ -118,6 +122,19 @@ export class AuthService {
     }
   }
 
+  // A conexão ao vivo caiu: foi só a internet ou a sessão acabou? Devolve false
+  // só quando o servidor diz que acabou (401). Ver realtime.service.ts.
+  async stillLoggedIn(): Promise<boolean> {
+    try {
+      await firstValueFrom(this.http.get(`${AUTH_API}/me`));
+      return true;
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) return true;
+      this.user.set(null);
+      return false;
+    }
+  }
+
   // POST /api/auth/logout: o servidor manda o navegador apagar o cookie
   async logout() {
     try {
@@ -128,7 +145,7 @@ export class AuthService {
     }
   }
 
-  // PUT /api/auth/me: nome completo, nome público, pronomes e cargo
+  // PUT /api/auth/me: nomes, pronomes, cargo e avatar
   async updateProfile(profile: ProfileUpdate) {
     this.user.set(await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me`, profile)));
   }

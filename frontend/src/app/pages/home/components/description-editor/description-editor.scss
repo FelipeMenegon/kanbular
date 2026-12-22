@@ -93,6 +93,12 @@ app-description-editor {
     opacity: 1;
   }
 
+  // só leitura: o texto dá pra selecionar, mas não parece um campo
+  &.is-disabled {
+    cursor: auto;
+  }
+
+  &.is-disabled .desc-image-remove,
   .desc-image.is-uploading .desc-image-remove {
     display: none;
   }

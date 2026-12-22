@@ -11,9 +11,7 @@ const TYPES: Record<ActivityType, { label: string; hint: string; icon: string }>
   },
   edited: { label: 'Edições', hint: 'Mudaram o título ou a descrição.', icon: 'edit' },
   priority: { label: 'Prioridade', hint: 'A prioridade de uma tarefa mudou.', icon: 'flag' },
-  commented: { label: 'Comentários', hint: 'Comentaram numa tarefa.', icon: 'chat_bubble' },
   attached: { label: 'Anexos', hint: 'Anexaram um arquivo.', icon: 'attach_file' },
-  deleted: { label: 'Exclusões', hint: 'Uma tarefa foi excluída.', icon: 'delete' },
 };
 
 @Component({

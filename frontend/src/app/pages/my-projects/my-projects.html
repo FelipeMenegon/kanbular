@@ -5,7 +5,6 @@
 @if (membersProject(); as project) {
   <app-project-members-modal
     [project]="project"
-    [members]="collab.projectMembers().get(project.id) ?? []"
     (closed)="showMembers(null)"
   />
 }
@@ -24,20 +23,19 @@
     </div>
   </div>
 
-  @if (projects.favorites().length) {
-    <section class="group" aria-labelledby="favorites-title">
-      <h2 id="favorites-title">
-        <span class="material-symbols-outlined" aria-hidden="true">star</span>
-        Favoritos
+  @for (section of sections(); track section.id) {
+    <section class="group" [attr.aria-labelledby]="section.id + '-title'">
+      <h2 [id]="section.id + '-title'">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ section.icon }}</span>
+        {{ section.title }}
       </h2>
 
       <ul class="board-grid">
-        @for (project of projects.favorites(); track project.id) {
+        @for (project of section.projects; track project.id) {
           <li>
             <app-project-card
               [project]="project"
               [active]="project.id === projects.active()?.id"
-              [members]="collab.projectMembers().get(project.id) ?? []"
               (opened)="open(project)"
               (favoriteToggled)="projects.toggleFavorite(project.id)"
               (removed)="projects.remove(project.id)"
@@ -45,37 +43,16 @@
             ></app-project-card>
           </li>
         }
+
+        @if (section.id === 'all') {
+          <li>
+            <button type="button" class="board-new" (click)="projects.openCreate()">
+              <span class="board-new-icon material-symbols-outlined" aria-hidden="true">add</span>
+              Criar novo projeto
+            </button>
+          </li>
+        }
       </ul>
     </section>
   }
-
-  <section class="group" aria-labelledby="all-title">
-    <h2 id="all-title">
-      <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
-      Todos os projetos
-    </h2>
-
-    <ul class="board-grid">
-      @for (project of projects.sorted(); track project.id) {
-        <li>
-          <app-project-card
-            [project]="project"
-            [active]="project.id === projects.active()?.id"
-            [members]="collab.projectMembers().get(project.id) ?? []"
-            (opened)="open(project)"
-            (favoriteToggled)="projects.toggleFavorite(project.id)"
-            (removed)="projects.remove(project.id)"
-            (membersOpened)="showMembers(project)"
-          ></app-project-card>
-        </li>
-      }
-
-      <li>
-        <button type="button" class="board-new" (click)="projects.openCreate()">
-          <span class="board-new-icon material-symbols-outlined" aria-hidden="true">add</span>
-          Criar novo projeto
-        </button>
-      </li>
-    </ul>
-  </section>
 </div>

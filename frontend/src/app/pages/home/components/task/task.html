@@ -1,4 +1,17 @@
-<div class="task-container cdkDragHandle" [class.done]="task.status === 'done'">
+<div
+  class="task-container cdkDragHandle"
+  [class.done]="task.status === 'done'"
+  [class.busy]="busy()"
+  [class.flash]="flash()"
+  [attr.data-color]="busy()?.color"
+>
+  @if (busy(); as person) {
+    <span class="busy-tag">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ person.dragging ? 'drag_pan' : 'visibility' }}</span>
+      {{ person.name }} {{ person.dragging ? 'está movendo' : 'está vendo' }}
+    </span>
+  }
+
   <div class="task-top">
     <span class="priority" [class]="task.priority">
       <i></i>

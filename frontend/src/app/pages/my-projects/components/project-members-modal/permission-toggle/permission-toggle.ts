@@ -1,20 +1,23 @@
-import { Component, model } from '@angular/core';
+import { Component, input, model } from '@angular/core';
 
-// "Tornar admin": o texto e a chave, embaixo das colunas
+let nextId = 0;
+
+// Uma permissão com explicação e chave ("Tornar admin", "Pode convidar
+// pessoas"), embaixo das colunas
 @Component({
-  selector: 'app-admin-toggle',
+  selector: 'app-permission-toggle',
   template: `
     <div>
-      <h3 id="admin-label">Tornar admin</h3>
-      <p id="admin-help">Mexe em tudo, edita permissões e remove pessoas.</p>
+      <h3 [id]="id + '-label'">{{ label() }}</h3>
+      <p [id]="id + '-help'">{{ help() }}</p>
     </div>
     <label class="ui-switch">
       <input
         #box
         type="checkbox"
         role="switch"
-        aria-labelledby="admin-label"
-        aria-describedby="admin-help"
+        [attr.aria-labelledby]="id + '-label'"
+        [attr.aria-describedby]="id + '-help'"
         [checked]="checked()"
         (change)="checked.set(box.checked)"
       />
@@ -48,6 +51,10 @@ import { Component, model } from '@angular/core';
     }
   `,
 })
-export class AdminToggle {
+export class PermissionToggle {
+  readonly label = input.required<string>();
+  readonly help = input.required<string>();
   readonly checked = model.required<boolean>();
+
+  protected readonly id = `permission-${nextId++}`;
 }

@@ -98,6 +98,52 @@ $side-bg: var(--surface-muted);
   }
 }
 
+// outra pessoa está com esta mesma tarefa aberta
+.breadcrumb-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  font-size: 12px;
+  color: $text-muted;
+}
+
+.busy-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background-color: var(--project-solid);
+  border-radius: 50%;
+}
+
+// outra pessoa mudou um campo que eu também estou editando
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 24px;
+
+  font-size: 13px;
+  line-height: 1.4;
+  color: $text;
+  background-color: var(--medium-bg);
+
+  p {
+    flex: 1;
+    margin: 0;
+  }
+
+  > .material-symbols-outlined {
+    font-size: 20px;
+    color: var(--medium);
+  }
+
+  .ui-button {
+    flex-shrink: 0;
+    height: 32px;
+  }
+}
+
 /* Layout em duas colunas */
 
 .detail-content {
@@ -329,8 +375,13 @@ $side-bg: var(--surface-muted);
     color: $purple;
   }
 
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: var(--surface-hover);
+  }
+
+  &:disabled {
+    color: $text-muted;
+    cursor: not-allowed;
   }
 
   &.selected {
@@ -368,8 +419,12 @@ $side-bg: var(--surface-muted);
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: var(--chip-color);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
   }
 
   &.selected {

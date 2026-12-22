@@ -21,8 +21,10 @@
   flex-direction: column;
 
   width: 100%;
-  max-width: 480px;
-  max-height: 100%;
+  max-width: 560px;
+  // lista grande rola aqui dentro, sem ocupar a tela toda; o 420px é pra não
+  // sobrar uma tirinha de lista em tela baixa (celular deitado)
+  max-height: min(100%, max(75vh, 420px), 560px);
 
   color: var(--text);
   background-color: var(--surface);
@@ -104,10 +106,12 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 4px 24px 20px;
+  padding: 4px 24px;
 
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
 }
 
 /* ---------- lista de pessoas ---------- */
@@ -127,7 +131,7 @@
   gap: 8px;
 
   // só com algo embaixo do nome; sozinha, a linha já tem o próprio espaço
-  &:has(.shared, .confirm) {
+  &:has(.confirm, .chips.open) {
     padding-bottom: 12px;
   }
 }
@@ -137,6 +141,14 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
+}
+
+// cada texto em uma linha só: a altura não muda com o tamanho do nome
+.person-block .person-name,
+.person-block .person-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .person-text {
@@ -165,39 +177,84 @@
 
 /* ---------- projetos em comum ---------- */
 
-// "3 projetos em comum": abre a lista ali mesmo, embaixo da pessoa
-.shared-toggle {
+// Do lado direito da linha, com o "+N" no fim: a altura é sempre a da foto. O
+// "+N" aparece inteiro, e o nome comprido corta com "…" pra ele caber
+.chips {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
+  flex-shrink: 0;
+  gap: 6px;
+  max-width: 172px; // o que sobra com a data inteira do lado
+
+  list-style: none;
+
+  > li {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  // os outros projetos, embaixo: alinhados com o nome (38 da foto + 12 de espaço)
+  &.open {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: none;
+    margin: -4px 0 0 50px;
+
+    animation: fadeIn 0.18s ease-out;
+  }
+}
+
+.chip {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
-  gap: 3px;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px 0 6px;
 
-  // área de clique maior sem afastar o texto
-  margin: 0 -6px -4px;
-  padding: 4px 4px 4px 6px;
-
-  font: inherit;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-text);
+  font-weight: 500;
+  color: var(--text);
+  background-color: var(--surface-hover);
+  border-radius: 8px;
+}
+
+.chip-dot {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+
+// nome comprido: corta com "…" (o nome inteiro está na dica)
+.chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  background: transparent;
+}
+
+// "+3": mostra os outros projetos ali mesmo
+.chip.more {
+  gap: 4px;
+  padding: 0 10px;
+
+  color: var(--text-muted);
   border: none;
-  border-radius: 6px;
   cursor: pointer;
 
-  transition: background-color 0.15s;
+  transition: color 0.15s;
 
   .material-symbols-outlined {
     font-size: 16px;
-    transition: transform 0.2s;
-  }
-
-  &[aria-expanded='true'] .material-symbols-outlined {
-    transform: rotate(180deg);
   }
 
   &:hover {
+    color: var(--text);
+  }
+
+  &[aria-expanded='true'] {
+    color: var(--accent-text);
     background-color: var(--accent-tint);
   }
 
@@ -207,54 +264,82 @@
   }
 }
 
-// alinhado com o texto do nome (38 do avatar + 12 de espaço)
-.shared {
-  margin: -4px 0 2px 50px;
-  max-height: 240px;
-  overflow-y: auto;
+/* ---------- menu "⋯" ---------- */
 
-  list-style: none;
-  background-color: var(--surface-muted);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+.person-menu {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px; // na mesma coluna do X do topo
 
-  animation: fadeIn 0.18s ease-out;
-}
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
 
-.project {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  transition: background-color 0.2s;
 
-  & + & {
-    border-top: 1px solid var(--border);
+  &:hover:not(:disabled),
+  &[aria-expanded='true'] {
+    color: var(--text);
+    background-color: var(--hover-overlay);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .material-symbols-outlined {
+    font-size: 20px;
   }
 }
 
-.project-dot {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+.menu {
+  padding: 6px;
+
+  background-color: var(--card); // no escuro, mais claro que a janela: não some nela
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  outline: none;
+  box-shadow: var(--shadow-dropdown);
+
+  animation: fadeIn 0.12s ease-out;
 }
 
-.project-text {
+.menu-item {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px 0 10px;
 
-.project-name {
   font-size: 13px;
   font-weight: 500;
-  overflow-wrap: anywhere;
-}
+  color: var(--high);
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
 
-.project-owner {
-  font-size: 12px;
-  color: var(--text-muted);
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background-color: var(--high-bg);
+  }
 }
 
 // "Remover fulano?": o vermelho avisa que desfaz a colaboração
@@ -336,8 +421,7 @@
 .modal-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-end;
 
   padding: 14px 24px;
   background-color: var(--surface-muted);
@@ -345,11 +429,6 @@
 }
 
 @media (max-width: 480px) {
-  // "11 projetos" cabe numa linha só ao lado do "Remover"
-  .shared-toggle-extra {
-    display: none;
-  }
-
   .person:has(.actions) {
     flex-wrap: wrap;
   }
@@ -360,6 +439,33 @@
     .ui-button {
       flex: 1;
     }
+  }
+}
+
+// celular bem estreito: menos respiro, pra data não cortar
+@media (max-width: 340px) {
+  .modal-header {
+    padding-left: 16px;
+    padding-right: 8px;
+  }
+
+  .modal-body,
+  .modal-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .person {
+    gap: 8px;
+  }
+
+  .chip.more {
+    gap: 3px;
+    padding: 0 6px;
+  }
+
+  .chips.open {
+    margin-left: 46px;
   }
 }
 
@@ -379,11 +485,8 @@
 @media (prefers-reduced-motion: reduce) {
   .modal-background,
   .modal,
-  .shared {
+  .menu,
+  .chips.open {
     animation: none;
-  }
-
-  .shared-toggle .material-symbols-outlined {
-    transition: none;
   }
 }

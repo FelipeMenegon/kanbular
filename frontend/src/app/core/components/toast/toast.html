@@ -1,5 +1,6 @@
 <div class="toast-stack" aria-live="polite">
-  @for (toast of toastService.toasts(); track toast.id) {
+  <!-- @for com um item só: aviso novo (outro id) recria o elemento, e a animação de entrada roda -->
+  @for (toast of shown(); track toast.id) {
     <div
       [class]="'toast ' + toast.type"
       [class.leaving]="toast.leaving"
@@ -10,10 +11,13 @@
         type="button"
         class="toast-close"
         aria-label="Fechar notificação"
-        (click)="toastService.dismiss(toast.id)">
+        (click)="toastService.dismiss()">
         <span class="material-symbols-outlined">close</span>
       </button>
-      <span class="toast-progress"></span>
+      <!-- o mesmo aviso de novo: a barrinha recomeça -->
+      @for (time of [toast.repeats]; track time) {
+        <span class="toast-progress"></span>
+      }
     </div>
   }
 </div>

@@ -27,61 +27,82 @@
             <li class="person-block">
               <div class="person">
                 <app-avatar [account]="person.avatar" [size]="38" />
-                <span class="person-text">
-                  <span class="person-name">{{ person.name }}</span>
-                  <span class="person-hint">Colaborador desde {{ formatDate(person.since) }}</span>
-                  @if (person.projects.length) {
+                <div class="person-text">
+                  <span class="person-name" [title]="person.name">{{ person.name }}</span>
+                  <span class="person-hint">
+                    {{ small() ? 'Desde' : 'Colaborador desde' }} {{ formatDate(person.since) }}
+                  </span>
+                </div>
+
+                <!-- projetos em comum, do lado direito: a linha fica igual com ou sem eles -->
+                @if (person.projects.length) {
+                  <ul class="chips" [attr.aria-label]="'Projetos em comum com ' + person.name">
+                    @for (project of visibleProjects(person); track project.id) {
+                      <li class="chip" [title]="project.name + ' · ' + ownerText(project)">
+                        <ng-container [ngTemplateOutlet]="chip" [ngTemplateOutletContext]="{ $implicit: project }" />
+                      </li>
+                    }
+                    @if (hiddenProjects(person).length; as hidden) {
+                      <li>
+                        <button
+                          type="button"
+                          class="chip more"
+                          [attr.aria-expanded]="expanded() === person.requestId"
+                          [attr.aria-controls]="
+                            expanded() === person.requestId ? 'projects-' + person.requestId : null
+                          "
+                          [attr.aria-label]="moreLabel(person, hidden)"
+                          (click)="toggleProjects(person)"
+                        >
+                          @if (small()) {
+                            <span class="material-symbols-outlined" aria-hidden="true">folder</span>
+                            {{ hidden }}
+                          } @else {
+                            +{{ hidden }}
+                          }
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+
+                <button
+                  type="button"
+                  class="person-menu"
+                  title="Opções"
+                  [attr.aria-label]="'Opções de ' + person.name"
+                  [disabled]="removing() !== null"
+                  [cdkMenuTriggerFor]="menu"
+                  [cdkMenuPosition]="menuPosition"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+                </button>
+
+                <ng-template #menu>
+                  <div class="menu" cdkMenu [attr.aria-label]="'Opções de ' + person.name">
                     <button
                       type="button"
-                      class="shared-toggle"
-                      [attr.aria-expanded]="expanded() === person.requestId"
-                      [attr.aria-controls]="
-                        expanded() === person.requestId ? 'shared-' + person.requestId : null
-                      "
-                      (click)="toggleProjects(person)"
+                      class="menu-item"
+                      cdkMenuItem
+                      (cdkMenuItemTriggered)="confirming.set(person.requestId)"
                     >
-                      {{ person.projects.length }}
-                      {{ person.projects.length === 1 ? 'projeto' : 'projetos' }}
-                      <span class="shared-toggle-extra">em comum</span>
-                      <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                      <span class="material-symbols-outlined" aria-hidden="true">person_remove</span>
+                      Remover
                     </button>
-                  }
-                </span>
-                @if (confirming() !== person.requestId) {
-                  <button
-                    type="button"
-                    class="ui-button ghost"
-                    [disabled]="removing() !== null"
-                    [attr.aria-label]="'Remover ' + person.name"
-                    (click)="confirming.set(person.requestId)"
-                  >
-                    <span class="material-symbols-outlined" aria-hidden="true">person_remove</span>
-                    Remover
-                  </button>
-                }
+                  </div>
+                </ng-template>
               </div>
 
-              <!-- projetos em comum: a lista só é montada quando a pessoa abre -->
+              <!-- os projetos do "+N", embaixo da pessoa -->
               @if (expanded() === person.requestId) {
                 <ul
-                  class="shared"
-                  [id]="'shared-' + person.requestId"
-                  [attr.aria-label]="'Projetos em comum com ' + person.name"
+                  class="chips open"
+                  [id]="'projects-' + person.requestId"
+                  [attr.aria-label]="'Outros projetos em comum com ' + person.name"
                 >
-                  @for (project of person.projects; track project.id) {
-                    <li class="project">
-                      <span
-                        class="project-dot project-cover"
-                        aria-hidden="true"
-                        [attr.data-color]="project.color"
-                        [attr.data-style]="project.style"
-                      ></span>
-                      <span class="project-text">
-                        <span class="project-name">{{ project.name }}</span>
-                        <span class="project-owner">
-                          {{ project.mine ? 'Seu projeto' : 'Projeto de ' + project.owner }}
-                        </span>
-                      </span>
+                  @for (project of hiddenProjects(person); track project.id) {
+                    <li class="chip" [title]="project.name + ' · ' + ownerText(project)">
+                      <ng-container [ngTemplateOutlet]="chip" [ngTemplateOutletContext]="{ $implicit: project }" />
                     </li>
                   }
                 </ul>
@@ -95,7 +116,12 @@
                     saem dos projetos um do outro.
                   </p>
                   <div class="confirm-actions">
-                    <button type="button" class="ui-button ghost" (click)="confirming.set(null)">
+                    <button
+                      #cancelRemove
+                      type="button"
+                      class="ui-button ghost"
+                      (click)="confirming.set(null)"
+                    >
                       Cancelar
                     </button>
                     <button
@@ -182,11 +208,22 @@
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="ui-button ghost" (click)="showCode()">
+      <button type="button" class="ui-button primary" (click)="showCode()">
         <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
-        Meu código
+        Convidar com meu código
       </button>
-      <button type="button" class="ui-button primary" (click)="close()">Pronto</button>
     </div>
   </div>
 </div>
+
+<!-- um projeto: a capa e o nome -->
+<ng-template #chip let-project>
+  <span
+    class="chip-dot project-cover"
+    aria-hidden="true"
+    [attr.data-color]="project.color"
+    [attr.data-style]="project.style"
+  ></span>
+  <span class="chip-name">{{ project.name }}</span>
+  <span class="ui-sr-only">, {{ ownerText(project) }}</span>
+</ng-template>

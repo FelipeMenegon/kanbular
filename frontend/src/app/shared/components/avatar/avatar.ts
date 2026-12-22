@@ -1,13 +1,15 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
+import { PersonAvatar } from '../../models/project';
 import { Account, initialsOf } from '../../services/account.service';
 
 // Foto do perfil; sem foto, as iniciais sobre a cor escolhida; sem nome, um ícone.
-// Usado no header, em Configurações > Conta e na prévia do app.
+// Serve pra mim (o Account, com o nome) e pros outros (o avatar que a API manda,
+// já com as iniciais): nos dois casos sai a mesma imagem.
 @Component({
   selector: 'app-avatar',
   template: `
-    @if (account().photo; as photo) {
-      <img [src]="photo" alt="" />
+    @if (photo(); as photo) {
+      <img [src]="photo" alt="" (error)="broken.set(photo)" />
     } @else if (initials()) {
       <span class="initials">{{ initials() }}</span>
     } @else {
@@ -18,7 +20,7 @@ import { Account, initialsOf } from '../../services/account.service';
     class: 'project-cover',
     '[attr.data-color]': 'account().color',
     '[style.--size]': 'size() + "px"',
-    '[class.empty]': '!account().photo && !initials()',
+    '[class.empty]': '!photo() && !initials()',
   },
   styles: `
     :host {
@@ -55,8 +57,18 @@ import { Account, initialsOf } from '../../services/account.service';
   `,
 })
 export class Avatar {
-  readonly account = input.required<Pick<Account, 'name' | 'color' | 'photo'>>();
+  readonly account = input.required<Pick<Account, 'name' | 'color' | 'photo'> | PersonAvatar>();
   readonly size = input(40);
 
-  readonly initials = computed(() => initialsOf(this.account().name));
+  // a foto que não abriu (a pessoa trocou por outra, caiu a internet): mostra as iniciais
+  readonly broken = signal<string | null>(null);
+  readonly photo = computed(() => {
+    const { photo } = this.account();
+    return photo === this.broken() ? null : photo;
+  });
+
+  readonly initials = computed(() => {
+    const account = this.account();
+    return 'initials' in account ? account.initials : initialsOf(account.name);
+  });
 }

@@ -294,8 +294,33 @@ $edge: 24px;
   }
 }
 
-app-admin-toggle {
+app-permission-toggle {
   margin-top: 12px;
+}
+
+// quem dá pra convidar
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 18px;
+  list-style: none;
+
+  .ui-button {
+    height: 34px;
+  }
+}
+
+// convidado que ainda não respondeu: apagado, porque ainda não está no projeto
+.person.pending {
+  app-avatar,
+  .person-text {
+    opacity: 0.6;
+  }
+
+  .ui-button {
+    height: 34px;
+  }
 }
 
 .columns-title {

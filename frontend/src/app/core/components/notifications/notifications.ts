@@ -1,10 +1,10 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { FilterOption, FilterSelect } from '../../../shared/components/filter-select/filter-select';
-import { CollabPerson, withAvatar } from '../../../shared/models/collaboration';
+import { CollabPerson } from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 import { NotificationService } from '../../../shared/services/notification.service';
-import { ProjectService } from '../../../shared/services/project.service';
+import { ProjectPeopleService } from '../../../shared/services/project-people.service';
 import { Activity, ActivityType } from '../../../shared/models/activity';
 import { Task } from '../../../shared/models/task';
 
@@ -31,12 +31,13 @@ type RequestOrder = 'newest' | 'oldest';
 export class Notifications {
   readonly notifications = inject(NotificationService);
   readonly collab = inject(CollaborationService);
+  readonly projectPeople = inject(ProjectPeopleService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly open = signal(false);
   readonly tab = signal<Tab>('projects');
 
-  // pedidos de colaboração: esperam uma resposta, então aparecem (e contam no
+  // pedidos de colaboração e convites pra projetos: esperam uma resposta, então aparecem (e contam no
   // sino) mesmo com as notificações desligadas
   readonly requestOrder = signal<RequestOrder>('newest');
   readonly orderOptions: FilterOption<RequestOrder>[] = [
@@ -45,15 +46,31 @@ export class Notifications {
   ];
   readonly requests = computed(() => {
     const direction = this.requestOrder() === 'newest' ? -1 : 1;
-    return this.collab
-      .received()
-      .map(withAvatar)
-      .sort((a, b) => direction * (Date.parse(a.since) - Date.parse(b.since)));
+    const people = this.collab.received().map((person) => ({
+      key: `person-${person.requestId}`,
+      avatar: person.avatar,
+      name: person.name,
+      text: 'quer colaborar com você',
+      project: null,
+      since: person.since,
+      accept: () => this.collab.accept(person),
+      refuse: () => this.refuse(person),
+    }));
+    const invites = this.projectPeople.invites().map((invite) => ({
+      key: `project-${invite.id}`,
+      avatar: invite.inviterAvatar,
+      name: invite.inviter,
+      text: 'convidou você para',
+      project: { name: invite.projectName, color: invite.color },
+      since: invite.createdAt,
+      accept: () => this.projectPeople.accept(invite),
+      refuse: () => this.projectPeople.refuse(invite),
+    }));
+    return [...people, ...invites].sort(
+      (a, b) => direction * (Date.parse(a.since) - Date.parse(b.since)),
+    );
   });
   readonly badgeCount = computed(() => this.notifications.unreadCount() + this.requests().length);
-
-  // nome e cor das colunas de origem e destino ("moved")
-  protected readonly projects = inject(ProjectService);
 
   readonly priorityLabels: Record<Task['priority'], string> = {
     low: 'Baixa',
@@ -66,9 +83,7 @@ export class Notifications {
     moved: 'arrow_forward',
     edited: 'edit',
     priority: 'flag',
-    commented: 'chat_bubble',
     attached: 'attach_file',
-    deleted: 'delete',
   };
 
   readonly verbs: Record<ActivityType, string> = {
@@ -76,9 +91,7 @@ export class Notifications {
     moved: 'moveu',
     edited: 'editou',
     priority: 'mudou a prioridade de',
-    commented: 'comentou em',
     attached: 'anexou um arquivo em',
-    deleted: 'excluiu',
   };
 
   // "Todos" e os projetos que têm alguma notificação, em ordem alfabética
@@ -105,7 +118,7 @@ export class Notifications {
     return this.notifications.items().filter((a) => id === null || a.project.id === id);
   });
 
-  readonly hasUnread = computed(() => this.items().some((a) => this.notifications.isUnread(a)));
+  readonly hasUnread = computed(() => this.items().some((a) => !a.read));
 
   // Hoje / Ontem / Anteriores
   readonly groups = computed<Group[]>(() => {
@@ -134,7 +147,6 @@ export class Notifications {
     this.open.update((open) => !open);
     if (!this.open()) return;
 
-    this.collab.load(); // pode ter chegado um pedido agora há pouco
     // abre na aba que tem novidade; com novidade nas duas, em Projetos
     if (this.notifications.unreadCount()) this.tab.set('projects');
     else if (this.requests().length) this.tab.set('collaborators');
@@ -157,13 +169,6 @@ export class Notifications {
 
   onDocumentPointerDown(event: PointerEvent) {
     if (!this.host.nativeElement.contains(event.target as Node)) this.close();
-  }
-
-  initials(name: string) {
-    const parts = name.trim().split(/\s+/);
-    return (
-      (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')
-    ).toUpperCase();
   }
 
   firstName(name: string) {

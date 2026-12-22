@@ -5,7 +5,7 @@ import { Account, publicNameOf } from '../../../../shared/services/account.servi
 import { ToastService } from '../../../../shared/services/toast.service';
 import { SettingsDraft } from '../../settings-draft';
 
-// a foto é reduzida pra caber folgada no localStorage (uns 10 KB)
+// a foto vai pra API já reduzida (uns 10 KB)
 const PHOTO_SIZE = 160;
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 

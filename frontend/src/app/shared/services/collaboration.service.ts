@@ -1,16 +1,16 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import {
+  CodeOwner,
   CollabOverview,
   CollabPerson,
-  MemberPermissions,
   EMPTY_OVERVIEW,
-  membersByProject,
   normalizeCode,
 } from '../models/collaboration';
 import { AuthService } from './auth.service';
+import { RealtimeService } from './realtime.service';
 import { ToastService } from './toast.service';
 
 // convite aberto (QR/link) por quem ainda não estava logado: fica guardado
@@ -18,12 +18,14 @@ import { ToastService } from './toast.service';
 const PENDING_INVITE_KEY = 'kanbular-pending-invite';
 
 // Colaboradores: o meu código (e o QR), os pedidos que chegaram e os que mandei.
+// Quem participa de cada projeto fica no ProjectPeopleService.
 @Injectable({
   providedIn: 'root',
 })
 export class CollaborationService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
+  private realtime = inject(RealtimeService);
   private toast = inject(ToastService);
   private document = inject(DOCUMENT);
   private api = `${API_URL}/collaborators`;
@@ -32,9 +34,6 @@ export class CollaborationService {
   readonly collaborators = computed(() => this.overview().collaborators);
   readonly received = computed(() => this.overview().received);
   readonly sent = computed(() => this.overview().sent);
-
-  // quem está em cada projeto meu (ícones nos cards de Meus Projetos)
-  readonly projectMembers = computed(() => membersByProject(this.collaborators()));
 
   // o meu código; null até abrir a janela "Gere um código" pela primeira vez
   readonly code = signal<string | null>(null);
@@ -47,9 +46,9 @@ export class CollaborationService {
   constructor() {
     // entrou: busca as listas. Saiu: esquece tudo da conta anterior
     effect(() => {
-      const user = this.auth.user();
+      const loggedIn = this.auth.loggedIn();
       untracked(() => {
-        if (user) this.load();
+        if (loggedIn) this.load();
         else {
           this.overview.set(EMPTY_OVERVIEW);
           this.code.set(null);
@@ -59,9 +58,13 @@ export class CollaborationService {
       });
     });
 
-    // voltou pra aba do Kanbular: confere se chegou pedido novo
+    // chegou um pedido, alguém aceitou ou desfez: a lista muda na hora
+    merge(this.realtime.on('CollaboratorsChanged'), this.realtime.reconnected).subscribe(() => this.load());
+
+    // voltou pra aba sem conexão ao vivo: confere se chegou pedido novo
     this.document.addEventListener('visibilitychange', () => {
-      if (this.document.visibilityState === 'visible' && this.auth.user()) this.load();
+      if (this.document.visibilityState !== 'visible' || !this.auth.user()) return;
+      if (!this.realtime.connected()) this.load();
     });
   }
 
@@ -123,9 +126,9 @@ export class CollaborationService {
   // ---------- pedidos ----------
 
   // de quem é o código (tela do convite). Erro vira exceção com a mensagem da API
-  async invite(code: string): Promise<{ name: string }> {
+  async invite(code: string): Promise<CodeOwner> {
     try {
-      return await firstValueFrom(this.http.get<{ name: string }>(`${this.api}/invite/${normalizeCode(code)}`));
+      return await firstValueFrom(this.http.get<CodeOwner>(`${this.api}/invite/${normalizeCode(code)}`));
     } catch (error) {
       throw new Error(apiMessage(error, 'Não foi possível abrir este convite.'));
     }
@@ -175,47 +178,6 @@ export class CollaborationService {
     }
   }
 
-  // ---------- pessoas de um projeto meu (eu sou o dono) ----------
-
-  // PUT /api/projects/{id}/members/{userId}/permissions. Devolve se deu certo
-  async savePermissions(projectId: number, person: CollabPerson, permissions: MemberPermissions) {
-    return this.changeMember(
-      this.http.put(`${this.memberUrl(projectId, person)}/permissions`, permissions),
-      `Permissões de ${person.name} atualizadas.`,
-      'Não foi possível salvar as permissões.',
-    );
-  }
-
-  // DELETE /api/projects/{id}/members/{userId}: sai do projeto, mas continua colaborador
-  async removeFromProject(projectId: number, person: CollabPerson) {
-    return this.changeMember(
-      this.http.delete(this.memberUrl(projectId, person)),
-      `${person.name} saiu do projeto.`,
-      'Não foi possível remover do projeto.',
-    );
-  }
-
-  private memberUrl(projectId: number, person: CollabPerson) {
-    return `${API_URL}/projects/${projectId}/members/${person.userId}`;
-  }
-
-  // espera a lista nova antes de responder: a janela já volta com tudo certo
-  private async changeMember(request: Observable<unknown>, done: string, failed: string): Promise<boolean> {
-    try {
-      await firstValueFrom(request);
-    } catch (error) {
-      this.toast.error(apiMessage(error, failed));
-      return false;
-    }
-    try {
-      this.overview.set(await firstValueFrom(this.http.get<CollabOverview>(this.api)));
-    } catch {
-      // mudou, só não deu pra atualizar a tela agora
-    }
-    this.toast.success(done);
-    return true;
-  }
-
   // ---------- convite aberto antes do login ----------
 
   savePendingInvite(code: string) {
@@ -239,7 +201,7 @@ export class CollaborationService {
 }
 
 // a API manda o motivo no campo "detail" do erro; 429 = passou do limite de tentativas
-function apiMessage(error: unknown, fallback: string): string {
+export function apiMessage(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse && error.status === 429) {
     return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   }

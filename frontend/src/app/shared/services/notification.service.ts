@@ -1,131 +1,75 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { ACTIVITY_TYPES, Activity, ActivityType, ActivityUser } from '../models/activity';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { API_URL } from '../config/api.config';
+import { ACTIVITY_TYPES, Activity, ActivityType } from '../models/activity';
+import { AuthService } from './auth.service';
+import { RealtimeService } from './realtime.service';
 
 const ENABLED_KEY = 'kanbular-notifications';
-const READ_KEY = 'kanbular-notifications-read';
 const MUTED_KEY = 'kanbular-notifications-muted';
 
-// Rascunho sem login: "você" é fixo e a outra pessoa do quadro é de exemplo.
-// Quando tiver autenticação, o usuário atual vem da sessão e as atividades
-// do backend (ex.: SignalR), e o resto do componente continua igual.
-const ME: ActivityUser = { id: 'me', name: 'Você' };
-const MARINA: ActivityUser = { id: 'marina', name: 'Marina Costa' };
+// A API guarda e manda as 50 mais novas; ao vivo, o limite vale aqui também
+const LIMIT = 50;
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-
-function ago(ms: number) {
-  return new Date(Date.now() - ms).toISOString();
-}
-
-function mockActivities(): Activity[] {
-  const kanbular = { id: 1, name: 'Kanbular', color: 'purple' as const };
-  const site = { id: 2, name: 'Site institucional', color: 'teal' as const };
-
-  return [
-    {
-      id: 1,
-      type: 'moved',
-      actor: MARINA,
-      project: kanbular,
-      task: { id: 101, title: 'Tela de login' },
-      from: 'todo',
-      to: 'in-progress',
-      createdAt: ago(3 * MINUTE),
-    },
-    {
-      id: 2,
-      type: 'commented',
-      actor: MARINA,
-      project: kanbular,
-      task: { id: 102, title: 'Arrastar tarefas entre colunas' },
-      excerpt: 'No celular o arrasto tá travando quando a coluna tem scroll.',
-      createdAt: ago(25 * MINUTE),
-    },
-    // ação sua: não vira notificação (só avisa o que outra pessoa fez)
-    {
-      id: 3,
-      type: 'edited',
-      actor: ME,
-      project: kanbular,
-      task: { id: 103, title: 'Tema escuro' },
-      createdAt: ago(40 * MINUTE),
-    },
-    {
-      id: 4,
-      type: 'priority',
-      actor: MARINA,
-      project: site,
-      task: { id: 201, title: 'Revisar textos da home' },
-      priority: 'high',
-      createdAt: ago(2 * HOUR),
-    },
-    {
-      id: 5,
-      type: 'created',
-      actor: MARINA,
-      project: site,
-      task: { id: 202, title: 'Otimizar imagens do banner' },
-      createdAt: ago(5 * HOUR),
-    },
-    {
-      id: 6,
-      type: 'attached',
-      actor: MARINA,
-      project: kanbular,
-      task: { id: 104, title: 'Ícones do menu' },
-      createdAt: ago(26 * HOUR),
-    },
-    {
-      id: 7,
-      type: 'moved',
-      actor: MARINA,
-      project: kanbular,
-      task: { id: 105, title: 'Busca com Ctrl + K' },
-      from: 'in-progress',
-      to: 'done',
-      createdAt: ago(28 * HOUR),
-    },
-    {
-      id: 8,
-      type: 'deleted',
-      actor: MARINA,
-      project: site,
-      task: { id: 203, title: 'Página de contato antiga' },
-      createdAt: ago(3 * 24 * HOUR),
-    },
-  ];
-}
-
+// O sino: o que as outras pessoas fizeram nos projetos em comum. A API nunca
+// manda o que eu mesmo fiz. O que está lido também fica nela, por pessoa.
 @Injectable({
   providedIn: 'root',
 })
 export class NotificationService {
-  readonly currentUser = ME;
+  private http = inject(HttpClient);
+  private auth = inject(AuthService);
+  private realtime = inject(RealtimeService);
+  private apiUrl = `${API_URL}/activities`;
 
   readonly enabled = signal(this.read(ENABLED_KEY) === 'true');
 
-  private readonly activities = signal<Activity[]>(mockActivities());
-
-  // ids já lidos (no backend isso vira um campo por usuário)
-  private readonly readIds = signal(new Set<number>(this.readList()));
+  private readonly activities = signal<Activity[]>([]);
 
   // tipos de atividade desligados em Configurações > Notificações
   readonly mutedTypes = signal<ReadonlySet<ActivityType>>(new Set(this.readMuted()));
 
-  // só o que outra pessoa fez, do mais novo pro mais antigo
+  // do mais novo pro mais antigo
   readonly items = computed(() =>
     this.activities()
-      .filter((a) => a.actor.id !== this.currentUser.id && !this.mutedTypes().has(a.type))
+      .filter((a) => !this.mutedTypes().has(a.type))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
 
   readonly unreadCount = computed(() =>
-    this.enabled() ? this.items().filter((a) => this.isUnread(a)).length : 0,
+    this.enabled() ? this.items().filter((a) => !a.read).length : 0,
   );
 
-  isUnread(activity: Activity) {
-    return !this.readIds().has(activity.id);
+  constructor() {
+    // entrou (ou ligou o sino): busca. Saiu: esquece as da conta anterior
+    effect(() => {
+      const loggedIn = this.auth.loggedIn();
+      const enabled = this.enabled();
+      untracked(() => {
+        if (!loggedIn) this.activities.set([]);
+        else if (enabled) this.load();
+      });
+    });
+
+    // Chegou uma ao vivo. Edições seguidas da mesma pessoa na mesma task são uma
+    // atividade só, que volta com a hora nova: por isso troca a que já existe.
+    this.realtime
+      .on('ActivityAdded')
+      .subscribe((activity) =>
+        this.activities.update((list) => [activity, ...list.filter((a) => a.id !== activity.id)].slice(0, LIMIT)),
+      );
+
+    this.realtime.reconnected.subscribe(() => {
+      if (this.enabled()) this.load();
+    });
+  }
+
+  // GET /api/activities
+  private load() {
+    this.http.get<Activity[]>(this.apiUrl).subscribe({
+      next: (activities) => this.activities.set(activities),
+      error: () => {}, // sem a lista, o sino só fica vazio
+    });
   }
 
   setEnabled(enabled: boolean) {
@@ -140,27 +84,19 @@ export class NotificationService {
   }
 
   markRead(activity: Activity) {
-    if (!this.isUnread(activity)) return;
-    this.saveRead(new Set(this.readIds()).add(activity.id));
+    this.markAllRead([activity]);
   }
 
   // sem lista, marca tudo; com o filtro de projeto, só as que estão na tela
   markAllRead(items = this.items()) {
-    this.saveRead(new Set([...this.readIds(), ...items.map((a) => a.id)]));
-  }
+    const ids = items.filter((a) => !a.read).map((a) => a.id);
+    if (!ids.length) return;
 
-  private saveRead(ids: Set<number>) {
-    this.readIds.set(ids);
-    this.write(READ_KEY, JSON.stringify([...ids]));
-  }
+    const read = new Set(ids);
+    this.activities.update((list) => list.map((a) => (read.has(a.id) ? { ...a, read: true } : a)));
 
-  private readList(): number[] {
-    try {
-      const ids: unknown = JSON.parse(this.read(READ_KEY) ?? '[]');
-      return Array.isArray(ids) ? ids.filter((id) => typeof id === 'number') : [];
-    } catch {
-      return [];
-    }
+    // POST /api/activities/read. Se falhar, elas voltam como novas na próxima vez
+    this.http.post(`${this.apiUrl}/read`, { ids }).subscribe({ error: () => {} });
   }
 
   private readMuted(): ActivityType[] {

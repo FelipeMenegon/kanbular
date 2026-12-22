@@ -1,35 +1,102 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { CollabPerson } from '../../../shared/models/collaboration';
+import { EMPTY, Subject } from 'rxjs';
+import { Activity } from '../../../shared/models/activity';
+import { CollabPerson, ProjectInvite } from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { ProjectPeopleService } from '../../../shared/services/project-people.service';
+import { AuthService, SessionUser } from '../../../shared/services/auth.service';
+import { RealtimeService } from '../../../shared/services/realtime.service';
 import { Notifications } from './notifications';
 
 const ANA: CollabPerson = {
   requestId: 5,
   userId: 2,
   name: 'Ana',
+  avatar: { initials: 'AS', color: 'teal', photo: null },
   since: '2026-12-20T10:00:00Z',
   projects: [],
 };
 const BIA: CollabPerson = { ...ANA, requestId: 6, name: 'Bia', since: '2026-12-10T10:00:00Z' };
 
+const INVITE: ProjectInvite = {
+  id: 8,
+  projectId: 3,
+  projectName: 'Site institucional',
+  color: 'teal',
+  style: 'solid',
+  inviterId: 2,
+  inviter: 'Ana',
+  inviterAvatar: { initials: 'AS', color: 'teal', photo: null },
+  createdAt: '2026-12-21T10:00:00Z',
+};
+
+const activity = (id: number, project: string, change: Partial<Activity> = {}): Activity => ({
+  id,
+  type: 'edited',
+  actor: { id: 2, name: 'Marina', avatar: { initials: 'MC', color: 'blue', photo: null } },
+  project: { id: project.length, name: project, color: 'teal' },
+  task: { id, title: `Task ${id}` },
+  from: null,
+  to: null,
+  priority: null,
+  createdAt: new Date(Date.now() - id * 60_000).toISOString(),
+  read: false,
+  ...change,
+});
+
+const ACTIVITIES = [
+  activity(1, 'Kanbular', { type: 'moved', from: 'A Fazer', to: 'Revisão' }),
+  activity(2, 'Site institucional'),
+  activity(3, 'Kanbular', { read: true }),
+];
+
 describe('Notifications', () => {
   let fixture: ComponentFixture<Notifications>;
   let element: HTMLElement;
   const received = signal<CollabPerson[]>([]);
-  const collab = { received, load: vi.fn(), accept: vi.fn(), remove: vi.fn() };
+  const collab = { received, accept: vi.fn(), remove: vi.fn() };
+  const invites = signal<ProjectInvite[]>([]);
+  const people = { invites, accept: vi.fn(), refuse: vi.fn() };
+  const added = new Subject<Activity>();
+  const realtime = {
+    connected: signal(true),
+    reconnected: new Subject<void>(),
+    on: (name: string) => (name === 'ActivityAdded' ? added : EMPTY),
+  };
+  let http: HttpTestingController;
+
+  // liga o sino: a lista vem da API
+  async function enable() {
+    TestBed.inject(NotificationService).enabled.set(true);
+    await fixture.whenStable();
+    http.expectOne('/api/activities').flush(ACTIVITIES);
+    await fixture.whenStable();
+  }
 
   beforeEach(async () => {
     localStorage.clear();
     vi.clearAllMocks();
     received.set([ANA]);
+    invites.set([]);
 
     await TestBed.configureTestingModule({
       imports: [Notifications],
-      providers: [provideRouter([]), { provide: CollaborationService, useValue: collab }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CollaborationService, useValue: collab },
+        { provide: ProjectPeopleService, useValue: people },
+        { provide: RealtimeService, useValue: realtime },
+      ],
     }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).user.set({ id: 1 } as SessionUser);
 
     TestBed.inject(NotificationService).enabled.set(false);
     fixture = TestBed.createComponent(Notifications);
@@ -65,12 +132,40 @@ describe('Notifications', () => {
     const buttons = [...element.querySelectorAll<HTMLButtonElement>('.request button')];
     expect(element.querySelector('.request')?.textContent).toContain('Ana');
     expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Aceitar', 'Recusar']);
-    expect(collab.load).toHaveBeenCalled();
 
     buttons[0].click();
     expect(collab.accept.mock.calls[0][0].requestId).toBe(5);
     buttons[1].click();
     expect(collab.remove.mock.calls[0][0].requestId).toBe(5);
+  });
+
+  it('shows project invites next to the requests', async () => {
+    invites.set([INVITE]);
+    await openPanel();
+
+    const [invite] = element.querySelectorAll('.request'); // o mais novo primeiro
+    expect(invite.textContent!.replace(/\s+/g, ' ')).toContain('Ana convidou você para Site institucional');
+    expect(element.querySelector('.badge')?.textContent).toBe('2');
+
+    invite.querySelectorAll('button')[0].click();
+    expect(people.accept).toHaveBeenCalledWith(INVITE);
+    invite.querySelectorAll('button')[1].click();
+    expect(people.refuse).toHaveBeenCalledWith(INVITE);
+  });
+
+  it('receives an activity live, replacing the one it updates', async () => {
+    received.set([]);
+    await enable();
+    expect(element.querySelector('.badge')?.textContent).toBe('2');
+
+    added.next(activity(4, 'Kanbular', { createdAt: new Date().toISOString() }));
+    added.next(activity(3, 'Kanbular', { createdAt: new Date().toISOString() })); // a 3 já estava lida
+    await openPanel();
+
+    expect(element.querySelector('.badge')?.textContent).toBe('4');
+    expect(element.querySelectorAll('.item').length).toBe(4);
+    expect(element.querySelector('.detail')!.textContent).toContain('Revisão');
+    expect(element.querySelector('.item app-avatar')!.textContent!.trim()).toBe('MC');
   });
 
   it('shows an empty message when there are no requests', async () => {
@@ -96,7 +191,7 @@ describe('Notifications', () => {
   });
 
   it('opens on the projects tab when there is unread activity', async () => {
-    TestBed.inject(NotificationService).enabled.set(true);
+    await enable();
     await openPanel();
 
     expect(selectedTab()).toBe('notifications-tab-projects');
@@ -116,7 +211,7 @@ describe('Notifications', () => {
 
   it('filters by project and marks only that project as read', async () => {
     const service = TestBed.inject(NotificationService);
-    service.enabled.set(true);
+    await enable();
     await openPanel();
     const total = service.unreadCount();
 
@@ -127,6 +222,7 @@ describe('Notifications', () => {
 
     element.querySelector<HTMLButtonElement>('.link')!.click();
     await fixture.whenStable();
+    expect(http.expectOne('/api/activities/read').request.body).toEqual({ ids: [2] });
     expect(service.unreadCount()).toBe(total - shown.length);
 
     // fechar e abrir de novo mantém o filtro, e o campo mostra o mesmo projeto
