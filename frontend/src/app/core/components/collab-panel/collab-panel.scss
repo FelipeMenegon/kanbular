@@ -55,97 +55,6 @@ $margin: 14px;
   color: var(--text-faint);
 }
 
-/* ---------- pedidos recebidos ---------- */
-
-.requests {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    list-style: none;
-  }
-}
-
-.count {
-  display: inline-grid;
-  place-items: center;
-
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--text-on-accent);
-  background-color: var(--accent);
-  border-radius: 9px;
-}
-
-.request {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.request-name {
-  flex: 1;
-  min-width: 0;
-
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.round-button {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-
-  width: 26px;
-  height: 26px;
-
-  color: var(--text-muted);
-  background-color: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  cursor: pointer;
-
-  transition:
-    color 0.15s,
-    background-color 0.15s,
-    border-color 0.15s;
-
-  .material-symbols-outlined {
-    font-size: 16px;
-  }
-
-  &.accept:hover {
-    color: var(--done);
-    background-color: var(--done-bg);
-    border-color: var(--done);
-  }
-
-  &.refuse:hover {
-    color: var(--high);
-    background-color: var(--high-bg);
-    border-color: var(--high);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--accent-ring);
-  }
-}
-
 /* ---------- adicionar pelo código ---------- */
 
 .add {
@@ -408,28 +317,6 @@ $margin: 14px;
   }
 }
 
-.badge {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-
-  display: grid;
-  place-items: center;
-
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-on-accent);
-  background-color: var(--high);
-  border: 2px solid var(--surface);
-  border-radius: 9px;
-
-  animation: badge-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
-}
-
 @keyframes appear {
   from {
     opacity: 0;
@@ -461,18 +348,11 @@ $margin: 14px;
   }
 }
 
-@keyframes badge-in {
-  from {
-    transform: scale(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .collab,
   .collab.closing,
   .collapsed-button,
-  .collapsed-button .material-symbols-outlined,
-  .badge {
+  .collapsed-button .material-symbols-outlined {
     animation: none;
   }
 }

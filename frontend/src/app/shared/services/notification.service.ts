@@ -144,8 +144,9 @@ export class NotificationService {
     this.saveRead(new Set(this.readIds()).add(activity.id));
   }
 
-  markAllRead() {
-    this.saveRead(new Set(this.items().map((a) => a.id)));
+  // sem lista, marca tudo; com o filtro de projeto, só as que estão na tela
+  markAllRead(items = this.items()) {
+    this.saveRead(new Set([...this.readIds(), ...items.map((a) => a.id)]));
   }
 
   private saveRead(ids: Set<number>) {

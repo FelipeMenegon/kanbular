@@ -1,18 +1,14 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Avatar } from '../../../shared/components/avatar/avatar';
-import {
-  CollabPerson,
-  COLLAB_CODE_LENGTH,
-  normalizeCode,
-  withAvatar,
-} from '../../../shared/models/collaboration';
+import { COLLAB_CODE_LENGTH, normalizeCode, withAvatar } from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 
 // quantos rostinhos aparecem na fileira de colaboradores
 const AVATAR_LIMIT = 4;
 
 // Bloco "Adicione um colaborador / ou / Gere um código" na barra lateral,
-// com os pedidos que chegaram (Aceitar/Recusar) logo acima.
+// com quem já colabora logo abaixo. Os pedidos que chegam ficam no sino do
+// header (ver notifications).
 @Component({
   selector: 'app-collab-panel',
   imports: [Avatar],
@@ -33,7 +29,6 @@ export class CollabPanel {
   readonly sending = signal(false);
   readonly invalid = signal(false);
 
-  readonly received = computed(() => this.collab.received().map(withAvatar));
   readonly collaborators = computed(() => this.collab.collaborators().map(withAvatar));
   readonly shownCollaborators = computed(() => this.collaborators().slice(0, AVATAR_LIMIT));
   readonly collaboratorNames = computed(() =>
@@ -63,9 +58,5 @@ export class CollabPanel {
 
     if (result) this.code.set('');
     else this.invalid.set(true);
-  }
-
-  refuse(person: CollabPerson) {
-    this.collab.remove(person, `Solicitação de ${person.name} recusada.`);
   }
 }

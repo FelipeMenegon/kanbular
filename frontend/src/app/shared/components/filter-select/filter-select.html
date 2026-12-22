@@ -1,0 +1,57 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  role="combobox"
+  aria-haspopup="listbox"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? id : null"
+  [attr.aria-activedescendant]="open() ? id + '-' + active() : null"
+  (click)="toggle()"
+  (keydown)="onKeydown($event)"
+  (blur)="close()"
+>
+  @if (selected()?.color; as color) {
+    <span class="dot" [attr.data-color]="color" aria-hidden="true"></span>
+  } @else {
+    <span class="icon material-symbols-outlined" aria-hidden="true">{{ icon() }}</span>
+  }
+  <span class="label">{{ selected()?.label }}</span>
+  <span class="chevron material-symbols-outlined" aria-hidden="true">expand_more</span>
+</button>
+
+@if (open()) {
+  <!-- mousedown sem foco: o foco continua no botão até o clique escolher -->
+  <div
+    #list
+    class="list"
+    popover="manual"
+    role="listbox"
+    [id]="id"
+    [attr.aria-label]="label()"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (option of options(); track option.value; let i = $index) {
+      <div
+        class="option"
+        role="option"
+        [id]="id + '-' + i"
+        [class.active]="active() === i"
+        [attr.aria-selected]="selectedIndex() === i"
+        (pointermove)="active.set(i)"
+        (click)="choose(i)"
+      >
+        @if (option.color) {
+          <span class="dot" [attr.data-color]="option.color" aria-hidden="true"></span>
+        } @else if (hasColors()) {
+          <span class="icon material-symbols-outlined" aria-hidden="true">{{ icon() }}</span>
+        }
+        <span class="label">{{ option.label }}</span>
+        @if (selectedIndex() === i) {
+          <span class="check material-symbols-outlined" aria-hidden="true">check</span>
+        }
+      </div>
+    }
+  </div>
+}
