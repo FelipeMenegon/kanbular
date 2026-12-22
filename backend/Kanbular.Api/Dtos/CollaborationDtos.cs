@@ -13,7 +13,7 @@ public record CollabCodeResponse(string Code);
 
 // GET /api/collaborators/invite/{code}: de quem é o código, pra tela do QR
 // perguntar "Enviar solicitação para Ana?" antes de enviar
-public record CollabInviteResponse(string Name);
+public record CollabInviteResponse(string Name, AvatarResponse Avatar);
 
 // POST /api/collaborators/requests: pra quem foi o pedido.
 // Accepted = true quando essa pessoa já tinha te pedido antes: aí o pedido
@@ -27,6 +27,7 @@ public record CollabPersonResponse(
     int RequestId,
     int UserId,
     string Name,
+    AvatarResponse Avatar,
     DateTime Since,
     List<SharedProjectResponse> Projects);
 

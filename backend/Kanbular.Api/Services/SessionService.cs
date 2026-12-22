@@ -2,6 +2,7 @@ using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Realtime;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Services;
@@ -19,10 +20,12 @@ public class SessionService
     private const int UserAgentMaxLength = 300;
 
     private readonly AppDbContext _db;
+    private readonly PresenceTracker _presence;
 
-    public SessionService(AppDbContext db)
+    public SessionService(AppDbContext db, PresenceTracker presence)
     {
         _db = db;
+        _presence = presence;
     }
 
     // chamado no login, no cadastro e no Google: devolve o id da sessão nova
@@ -82,15 +85,26 @@ public class SessionService
 
         _db.Sessions.Remove(session);
         await _db.SaveChangesAsync();
+
+        // derruba também a conexão ao vivo, que não passa pelo ValidateAsync
+        _presence.AbortSession(sessionId);
     }
 
     // "sair de todos os outros lugares" (e depois de trocar a senha)
-    public async Task<int> EndOthersAsync(int userId, Guid currentSessionId) =>
-        await _db.Sessions
+    public async Task<int> EndOthersAsync(int userId, Guid currentSessionId)
+    {
+        var ended = await _db.Sessions
             .Where(s => s.UserId == userId && s.Id != currentSessionId)
             .ExecuteDeleteAsync();
 
+        _presence.AbortUser(userId, exceptSessionId: currentSessionId);
+        return ended;
+    }
+
     // logout: apaga a linha desta sessão (se ainda existir)
-    public async Task EndCurrentAsync(Guid sessionId) =>
+    public async Task EndCurrentAsync(Guid sessionId)
+    {
         await _db.Sessions.Where(s => s.Id == sessionId).ExecuteDeleteAsync();
+        _presence.AbortSession(sessionId);
+    }
 }

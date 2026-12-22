@@ -4,7 +4,6 @@ using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,22 +14,22 @@ namespace Kanbular.Api.Tests.Helpers;
 
 // Sobe a API inteira dentro do teste (sem abrir porta de rede nenhuma), com
 // três trocas pra ela não depender de nada de fora:
-// 1. o PostgreSQL vira um SQLite em memória;
+// 1. o PostgreSQL vira um SQLite num arquivo temporário (um por teste);
 // 2. a Cloudflare (captcha) vira uma resposta falsa;
 // 3. o ambiente é "Testing", então o user-secrets (com as chaves de verdade) não é lido.
 //
 // WebApplicationFactory<Program>: a ferramenta do ASP.NET pra isso; Program é o Program.cs.
 public class KanbularApiFactory : WebApplicationFactory<Program>
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:;Foreign Keys=True");
+    // Num arquivo, e não em memória, pra cada requisição ter a sua conexão, como
+    // no PostgreSQL: a conexão ao vivo faz várias requisições ao mesmo tempo, e
+    // uma conexão só não aguenta isso.
+    // Pooling=False: fecha o arquivo de verdade, senão não dá pra apagar no fim.
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"kanbular-test-{Guid.NewGuid():N}.db");
+    private string ConnectionString => $"DataSource={_file};Foreign Keys=True;Pooling=False";
 
     // false = a "Cloudflare" responde que é um robô
     public bool CaptchaPasses { get; set; } = true;
-
-    public KanbularApiFactory()
-    {
-        _connection.Open();
-    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -44,7 +43,7 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
             // tira o PostgreSQL que o Program.cs registrou e põe o SQLite no lugar
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
+            services.AddDbContext<AppDbContext>(options => options.UseSqlite(ConnectionString));
 
             // o CaptchaVerifier continua o mesmo; só a "internet" dele é falsa
             services.AddHttpClient<CaptchaVerifier>()
@@ -72,7 +71,16 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) _connection.Dispose();
+        if (!disposing) return;
+
+        try
+        {
+            File.Delete(_file);
+        }
+        catch (IOException)
+        {
+            // alguma conexão ainda fechando: o arquivo fica na pasta temporária
+        }
     }
 
     // HttpMessageHandler: a peça que de fato manda a requisição pela rede.

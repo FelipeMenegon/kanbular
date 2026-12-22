@@ -10,15 +10,26 @@ public record UpdateProjectRequest(string Name, string Color, string Style, bool
 public record CreateColumnRequest(string Name, string Color);
 public record UpdateColumnRequest(string Name, string Color);
 
+// PUT /api/projects/5/columns/12/sort  { "sort": "manual" }
+public record SortColumnRequest(string Sort);
+
+// PUT /api/projects/5/favorite  { "favorite": true }: vale só pra quem pediu
+public record FavoriteRequest(bool Favorite);
+
 // PUT /api/projects/5/members/7/permissions: substitui as permissões anteriores.
 // BlockedColumnIds: colunas em que a pessoa não pode mexer (vazia = mexe em
-// todas). Admin mexe em todas, então a lista é ignorada.
-public record MemberPermissionsRequest(bool IsAdmin, List<int> BlockedColumnIds);
+// todas). Admin mexe em todas, então a lista é ignorada. CanInvite só vale pra
+// admin: membro comum não convida.
+public record MemberPermissionsRequest(bool IsAdmin, List<int> BlockedColumnIds, bool CanInvite = false);
 
 // ---------- o que sai (responses) ----------
 
-// o que a API devolve sobre um projeto. Sem o OwnerId: o front só recebe os
-// projetos de quem está logado, então não precisa saber de quem são.
+// O que a API devolve sobre um projeto, do ponto de vista de quem pediu.
+//   Role              o papel de quem pediu: "owner", "admin" ou "member"
+//   CanInvite         quem pediu pode convidar gente
+//   BlockedColumnIds  colunas em que quem pediu só visualiza
+//   People            todos do projeto, o dono primeiro
+//   Invites           convites sem resposta (só vêm pra quem pode convidar)
 public record ProjectResponse(
     int Id,
     string Name,
@@ -27,21 +38,33 @@ public record ProjectResponse(
     bool Favorite,
     DateTime CreatedAt,
     bool IsMain,
-    List<ColumnResponse> Columns)
+    List<ColumnResponse> Columns,
+    string Role,
+    bool CanInvite,
+    List<int> BlockedColumnIds,
+    List<ProjectPersonResponse> People,
+    List<PendingInviteResponse> Invites);
+
+public static class ProjectRoles
 {
-    public static ProjectResponse From(Project project) => new(
-        project.Id,
-        project.Name,
-        project.Color,
-        project.Style,
-        project.Favorite,
-        project.CreatedAt,
-        project.IsMain,
-        project.Columns.OrderBy(c => c.Position).Select(ColumnResponse.From).ToList());
+    public const string Owner = "owner";
+    public const string Admin = "admin";
+    public const string Member = "member";
 }
 
-public record ColumnResponse(int Id, int ProjectId, string Key, string Name, string Color, int Position)
+// Uma pessoa do projeto. CanInvite e BlockedColumnIds só vêm pra quem cuida das
+// pessoas (dono e admins); os outros não precisam saber das permissões alheias.
+public record ProjectPersonResponse(
+    int UserId,
+    string Name,
+    AvatarResponse Avatar,
+    string Role,
+    DateTime Since,
+    bool CanInvite,
+    List<int> BlockedColumnIds);
+
+public record ColumnResponse(int Id, int ProjectId, string Key, string Name, string Color, int Position, string Sort)
 {
     public static ColumnResponse From(BoardColumn column) =>
-        new(column.Id, column.ProjectId, column.Key, column.Name, column.Color, column.Position);
+        new(column.Id, column.ProjectId, column.Key, column.Name, column.Color, column.Position, column.Sort);
 }

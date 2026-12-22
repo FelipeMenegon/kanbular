@@ -2,6 +2,7 @@ using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Realtime;
 using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,19 +12,27 @@ namespace Kanbular.Api.Services;
 // IFormFile é o arquivo que veio no upload (multipart), já pronto pra ler.
 public class AttachmentService
 {
+    private const string TaskNotFound = "Task não encontrada.";
+
     private readonly AppDbContext _db;
+    private readonly IBoardNotifier _notifier;
+    private readonly ActivityService _activities;
     private readonly ILogger<AttachmentService> _logger;
 
-    public AttachmentService(AppDbContext db, ILogger<AttachmentService> logger)
+    public AttachmentService(
+        AppDbContext db, IBoardNotifier notifier, ActivityService activities, ILogger<AttachmentService> logger)
     {
         _db = db;
+        _notifier = notifier;
+        _activities = activities;
         _logger = logger;
     }
 
     // só a lista de anexos; as imagens da descrição aparecem no próprio texto
     public async Task<List<AttachmentResponse>> GetForTaskAsync(int userId, int taskId)
     {
-        await EnsureTaskExistsAsync(userId, taskId);
+        if (!await _db.VisibleTasks(userId).AnyAsync(t => t.Id == taskId))
+            throw new NotFoundException(TaskNotFound);
 
         // o Select escolhe as colunas na própria consulta: os bytes (Data) nem saem do banco
         return await _db.Attachments
@@ -36,7 +45,7 @@ public class AttachmentService
     // um arquivo por chamada, na lista de anexos da task
     public async Task<AttachmentResponse> UploadAsync(int userId, int taskId, IFormFile file)
     {
-        await EnsureTaskExistsAsync(userId, taskId);
+        var (task, access) = await FindEditableTaskAsync(userId, taskId);
 
         var (fileName, contentType) = Validate(file);
 
@@ -44,7 +53,12 @@ public class AttachmentService
         if (count >= AttachmentRules.MaxFilesPerTask)
             throw new BadRequestException($"Limite de {AttachmentRules.MaxFilesPerTask} anexos por tarefa.");
 
-        return await SaveAsync(userId, file, fileName, contentType, taskId, inline: false);
+        var activity = await _activities.RecordAsync(access, ActivityTypes.Attached, task);
+        var saved = await SaveAsync(userId, file, fileName, contentType, taskId, inline: false);
+
+        _notifier.AttachmentsChanged(access.ProjectId, taskId);
+        await _activities.PublishAsync(access, activity);
+        return saved;
     }
 
     // Imagem colada na descrição. Sobe na hora do Ctrl+V, ainda sem task: é ligada
@@ -61,7 +75,7 @@ public class AttachmentService
 
     public async Task<AttachmentFile> GetFileAsync(int userId, int id)
     {
-        var attachment = await _db.AttachmentsOf(userId).FirstOrDefaultAsync(a => a.Id == id)
+        var attachment = await _db.VisibleAttachments(userId).AsNoTracking().FirstOrDefaultAsync(a => a.Id == id)
             ?? throw new NotFoundException("Anexo não encontrado.");
 
         return new AttachmentFile(attachment.FileName, attachment.ContentType, attachment.Data);
@@ -69,18 +83,34 @@ public class AttachmentService
 
     public async Task DeleteAsync(int userId, int id)
     {
-        var deleted = await _db.AttachmentsOf(userId).Where(a => a.Id == id).ExecuteDeleteAsync();
-        if (deleted == 0) throw new NotFoundException("Anexo não encontrado.");
+        // sem os bytes: só pra saber de que task é
+        var attachment = await _db.VisibleAttachments(userId)
+            .Where(a => a.Id == id)
+            .Select(a => new { a.TaskId })
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException("Anexo não encontrado.");
+
+        // quem só visualiza a coluna vê o anexo, mas não apaga
+        ProjectAccess? access = null;
+        if (attachment.TaskId is { } taskId) (_, access) = await FindEditableTaskAsync(userId, taskId);
+
+        await _db.Attachments.Where(a => a.Id == id).ExecuteDeleteAsync();
+        if (access is not null) _notifier.AttachmentsChanged(access.ProjectId, attachment.TaskId!.Value);
 
         _logger.LogInformation("Anexo {AttachmentId} excluído pelo usuário {UserId}", id, userId);
     }
 
     // ---------- ajudantes ----------
 
-    private async Task EnsureTaskExistsAsync(int userId, int taskId)
+    // a task e o acesso, se a pessoa puder mexer na coluna em que ela está
+    private async Task<(TaskItem Task, ProjectAccess Access)> FindEditableTaskAsync(int userId, int taskId)
     {
-        if (!await _db.TasksOf(userId).AnyAsync(t => t.Id == taskId))
-            throw new NotFoundException("Task não encontrada.");
+        var task = await _db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == taskId)
+            ?? throw new NotFoundException(TaskNotFound);
+
+        var access = await _db.GetAccessAsync(userId, task.ProjectId, TaskNotFound);
+        access.EnsureCanEdit(task.Status);
+        return (task, access);
     }
 
     // (string, string): devolve dois valores de uma vez (uma "tupla")

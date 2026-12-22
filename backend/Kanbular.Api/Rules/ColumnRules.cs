@@ -10,6 +10,12 @@ public static class ColumnRules
     // na ordem do arco-íris (a mesma do menu no front)
     public static readonly string[] Colors = ["gray", "red", "amber", "green", "teal", "blue", "purple", "pink"];
 
+    // ordem das tasks na coluna. Arrastar uma task deixa a coluna em "manual"
+    public const string SortNewest = "newest";
+    public const string SortOldest = "oldest";
+    public const string SortManual = "manual";
+    public static readonly string[] Sorts = [SortNewest, SortOldest, SortManual];
+
     // as colunas com que todo projeto começa (e as únicas do projeto principal)
     public static readonly (string Key, string Name, string Color)[] Defaults =
     [

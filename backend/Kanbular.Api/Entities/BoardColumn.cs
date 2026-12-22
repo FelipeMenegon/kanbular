@@ -1,3 +1,5 @@
+using Kanbular.Api.Rules;
+
 namespace Kanbular.Api.Entities;
 
 // Uma coluna do quadro de um projeto. A task guarda a Key da coluna em que
@@ -18,4 +20,8 @@ public class BoardColumn
 
     // ordem da esquerda pra direita
     public int Position { get; set; }
+
+    // como as tasks aparecem: "newest", "oldest" ou "manual" (ver ColumnRules).
+    // Fica na coluna, e não em cada navegador, pra todo mundo ver a mesma ordem.
+    public string Sort { get; set; } = ColumnRules.SortNewest;
 }

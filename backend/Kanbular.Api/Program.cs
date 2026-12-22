@@ -3,6 +3,7 @@ using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Realtime;
 using Kanbular.Api.Rules;
 using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -32,6 +33,19 @@ builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<AttachmentService>();
 builder.Services.AddScoped<CollaborationService>();
+builder.Services.AddScoped<ProjectInviteService>();
+builder.Services.AddScoped<ActivityService>();
+builder.Services.AddHostedService<ActivityCleanup>();
+
+// Ao vivo (ver a pasta Realtime). AddSingleton = um objeto só pro servidor
+// inteiro: o PresenceTracker precisa lembrar de todas as conexões.
+builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<IBoardNotifier, BoardNotifier>();
+builder.Services.AddSignalR(options =>
+{
+    // o front só manda pedidos minúsculos ("abri o quadro 5")
+    options.MaximumReceiveMessageSize = 4 * 1024;
+});
 
 // quem faz o hash das senhas (o AuthService recebe pronto pelo construtor)
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -205,6 +219,12 @@ app.UseHttpsRedirection();
 
 app.UseCors("Angular");
 
+// O CORS não vale pra WebSocket: sem esta lista, outro site poderia tentar abrir
+// a conexão ao vivo em nome de quem está logado.
+var webSockets = new WebSocketOptions();
+webSockets.AllowedOrigins.Add(frontendUrl);
+app.UseWebSockets(webSockets);
+
 app.UseRateLimiter();
 
 app.UseAuthentication();
@@ -212,5 +232,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// CloseOnAuthenticationExpiration: quando o cookie vence, a conexão cai junto
+app.MapHub<BoardHub>("/api/hub", options => options.CloseOnAuthenticationExpiration = true);
 
 app.Run();

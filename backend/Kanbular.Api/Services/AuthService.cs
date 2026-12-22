@@ -2,6 +2,7 @@ using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Realtime;
 using Kanbular.Api.Rules;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,14 +29,23 @@ public class AuthService
 
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _hasher;
+    private readonly IBoardNotifier _notifier;
+    private readonly PresenceTracker _presence;
     private readonly ILogger<AuthService> _logger;
 
     // IPasswordHasher<User>: quem faz o hash da senha. Vem pronto do Program.cs
     // (injeção de dependência), em vez de cada método criar o seu com "new".
-    public AuthService(AppDbContext db, IPasswordHasher<User> hasher, ILogger<AuthService> logger)
+    public AuthService(
+        AppDbContext db,
+        IPasswordHasher<User> hasher,
+        IBoardNotifier notifier,
+        PresenceTracker presence,
+        ILogger<AuthService> logger)
     {
         _db = db;
         _hasher = hasher;
+        _notifier = notifier;
+        _presence = presence;
         _logger = logger;
     }
 
@@ -103,21 +113,52 @@ public class AuthService
         return user is null ? null : UserResponse.From(user);
     }
 
-    // nome completo, nome público, pronomes e cargo. Campo null fica como está.
+    // nomes, pronomes, cargo e avatar. Campo null fica como está.
     public async Task<UserResponse> UpdateProfileAsync(int userId, UpdateProfileRequest request)
     {
-        if (AuthRules.ValidateProfile(request.Name, request.DisplayName, request.Pronouns, request.JobTitle) is { } error)
+        if ((AuthRules.ValidateProfile(request.Name, request.DisplayName, request.Pronouns, request.JobTitle)
+                ?? AvatarRules.ValidateColor(request.AvatarColor)) is { } error)
             throw new BadRequestException(error);
 
+        byte[] photo = [];
+        var photoType = "";
+        if (!string.IsNullOrEmpty(request.Photo)
+            && AvatarRules.ParsePhoto(request.Photo, out photo, out photoType) is { } photoError)
+            throw new BadRequestException(photoError);
+
         var user = await FindUserAsync(userId);
+        var before = (user.Name, user.DisplayName, user.AvatarColor, user.PhotoId);
 
         user.Name = request.Name.Trim();
         user.DisplayName = request.DisplayName?.Trim() ?? user.DisplayName;
         user.Pronouns = request.Pronouns?.Trim() ?? user.Pronouns;
         user.JobTitle = request.JobTitle?.Trim() ?? user.JobTitle;
+        user.AvatarColor = request.AvatarColor ?? user.AvatarColor;
+        if (request.Photo is not null)
+        {
+            var hasPhoto = photo.Length > 0;
+            user.PhotoId = hasPhoto ? Guid.NewGuid() : null;
+            user.Photo = hasPhoto ? photo : null;
+            user.PhotoType = hasPhoto ? photoType : null;
+        }
         await _db.SaveChangesAsync();
 
+        // o que os outros veem mudou: a tela deles atualiza na hora
+        if (before != (user.Name, user.DisplayName, user.AvatarColor, user.PhotoId)) await NotifyWhoSeesAsync(userId);
+
         return UserResponse.From(user);
+    }
+
+    // a foto de alguém, pelo id sorteado
+    public async Task<(byte[] Data, string ContentType)> GetPhotoAsync(Guid photoId)
+    {
+        var photo = await _db.Users
+            .Where(u => u.PhotoId == photoId)
+            .Select(u => new { u.Photo, u.PhotoType })
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException("Foto não encontrada.");
+
+        return (photo.Photo!, photo.PhotoType!);
     }
 
     // Senha errada aqui é 400, não 401: o 401 faria o front achar que a
@@ -216,13 +257,69 @@ public class AuthService
             throw new BadRequestException("Digite o e-mail da conta para confirmar", code: "email");
         }
 
+        // antes de apagar, anota quem precisa saber: depois as ligações já sumiram
+        var owned = await _db.ProjectMembers
+            .Where(m => _db.Projects.Any(p => p.Id == m.ProjectId && p.OwnerId == userId))
+            .Select(m => new { m.ProjectId, m.UserId })
+            .ToListAsync();
+        var coworkers = await _db.VisibleProjects(userId)
+            .Where(p => p.OwnerId != userId)
+            .Select(p => p.OwnerId)
+            .Union(_db.ProjectMembers
+                .Where(m => m.UserId != userId
+                    && _db.ProjectMembers.Any(mine => mine.ProjectId == m.ProjectId && mine.UserId == userId))
+                .Select(m => m.UserId))
+            .ToListAsync();
+        var collaborators = await CollaboratorIdsAsync(userId);
+        var invited = await _db.ProjectInvites
+            .Where(i => i.InviterId == userId || _db.Projects.Any(p => p.Id == i.ProjectId && p.OwnerId == userId))
+            .Select(i => i.InviteeId)
+            .Distinct()
+            .ToListAsync();
+
         _db.Users.Remove(user);
         await _db.SaveChangesAsync();
+
+        _presence.AbortUser(userId);
+        foreach (var project in owned.GroupBy(m => m.ProjectId))
+            _notifier.RemovedFromProject(project.Key, project.Select(m => m.UserId).ToList());
+        _notifier.ProjectsChanged(coworkers);
+        _notifier.CollaboratorsChanged([.. collaborators]);
+        invited.ForEach(_notifier.InvitesChanged);
 
         _logger.LogInformation("Conta {UserId} excluída pela própria pessoa", userId);
     }
 
     // ---------- ajudantes (private: só esta classe usa) ----------
+
+    // com quem a pessoa colabora ou tem pedido sem resposta
+    private Task<List<int>> CollaboratorIdsAsync(int userId) =>
+        _db.Collaborations
+            .Where(c => c.RequesterId == userId || c.AddresseeId == userId)
+            .Select(c => c.RequesterId == userId ? c.AddresseeId : c.RequesterId)
+            .ToListAsync();
+
+    // todo mundo que tem esta pessoa em alguma lista: a dos projetos (como membro
+    // ou convidada), a de colaboradores e a de convites que ela mandou
+    private async Task NotifyWhoSeesAsync(int userId)
+    {
+        var projectIds = await _db.VisibleProjects(userId).Select(p => p.Id)
+            .Union(_db.ProjectInvites.Where(i => i.InviteeId == userId).Select(i => i.ProjectId))
+            .ToListAsync();
+        var people = await _db.Projects.Where(p => projectIds.Contains(p.Id)).Select(p => p.OwnerId)
+            .Union(_db.ProjectMembers.Where(m => projectIds.Contains(m.ProjectId)).Select(m => m.UserId))
+            .Where(id => id != userId)
+            .ToListAsync();
+        var invited = await _db.ProjectInvites
+            .Where(i => i.InviterId == userId)
+            .Select(i => i.InviteeId)
+            .Distinct()
+            .ToListAsync();
+
+        _notifier.ProjectsChanged(people);
+        _notifier.CollaboratorsChanged([.. await CollaboratorIdsAsync(userId)]);
+        invited.ForEach(_notifier.InvitesChanged);
+    }
 
     // a pessoa está logada, mas a conta pode ter sido apagada nesse meio tempo
     private async Task<User> FindUserAsync(int userId) =>

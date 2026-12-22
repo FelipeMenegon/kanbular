@@ -3,14 +3,13 @@ using Kanbular.Api.Errors;
 using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kanbular.Api.Tests.Services;
 
 public class CollaborationServiceTests
 {
     private static CollaborationService CreateService(TestDatabase database) =>
-        new(database.CreateContext(), NullLogger<CollaborationService>.Instance);
+        database.Collaboration();
 
     // Ana e Bia, e o código da Bia (pra Ana mandar o pedido)
     private static async Task<(int Ana, int Bia, string BiaCode)> AnaAndBiaAsync(TestDatabase database)

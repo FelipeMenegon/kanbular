@@ -10,11 +10,14 @@ public record LoginRequest(string Email, string Password, string? CaptchaToken =
 
 // PUT /api/auth/me: o que dá pra mudar no próprio perfil.
 // Campo que não vier (null) fica como está.
+// Photo: a imagem como data URL ("data:image/webp;base64,..."); "" = tirar a foto
 public record UpdateProfileRequest(
     string Name,
     string? DisplayName = null,
     string? Pronouns = null,
-    string? JobTitle = null);
+    string? JobTitle = null,
+    string? AvatarColor = null,
+    string? Photo = null);
 
 // PUT /api/auth/me/password
 // CurrentPassword: obrigatória se a conta já tem senha; conta do Google sem
@@ -32,6 +35,9 @@ public record DeleteAccountRequest(string? Password = null, string? Email = null
 
 // o que a API devolve sobre o usuário (nunca o hash da senha).
 // HasPassword: o front mostra "Criar senha" em vez de "Trocar senha"
+// AvatarColor: "" = a pessoa nunca salvou o avatar
+// Photo: a própria foto vem inteira (data URL), porque a lista de "Trocar conta"
+// guarda ela no navegador. Pros outros vai só o endereço (ver AvatarResponse).
 public record UserResponse(
     int Id,
     string Name,
@@ -39,7 +45,9 @@ public record UserResponse(
     string Pronouns,
     string JobTitle,
     string Email,
-    bool HasPassword)
+    bool HasPassword,
+    string AvatarColor,
+    string? Photo)
 {
     public static UserResponse From(User user) => new(
         user.Id,
@@ -48,7 +56,9 @@ public record UserResponse(
         user.Pronouns,
         user.JobTitle,
         user.Email,
-        !string.IsNullOrEmpty(user.PasswordHash));
+        !string.IsNullOrEmpty(user.PasswordHash),
+        user.AvatarColor,
+        user.Photo is null ? null : $"data:{user.PhotoType};base64,{Convert.ToBase64String(user.Photo)}");
 }
 
 // uma sessão conectada (GET /api/auth/me/sessions).

@@ -86,7 +86,7 @@ public class AuthController : ControllerBase
         return user;
     }
 
-    // PUT /api/auth/me: nome completo, nome público, pronomes e cargo
+    // PUT /api/auth/me: nomes, pronomes, cargo, cor do avatar e foto
     [Authorize]
     [HttpPut("me")]
     public async Task<UserResponse> UpdateMe(UpdateProfileRequest request)

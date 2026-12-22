@@ -2,6 +2,7 @@ using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Realtime;
 using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,11 +15,13 @@ public class CollaborationService
     private const string CodeNotFound = "Nenhum usuário com esse código";
 
     private readonly AppDbContext _db;
+    private readonly IBoardNotifier _notifier;
     private readonly ILogger<CollaborationService> _logger;
 
-    public CollaborationService(AppDbContext db, ILogger<CollaborationService> logger)
+    public CollaborationService(AppDbContext db, IBoardNotifier notifier, ILogger<CollaborationService> logger)
     {
         _db = db;
+        _notifier = notifier;
         _logger = logger;
     }
 
@@ -70,7 +73,9 @@ public class CollaborationService
     public async Task<CollabInviteResponse> GetInviteAsync(int userId, string code)
     {
         var target = await FindByCodeAsync(userId, code);
-        return new CollabInviteResponse(CollabRules.PublicName(target.Name, target.DisplayName));
+        return new CollabInviteResponse(
+            CollabRules.PublicName(target.Name, target.DisplayName),
+            AvatarResponse.From(target.Name, target.AvatarColor, target.PhotoId));
     }
 
     public async Task<SendCollabResponse> SendRequestAsync(int userId, string code)
@@ -94,6 +99,7 @@ public class CollaborationService
             // a outra pessoa já tinha pedido: os dois querem, então aceita
             existing.AcceptedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync();
+            _notifier.CollaboratorsChanged(userId, target.Id);
 
             _logger.LogInformation("Usuários {UserId} e {OtherId} viraram colaboradores (pedido mútuo)", userId, target.Id);
             return new SendCollabResponse(name, Accepted: true);
@@ -101,6 +107,7 @@ public class CollaborationService
 
         _db.Collaborations.Add(new Collaboration { RequesterId = userId, AddresseeId = target.Id });
         await _db.SaveChangesAsync();
+        _notifier.CollaboratorsChanged(userId, target.Id);
 
         _logger.LogInformation("Usuário {UserId} pediu colaboração ao usuário {OtherId}", userId, target.Id);
         return new SendCollabResponse(name, Accepted: false);
@@ -115,6 +122,7 @@ public class CollaborationService
 
         request.AcceptedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        _notifier.CollaboratorsChanged(request.RequesterId, request.AddresseeId);
 
         _logger.LogInformation("Usuário {UserId} aceitou a solicitação {RequestId}", userId, requestId);
     }
@@ -140,7 +148,26 @@ public class CollaborationService
             .ToListAsync();
         _db.ProjectMembers.RemoveRange(memberships);
 
+        // e os convites de projeto sem resposta entre os dois deixam de valer.
+        // Quem saiu de um projeto também não pode deixar convites dele pra trás
+        var membershipIds = memberships.Select(m => m.Id).ToList();
+        var invites = await _db.ProjectInvites
+            .Where(i => (i.InviterId == a && i.InviteeId == b)
+                || (i.InviterId == b && i.InviteeId == a)
+                || _db.ProjectMembers.Any(m => membershipIds.Contains(m.Id)
+                    && m.ProjectId == i.ProjectId && m.UserId == i.InviterId))
+            .ToListAsync();
+        _db.ProjectInvites.RemoveRange(invites);
+
         await _db.SaveChangesAsync();
+
+        _notifier.CollaboratorsChanged(a, b);
+        foreach (var membership in memberships)
+            _notifier.RemovedFromProject(membership.ProjectId, [membership.UserId]);
+        foreach (var inviteeId in invites.Select(i => i.InviteeId).Distinct())
+            _notifier.InvitesChanged(inviteeId);
+        await NotifyPeopleOfAsync(
+            [.. memberships.Select(m => m.ProjectId), .. invites.Select(i => i.ProjectId)]);
 
         _logger.LogInformation("Usuário {UserId} removeu a solicitação/colaboração {RequestId}", userId, requestId);
     }
@@ -187,13 +214,9 @@ public class CollaborationService
             })
             .ToListAsync();
 
-        // os nomes dos colaboradores e dos donos dos projetos (que podem ser outras pessoas).
-        // Select: busca só as colunas que a lista usa (nunca o hash da senha)
+        // nome e avatar dos colaboradores e dos donos dos projetos (que podem ser outras pessoas)
         var peopleIds = otherIds.Concat(myProjects.Select(p => p.OwnerId)).Distinct().ToList();
-        var names = await _db.Users
-            .Where(u => peopleIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.Name, u.DisplayName })
-            .ToDictionaryAsync(u => u.Id, u => CollabRules.PublicName(u.Name, u.DisplayName));
+        var people = await _db.Users.Where(u => peopleIds.Contains(u.Id)).ToPublicPeopleAsync();
 
         List<SharedProjectResponse> SharedWith(int otherId) => myProjects
             .Where(p => p.OwnerId == otherId || p.Members.Any(m => m.UserId == otherId))
@@ -207,7 +230,7 @@ public class CollaborationService
                     p.Color,
                     p.Style,
                     mine,
-                    Owner: names[p.OwnerId],
+                    Owner: people[p.OwnerId].Name,
                     MemberSince: member?.AddedAt,
                     IsAdmin: mine && member is { IsAdmin: true },
                     BlockedColumnIds: mine && member is not null ? member.BlockedColumnIds : []);
@@ -217,8 +240,9 @@ public class CollaborationService
         CollabPersonResponse ToPerson(Collaboration c)
         {
             var otherId = c.RequesterId == userId ? c.AddresseeId : c.RequesterId;
+            var (name, avatar) = people[otherId];
             var projects = c.AcceptedAt is null ? [] : SharedWith(otherId);
-            return new CollabPersonResponse(c.Id, otherId, names[otherId], c.AcceptedAt ?? c.CreatedAt, projects);
+            return new CollabPersonResponse(c.Id, otherId, name, avatar, c.AcceptedAt ?? c.CreatedAt, projects);
         }
 
         return new CollabOverviewResponse(
@@ -228,6 +252,17 @@ public class CollaborationService
     }
 
     // ---------- ajudantes ----------
+
+    // a lista de pessoas destes projetos mudou: avisa quem ficou neles
+    private async Task NotifyPeopleOfAsync(List<int> projectIds)
+    {
+        if (projectIds.Count == 0) return;
+
+        var people = await _db.Projects.Where(p => projectIds.Contains(p.Id)).Select(p => p.OwnerId)
+            .Union(_db.ProjectMembers.Where(m => projectIds.Contains(m.ProjectId)).Select(m => m.UserId))
+            .ToListAsync();
+        _notifier.ProjectsChanged(people);
+    }
 
     private async Task<User> FindUserAsync(int userId) =>
         await _db.Users.FindAsync(userId) ?? throw new UnauthorizedException("A conta não existe mais.");

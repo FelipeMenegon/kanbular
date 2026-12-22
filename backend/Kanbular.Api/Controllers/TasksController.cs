@@ -37,33 +37,27 @@ public class TasksController : ControllerBase
         return await _tasks.GetEventsAsync(UserId, projectId);
     }
 
+    // As três mudanças respondem o que mudou no quadro (BoardEvent), o mesmo que
+    // os outros recebem ao vivo.
+
     // POST /api/tasks
     [HttpPost]
-    public async Task<TaskResponse> Create(CreateTaskRequest request)
+    public async Task<BoardEvent> Create(CreateTaskRequest request)
     {
         return await _tasks.CreateAsync(UserId, request);
     }
 
-    // PUT /api/tasks/5
+    // PUT /api/tasks/5  { "title": "Novo" }: só os campos que mudaram
     [HttpPut("{id}")]
-    public async Task<TaskResponse> Update(int id, UpdateTaskRequest request)
+    public async Task<BoardEvent> Update(int id, UpdateTaskRequest request)
     {
         return await _tasks.UpdateAsync(UserId, id, request);
     }
 
-    // PUT /api/tasks/reorder
-    [HttpPut("reorder")]
-    public async Task<IActionResult> Reorder(ReorderColumnRequest request)
-    {
-        await _tasks.ReorderAsync(UserId, request);
-        return NoContent();
-    }
-
-    // PUT /api/tasks/5/move
+    // PUT /api/tasks/5/move  { "status": "todo", "beforeId": 8 }
     [HttpPut("{id}/move")]
-    public async Task<IActionResult> Move(int id, MoveTaskRequest request)
+    public async Task<BoardEvent> Move(int id, MoveTaskRequest request)
     {
-        await _tasks.MoveAsync(UserId, id, request);
-        return NoContent();
+        return await _tasks.MoveAsync(UserId, id, request);
     }
 }

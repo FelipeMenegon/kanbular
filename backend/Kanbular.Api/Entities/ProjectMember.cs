@@ -15,5 +15,12 @@ public class ProjectMember
     // sempre admin, sem precisar de linha aqui
     public bool IsAdmin { get; set; }
 
+    // Admin que pode convidar gente pro projeto: quem liga e desliga é o dono.
+    // Membro comum nunca convida, então aqui é sempre false pra ele.
+    public bool CanInvite { get; set; }
+
+    // favorito desta pessoa (o do dono fica em Project.Favorite)
+    public bool Favorite { get; set; }
+
     public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 }

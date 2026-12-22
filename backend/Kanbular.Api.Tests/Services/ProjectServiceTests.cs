@@ -3,7 +3,6 @@ using Kanbular.Api.Errors;
 using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kanbular.Api.Tests.Services;
 
@@ -11,12 +10,11 @@ namespace Kanbular.Api.Tests.Services;
 // Cada teste segue o roteiro "Arrange, Act, Assert": prepara, executa, confere.
 public class ProjectServiceTests
 {
-    // NullLogger: um logger que joga tudo fora (no teste ninguém lê o log)
     private static ProjectService CreateService(TestDatabase database) =>
-        new(database.CreateContext(), NullLogger<ProjectService>.Instance);
+        database.Projects();
 
     private static TaskService CreateTaskService(TestDatabase database) =>
-        new(database.CreateContext(), NullLogger<TaskService>.Instance);
+        database.Tasks();
 
     [Fact]
     public async Task A_new_project_starts_with_the_four_default_columns()
@@ -89,10 +87,10 @@ public class ProjectServiceTests
         var tasks = CreateTaskService(database);
 
         // "Já em A Fazer" vai pra coluna todo; as outras duas ficam no backlog
-        var already = await tasks.CreateAsync(userId, new(project.Id, "Já em A Fazer", "", "low"));
-        await tasks.MoveAsync(userId, already.Id, new MoveTaskRequest("todo", 0));
-        var first = await tasks.CreateAsync(userId, new(project.Id, "Primeira", "", "low"));
-        var second = await tasks.CreateAsync(userId, new(project.Id, "Segunda", "", "low"));
+        var already = (await tasks.CreateAsync(userId, new(project.Id, "Já em A Fazer", "", "low"))).Tasks[0];
+        await tasks.MoveAsync(userId, already.Id, new MoveTaskRequest("todo"));
+        var first = (await tasks.CreateAsync(userId, new(project.Id, "Primeira", "", "low"))).Tasks[0];
+        var second = (await tasks.CreateAsync(userId, new(project.Id, "Segunda", "", "low"))).Tasks[0];
 
         var backlog = project.Columns.Single(c => c.Key == "backlog");
         await CreateService(database).DeleteColumnAsync(userId, project.Id, backlog.Id, moveTo: "todo");

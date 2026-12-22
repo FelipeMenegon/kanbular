@@ -4,7 +4,6 @@ using Kanbular.Api.Errors;
 using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kanbular.Api.Tests.Services;
 
@@ -12,7 +11,7 @@ namespace Kanbular.Api.Tests.Services;
 public class ProjectMembersTests
 {
     private static ProjectService CreateService(TestDatabase database) =>
-        new(database.CreateContext(), NullLogger<ProjectService>.Instance);
+        database.Projects();
 
     // projeto da Ana, com a Bia como membro
     private static async Task<(int Ana, int Bia, ProjectResponse Project)> SharedProjectAsync(TestDatabase database)

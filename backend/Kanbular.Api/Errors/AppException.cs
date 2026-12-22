@@ -39,6 +39,16 @@ public class UnauthorizedException : AppException
     }
 }
 
+// 403: a pessoa participa do projeto, mas não pode fazer isso (coluna bloqueada,
+// ação só do dono...). Quem nem participa recebe 404, pra não saber que existe.
+public class ForbiddenException : AppException
+{
+    public ForbiddenException(string message)
+        : base(message, StatusCodes.Status403Forbidden)
+    {
+    }
+}
+
 // 404: não existe, ou é de outra pessoa (pra ela, é como se não existisse)
 public class NotFoundException : AppException
 {

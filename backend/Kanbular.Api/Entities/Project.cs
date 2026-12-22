@@ -5,8 +5,8 @@ public class Project
 {
     public int Id { get; set; }
 
-    // dono do projeto (Users.Id): só ele vê o projeto, as tasks e os anexos.
-    // Não vai pro front: o ProjectResponse (Dtos) não tem esse campo.
+    // dono do projeto (Users.Id). Quem mais participa está em ProjectMember; o
+    // que cada um pode fazer é decidido no Data/ProjectAccess.cs.
     public int OwnerId { get; set; }
 
     public string Name { get; set; } = "";
@@ -15,6 +15,7 @@ public class Project
     public string Color { get; set; } = "purple";
     public string Style { get; set; } = "gradient";
 
+    // favorito do dono; o de cada membro fica no ProjectMember dele
     public bool Favorite { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -25,4 +26,8 @@ public class Project
 
     // colunas do quadro, da esquerda pra direita
     public List<BoardColumn> Columns { get; set; } = [];
+
+    // Aumenta 1 a cada mudança no quadro (ver Data/BoardWrite.cs). Vai junto em
+    // cada aviso ao vivo: quem recebe a 8 sem ter visto a 7 sabe que perdeu algo.
+    public long Version { get; set; }
 }

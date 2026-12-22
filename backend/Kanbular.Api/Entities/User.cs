@@ -16,6 +16,16 @@ public class User
     // cargo, ex.: "Desenvolvedora front-end" (opcional)
     public string JobTitle { get; set; } = "";
 
+    // Avatar: a foto ou, sem ela, as iniciais sobre esta cor. Vazia = nunca salvou
+    // (vale AvatarRules.DefaultColor).
+    public string AvatarColor { get; set; } = "";
+
+    // PhotoId é o que aparece no endereço da foto: sorteado de novo a cada troca,
+    // pro navegador dos outros nunca mostrar a antiga. null = sem foto
+    public Guid? PhotoId { get; set; }
+    public byte[]? Photo { get; set; }
+    public string? PhotoType { get; set; } // ex.: "image/webp"
+
     public string Email { get; set; } = "";
 
     // vazio = conta criada pelo Google, que ainda não tem senha

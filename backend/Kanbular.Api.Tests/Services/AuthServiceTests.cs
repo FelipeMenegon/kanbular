@@ -6,14 +6,13 @@ using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kanbular.Api.Tests.Services;
 
 public class AuthServiceTests
 {
     private static AuthService CreateService(TestDatabase database) =>
-        new(database.CreateContext(), new PasswordHasher<User>(), NullLogger<AuthService>.Instance);
+        database.Auth();
 
     [Fact]
     public async Task The_database_keeps_a_hash_never_the_password()

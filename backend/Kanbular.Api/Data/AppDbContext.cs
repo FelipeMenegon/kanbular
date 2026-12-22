@@ -20,6 +20,9 @@ public class AppDbContext : DbContext
     public DbSet<Collaboration> Collaborations => Set<Collaboration>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
     public DbSet<MemberBlockedColumn> MemberBlockedColumns => Set<MemberBlockedColumn>();
+    public DbSet<ProjectInvite> ProjectInvites => Set<ProjectInvite>();
+    public DbSet<ProjectActivity> Activities => Set<ProjectActivity>();
+    public DbSet<ActivityRead> ActivityReads => Set<ActivityRead>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +32,9 @@ public class AppDbContext : DbContext
             entity.Property(u => u.DisplayName).HasMaxLength(AuthRules.DisplayNameMaxLength);
             entity.Property(u => u.Pronouns).HasMaxLength(AuthRules.PronounsMaxLength);
             entity.Property(u => u.JobTitle).HasMaxLength(AuthRules.JobTitleMaxLength);
+            entity.Property(u => u.AvatarColor).HasMaxLength(20);
+            entity.Property(u => u.PhotoType).HasMaxLength(20);
+            entity.HasIndex(u => u.PhotoId).IsUnique(); // busca de GET /api/photos/{id}
 
             // índice único: o banco recusa dois usuários com o mesmo código.
             // É ele que garante "não pode repetir" (o sorteio só torna raro).
@@ -138,8 +144,73 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<ProjectInvite>(entity =>
+        {
+            // apagar o projeto, ou qualquer uma das duas pessoas, apaga o convite
+            entity.HasOne<Project>()
+                .WithMany()
+                .HasForeignKey(i => i.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(i => i.InviterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(i => i.InviteeId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // um convite por pessoa em cada projeto, mesmo se dois admins
+            // convidarem ao mesmo tempo
+            entity.HasIndex(i => new { i.ProjectId, i.InviteeId }).IsUnique();
+
+            // "convites que eu recebi"
+            entity.HasIndex(i => i.InviteeId);
+        });
+
+        modelBuilder.Entity<ProjectActivity>(entity =>
+        {
+            entity.Property(a => a.Type).HasMaxLength(20);
+            entity.Property(a => a.FromColumn).HasMaxLength(ColumnRules.MaxNameLength);
+            entity.Property(a => a.ToColumn).HasMaxLength(ColumnRules.MaxNameLength);
+            entity.Property(a => a.Priority).HasMaxLength(20);
+
+            entity.HasOne<Project>()
+                .WithMany()
+                .HasForeignKey(a => a.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.ActorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // "as últimas deste projeto"; e a limpeza das antigas, só pela data
+            entity.HasIndex(a => new { a.ProjectId, a.CreatedAt });
+            entity.HasIndex(a => a.CreatedAt);
+        });
+
+        modelBuilder.Entity<ActivityRead>(entity =>
+        {
+            entity.HasKey(r => new { r.ActivityId, r.UserId });
+
+            entity.HasOne<ProjectActivity>()
+                .WithMany()
+                .HasForeignKey(r => r.ActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<BoardColumn>(entity =>
         {
+            entity.Property(c => c.Sort).HasMaxLength(10).HasDefaultValue(ColumnRules.SortNewest);
+
             // a Key identifica a coluna dentro do projeto (é o Status das tasks)
             entity.HasIndex(c => new { c.ProjectId, c.Key }).IsUnique();
             entity.Property(c => c.Key).HasMaxLength(20);
