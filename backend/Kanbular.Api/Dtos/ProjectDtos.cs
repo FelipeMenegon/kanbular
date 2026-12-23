@@ -25,6 +25,7 @@ public record MemberPermissionsRequest(bool IsAdmin, List<int> BlockedColumnIds,
 // ---------- o que sai (responses) ----------
 
 // O que a API devolve sobre um projeto, do ponto de vista de quem pediu.
+//   TasksLocked       veio de um template que não deixa criar tarefas nem mudar as colunas
 //   Role              o papel de quem pediu: "owner", "admin" ou "member"
 //   CanInvite         quem pediu pode convidar gente
 //   BlockedColumnIds  colunas em que quem pediu só visualiza
@@ -38,6 +39,7 @@ public record ProjectResponse(
     bool Favorite,
     DateTime CreatedAt,
     bool IsMain,
+    bool TasksLocked,
     List<ColumnResponse> Columns,
     string Role,
     bool CanInvite,

@@ -99,6 +99,7 @@ public class ProjectService
                 isOwner ? project.Favorite : me!.Favorite,
                 project.CreatedAt,
                 project.IsMain,
+                project.TasksLocked,
                 project.Columns.Select(ColumnResponse.From).ToList(),
                 Role: isOwner ? ProjectRoles.Owner : isAdmin ? ProjectRoles.Admin : ProjectRoles.Member,
                 canInvite,
@@ -301,7 +302,7 @@ public class ProjectService
             removed: moveTo is null ? tasks.Select(t => t.Id).ToList() : null);
     }
 
-    // o principal não deixa mexer nas colunas
+    // o principal e as cópias travadas não deixam mexer nas colunas
     private async Task<BoardWrite> BeginColumnWriteAsync(int userId, int projectId)
     {
         var write = await _db.BeginBoardWriteAsync(userId, projectId);
@@ -309,6 +310,7 @@ public class ProjectService
         {
             write.Access.EnsureAdmin();
             if (write.Access.IsMain) throw new BadRequestException(MainColumnsLocked);
+            write.Access.EnsureCanEditColumns();
             return write;
         }
         catch

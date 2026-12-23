@@ -98,6 +98,7 @@ public class TaskService
         if (TaskRules.Validate(request.Title, request.Priority) is { } error) throw new BadRequestException(error);
 
         await using var write = await _db.BeginBoardWriteAsync(userId, request.ProjectId);
+        write.Access.EnsureCanCreateTasks();
 
         var columns = await _db.Columns
             .Where(c => c.ProjectId == request.ProjectId)

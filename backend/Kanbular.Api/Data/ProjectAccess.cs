@@ -9,6 +9,9 @@ namespace Kanbular.Api.Data;
 //   admin   mexe em todas as colunas e cuida dos membros; convida se o dono deixar
 //   membro  mexe só nas colunas liberadas pra ele
 //
+// Num projeto travado (TasksLocked), ninguém cria tarefas nem mexe nas colunas,
+// nem o dono: é a regra de quem criou o template.
+//
 // Quem não participa do projeto nem chega a ter um ProjectAccess: recebe 404.
 public class ProjectAccess
 {
@@ -16,6 +19,9 @@ public class ProjectAccess
     public required int UserId { get; init; }
     public required int OwnerId { get; init; }
     public required bool IsMain { get; init; }
+
+    // veio de um template que não deixa criar tarefas (ver Project.TasksLocked)
+    public required bool TasksLocked { get; init; }
 
     // a versão do quadro no momento da consulta
     public required long Version { get; init; }
@@ -39,6 +45,18 @@ public class ProjectAccess
     public void EnsureCanEdit(string columnKey)
     {
         if (!CanEdit(columnKey)) throw new ForbiddenException("Você só pode visualizar essa coluna.");
+    }
+
+    public void EnsureCanCreateTasks()
+    {
+        if (TasksLocked)
+            throw new ForbiddenException("O criador deste template não permite criar tarefas novas.");
+    }
+
+    public void EnsureCanEditColumns()
+    {
+        if (TasksLocked)
+            throw new ForbiddenException("O criador deste template não permite mudar as colunas.");
     }
 
     public void EnsureAdmin()
@@ -69,6 +87,7 @@ public static class ProjectAccessQueries
             {
                 p.OwnerId,
                 p.IsMain,
+                p.TasksLocked,
                 p.Version,
                 Members = db.ProjectMembers
                     .Where(m => m.ProjectId == p.Id)
@@ -97,6 +116,7 @@ public static class ProjectAccessQueries
             UserId = userId,
             OwnerId = project.OwnerId,
             IsMain = project.IsMain,
+            TasksLocked = project.TasksLocked,
             Version = project.Version,
             IsAdmin = isOwner || member!.IsAdmin,
             // o principal é pessoal: ninguém é convidado pra ele
