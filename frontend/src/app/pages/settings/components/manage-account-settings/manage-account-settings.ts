@@ -11,7 +11,7 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Device, describeDevice } from '../../../../shared/models/device';
 import { Account, AccountService } from '../../../../shared/services/account.service';
 import { KnownAccountsService } from '../../../../shared/services/known-accounts.service';
@@ -67,6 +67,10 @@ export class ManageAccountSettings {
 
   readonly user = this.auth.user;
   readonly hasPassword = computed(() => this.user()?.hasPassword ?? false);
+
+  // a API manda pra cá quando o login com Google tirou a senha antiga da conta
+  readonly passwordRemoved =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('google') === 'senha';
 
   // ---------- dados pessoais (rascunho) ----------
 

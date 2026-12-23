@@ -223,11 +223,20 @@
                 </svg>
               </span>
               <span class="google-notice-text">
-                <strong>Você entra com o Google</strong>
-                <span>
-                  Sua conta ainda não tem senha. Crie uma para entrar também com e-mail e senha, e para
-                  poder trocar o e-mail.
-                </span>
+                @if (passwordRemoved) {
+                  <strong>Sua senha antiga deixou de valer</strong>
+                  <span>
+                    O Google acabou de confirmar que este e-mail é seu. Como a senha era de antes disso,
+                    ela foi removida e os outros aparelhos saíram da conta. Crie outra se quiser entrar
+                    também com e-mail e senha.
+                  </span>
+                } @else {
+                  <strong>Você entra com o Google</strong>
+                  <span>
+                    Sua conta ainda não tem senha. Crie uma para entrar também com e-mail e senha, e
+                    para poder trocar o e-mail.
+                  </span>
+                }
               </span>
               @if (!editingPassword()) {
                 <button type="button" class="ui-button primary" (click)="openPassword()">
