@@ -173,6 +173,13 @@ export class ProjectService {
     });
   }
 
+  // um projeto que acabou de nascer em outro lugar (usar um template): entra na
+  // lista e vira o aberto
+  open(project: Project) {
+    this.saved.update((projects) => [...projects.filter((p) => p.id !== project.id), project]);
+    this.setActive(project.id);
+  }
+
   // PUT /api/projects/{id}/favorite: muda na tela na hora e desfaz se a API recusar
   toggleFavorite(id: number) {
     const project = this.saved().find((p) => p.id === id);
