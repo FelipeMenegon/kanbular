@@ -32,4 +32,15 @@ describe('TaskComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows code in the title and description as plain text, never runs it', async () => {
+    const attack = '<img src=x onerror=alert(1)><script>alert(1)</script>';
+    fixture = TestBed.createComponent(TaskComponent);
+    fixture.componentInstance.task = { ...component.task, title: attack, description: attack };
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('script, [onerror]')).toBeNull();
+    expect(el.textContent).toContain(attack);
+  });
 });

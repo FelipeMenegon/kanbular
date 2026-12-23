@@ -79,6 +79,15 @@ describe('DescriptionEditor', () => {
     await setValue('');
   });
 
+  it('shows code written by someone else as plain text, never runs it', async () => {
+    const attack = '<img src=x onerror=alert(1)>\n<script>alert(1)</script>\n[[img:1" onerror="alert(1)]]';
+
+    await setValue(attack);
+
+    expect(editor.querySelector('img, script')).toBeNull();
+    expect(editor.textContent).toContain('<script>alert(1)</script>');
+  });
+
   it('mostra cada linha como um bloco e cada [[img:ID]] como imagem', async () => {
     await setValue('linha 1\n\n[[img:7]]\ndepois');
 
