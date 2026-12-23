@@ -37,6 +37,32 @@ namespace Kanbular.Api.Migrations
                     b.ToTable("ActivityReads");
                 });
 
+            modelBuilder.Entity("Kanbular.Api.Entities.AdminLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Ip")
+                        .IsRequired()
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AdminLogs");
+                });
+
             modelBuilder.Entity("Kanbular.Api.Entities.BoardColumn", b =>
                 {
                     b.Property<int>("Id")
@@ -426,6 +452,9 @@ namespace Kanbular.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("BlockedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CollabCode")
                         .HasMaxLength(8)

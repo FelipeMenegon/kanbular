@@ -44,10 +44,12 @@ public class SessionService
         return session.Id;
     }
 
-    // a sessão do cookie ainda existe? (false = foi encerrada ou a conta sumiu)
+    // a sessão do cookie ainda existe? (false = foi encerrada, a conta sumiu ou
+    // está bloqueada)
     public async Task<bool> ValidateAsync(int userId, Guid sessionId)
     {
-        var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId);
+        var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId
+            && !_db.Users.Any(u => u.Id == userId && u.BlockedAt != null));
         if (session is null) return false;
 
         var now = DateTime.UtcNow;
@@ -99,6 +101,13 @@ public class SessionService
 
         _presence.AbortUser(userId, exceptSessionId: currentSessionId);
         return ended;
+    }
+
+    // tira a pessoa de todos os lugares (painel de administração)
+    public async Task EndAllAsync(int userId)
+    {
+        await _db.Sessions.Where(s => s.UserId == userId).ExecuteDeleteAsync();
+        _presence.AbortUser(userId);
     }
 
     // logout: apaga a linha desta sessão (se ainda existir)

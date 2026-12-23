@@ -18,6 +18,8 @@ public class AuthService
     // descobrir quais e-mails têm conta
     private const string InvalidCredentials = "E-mail ou senha incorretos";
 
+    private const string Blocked = "Esta conta está bloqueada";
+
     // Usado quando não há senha pra conferir (e-mail não existe, ou conta do
     // Google sem senha): o hasher ignora os dados do usuário, só precisa de um
     // objeto. O DummyHash é o hash de uma senha qualquer, calculado uma vez.
@@ -101,6 +103,9 @@ public class AuthService
             _logger.LogWarning("Login recusado: e-mail ou senha incorretos");
             throw new UnauthorizedException(InvalidCredentials);
         }
+
+        // só depois de acertar a senha: quem está chutando não descobre nada
+        if (user.BlockedAt is not null) throw new ForbiddenException(Blocked);
 
         _logger.LogInformation("Usuário {UserId} entrou com e-mail e senha", user.Id);
         return UserResponse.From(user);
@@ -233,6 +238,8 @@ public class AuthService
 
             _logger.LogInformation("Conta {UserId} criada pelo Google", user.Id);
         }
+
+        if (user.BlockedAt is not null) throw new ForbiddenException(Blocked);
 
         _logger.LogInformation("Usuário {UserId} entrou pelo Google", user.Id);
         return UserResponse.From(user);

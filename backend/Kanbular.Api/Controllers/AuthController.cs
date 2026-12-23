@@ -222,7 +222,15 @@ public class AuthController : ControllerBase
         }
 
         var name = result.Principal.FindFirstValue(ClaimTypes.Name);
-        var user = await _auth.FindOrCreateGoogleUserAsync(email, name);
+        UserResponse user;
+        try
+        {
+            user = await _auth.FindOrCreateGoogleUserAsync(email, name);
+        }
+        catch (ForbiddenException)
+        {
+            return Redirect(FrontendUrl("/login?google=bloqueada"));
+        }
 
         await StartSession(user);
 

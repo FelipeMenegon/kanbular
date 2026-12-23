@@ -23,6 +23,7 @@ public class AppDbContext : DbContext
     public DbSet<ProjectInvite> ProjectInvites => Set<ProjectInvite>();
     public DbSet<ProjectActivity> Activities => Set<ProjectActivity>();
     public DbSet<ActivityRead> ActivityReads => Set<ActivityRead>();
+    public DbSet<AdminLog> AdminLogs => Set<AdminLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -205,6 +206,12 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AdminLog>(entity =>
+        {
+            entity.Property(l => l.Action).HasMaxLength(200);
+            entity.Property(l => l.Ip).HasMaxLength(AdminLog.IpMaxLength);
         });
 
         modelBuilder.Entity<BoardColumn>(entity =>

@@ -43,4 +43,7 @@ public class User
     // ou pelo Google. null = conta criada antes de existir esse registro.
     public string? TermsVersion { get; set; }
     public DateTime? TermsAcceptedAt { get; set; }
+
+    // bloqueada pelo painel de administração: não entra mais. null = liberada
+    public DateTime? BlockedAt { get; set; }
 }
