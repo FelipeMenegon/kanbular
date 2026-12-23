@@ -4,7 +4,10 @@
     <div
       [class]="'toast ' + toast.type"
       [class.leaving]="toast.leaving"
-      [attr.role]="toast.type === 'error' ? 'alert' : 'status'">
+      [class.held]="toast.held"
+      [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+      (pointerenter)="hover(toast.id)"
+      (pointerleave)="hover(null)">
       <span class="toast-icon material-symbols-outlined">{{ icons[toast.type] }}</span>
       <span class="toast-message">{{ toast.message }}</span>
       <button

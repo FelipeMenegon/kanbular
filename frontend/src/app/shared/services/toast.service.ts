@@ -7,6 +7,7 @@ export interface Toast {
   type: ToastType;
   message: string;
   repeats: number; // quantas vezes o mesmo aviso voltou: recomeça a barrinha do tempo
+  held: boolean; // parado na tela enquanto a pessoa copia o erro
   leaving: boolean;
 }
 
@@ -40,6 +41,24 @@ export class ToastService {
     this.timer = setTimeout(() => this.toast.set(null), LEAVE_ANIMATION);
   }
 
+  // só os erros esperam: são eles que vão pro suporte
+  hold() {
+    const toast = this.toast();
+    if (toast?.type !== 'error' || toast.held || toast.leaving) return;
+
+    clearTimeout(this.timer);
+    this.toast.set({ ...toast, held: true });
+  }
+
+  // o tempo recomeça do zero, e a barrinha junto
+  release() {
+    const toast = this.toast();
+    if (!toast?.held || toast.leaving) return;
+
+    this.toast.set({ ...toast, held: false, repeats: toast.repeats + 1 });
+    this.timer = setTimeout(() => this.dismiss(), TOAST_DURATION);
+  }
+
   private show(type: ToastType, message: string) {
     clearTimeout(this.timer);
 
@@ -48,8 +67,9 @@ export class ToastService {
     this.toast.set(
       same
         ? { ...now, repeats: now.repeats + 1 }
-        : { id: this.nextId++, type, message, repeats: 0, leaving: false },
+        : { id: this.nextId++, type, message, repeats: 0, held: false, leaving: false },
     );
+    if (same && now.held) return; // quem está copiando continua sem pressa
     this.timer = setTimeout(() => this.dismiss(), TOAST_DURATION);
   }
 }

@@ -46,6 +46,10 @@ $border: var(--border);
   &.leaving {
     animation: toastOut 0.2s ease-in forwards;
   }
+
+  &.held .toast-progress {
+    animation-play-state: paused;
+  }
 }
 
 .toast-icon {
