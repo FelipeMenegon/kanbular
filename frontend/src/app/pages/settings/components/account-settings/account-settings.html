@@ -6,7 +6,7 @@
     <section class="card" aria-labelledby="profile-title">
       <div class="card-head">
         <div>
-          <h2 id="profile-title">
+          <h2 id="profile-title" i18n>
             Perfil
           </h2>
         </div>
@@ -20,7 +20,7 @@
             class="photo-button"
             [class.busy]="loadingPhoto()"
             [disabled]="loadingPhoto()"
-            [attr.aria-label]="account.photo ? 'Trocar foto' : 'Enviar foto'"
+            [attr.aria-label]="(account.photo ? 'Trocar foto' : 'Enviar foto') | t"
             (click)="photoInput.click()"
           >
             <app-avatar [account]="account" [size]="96"></app-avatar>
@@ -40,8 +40,8 @@
           />
 
           <div class="photo-text">
-            <p class="photo-title">Foto de perfil</p>
-            <p class="photo-hint">PNG, JPG ou WebP de até 5 MB. Sem foto, aparecem suas iniciais.</p>
+            <p class="photo-title" i18n>Foto de perfil</p>
+            <p class="photo-hint" i18n>PNG, JPG ou WebP de até 5 MB. Sem foto, aparecem suas iniciais.</p>
             @if (photoError(); as error) {
               <p class="field-error" role="alert">{{ error }}</p>
             }
@@ -52,7 +52,9 @@
               <button
                 type="button"
                 class="remove-button"
+                i18n-title
                 title="Remover foto"
+                i18n-aria-label
                 aria-label="Remover foto"
                 (click)="set('photo', null)"
               >
@@ -68,14 +70,14 @@
               <span class="material-symbols-outlined" [class.spin]="loadingPhoto()" aria-hidden="true">{{
                 loadingPhoto() ? 'progress_activity' : 'add_a_photo'
               }}</span>
-              {{ account.photo ? 'Trocar foto' : 'Enviar foto' }}
+              {{ (account.photo ? 'Trocar foto' : 'Enviar foto') | t }}
             </button>
           </div>
         </div>
 
         <!-- sem foto, o avatar mostra as iniciais nesta cor -->
         <fieldset class="colors" [disabled]="!!account.photo">
-          <legend class="field-label">Cor do avatar</legend>
+          <legend class="field-label" i18n>Cor do avatar</legend>
           <div class="swatches">
             @for (color of colors; track color.value) {
               <label class="swatch-option" [title]="color.label">
@@ -93,7 +95,7 @@
             }
           </div>
           @if (account.photo) {
-            <p class="field-hint">Usada quando não tem foto.</p>
+            <p class="field-hint" i18n>Usada quando não tem foto.</p>
           }
         </fieldset>
       </div>
@@ -103,7 +105,7 @@
     <section class="card" aria-labelledby="data-title">
       <div class="card-head">
         <div>
-          <h2 id="data-title">
+          <h2 id="data-title" i18n>
             Suas preferências
           </h2>
         </div>
@@ -112,33 +114,33 @@
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title">Exportar</span>
-            <span class="row-hint">Baixa um arquivo .json com as configurações desta página.</span>
+            <span class="row-title" i18n>Exportar</span>
+            <span class="row-hint" i18n>Baixa um arquivo .json com as configurações desta página.</span>
           </span>
           <button type="button" class="ui-button" (click)="exportSettings()">
             <span class="material-symbols-outlined" aria-hidden="true">download</span>
-            Exportar
+            <ng-container i18n>Exportar</ng-container>
           </button>
         </li>
         <li class="row">
           <span class="row-text">
-            <span class="row-title">Importar</span>
-            <span class="row-hint">Carrega um arquivo exportado. Nada muda até você salvar.</span>
+            <span class="row-title" i18n>Importar</span>
+            <span class="row-hint" i18n>Carrega um arquivo exportado. Nada muda até você salvar.</span>
           </span>
           <button type="button" class="ui-button" (click)="importInput.click()">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-            Importar
+            <ng-container i18n>Importar</ng-container>
           </button>
           <input #importInput type="file" accept="application/json,.json" hidden (change)="importSettings(importInput)" />
         </li>
         <li class="row">
           <span class="row-text">
-            <span class="row-title">Restaurar padrões</span>
-            <span class="row-hint">Tema do sistema, roxo, menu aberto e notificações desligadas. Seu perfil fica.</span>
+            <span class="row-title" i18n>Restaurar padrões</span>
+            <span class="row-hint" i18n>Tema e idioma do sistema, roxo, menu aberto e notificações desligadas. Seu perfil fica.</span>
           </span>
           <button type="button" class="ui-button danger" (click)="restoreDefaults()">
             <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-            Restaurar
+            <ng-container i18n>Restaurar</ng-container>
           </button>
         </li>
       </ul>
@@ -146,27 +148,27 @@
 
     <p class="note">
       <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-      <span>Seu perfil fica no servidor, e seus colaboradores veem a mesma foto e cor. As preferências desta página ficam só neste navegador.</span>
+      <span i18n>Seu perfil fica no servidor, e seus colaboradores veem a mesma foto e cor. As preferências desta página ficam só neste navegador.</span>
     </p>
   </div>
 
   <!-- como os outros te veem -->
-  <aside class="aside" aria-label="Prévia do perfil">
+  <aside class="aside" i18n-aria-label aria-label="Prévia do perfil">
     <p class="aside-label">
       <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-      Prévia
+      <ng-container i18n>Prévia</ng-container>
     </p>
 
     <div class="profile-card">
       <div class="profile-cover project-cover" [attr.data-color]="account.color"></div>
       <app-avatar class="profile-avatar" [account]="account" [size]="76"></app-avatar>
       <p class="profile-name">
-        {{ publicName() || 'Seu nome' }}
+        {{ publicName() || ('Seu nome' | t) }}
         @if (account.pronouns.trim()) {
           <span class="profile-pronouns">{{ account.pronouns.trim() }}</span>
         }
       </p>
-      <p class="profile-role">{{ account.role.trim() || 'Seu cargo' }}</p>
+      <p class="profile-role">{{ account.role.trim() || ('Seu cargo' | t) }}</p>
       @if (account.email.trim()) {
         <p class="profile-email">
           <span class="material-symbols-outlined" aria-hidden="true">mail</span>
@@ -178,10 +180,10 @@
     <!-- uma linha de atividade, como no sino -->
     <div class="activity" aria-hidden="true">
       <app-avatar [account]="account" [size]="30"></app-avatar>
-      <p>
-        <strong>{{ publicName() || 'Você' }}</strong> moveu
+      <p i18n>
+        <strong>{{ publicName() || ('Você' | t) }}</strong> moveu
         <strong>Tela de login</strong> para <span class="pill">Concluído</span>
-        <small>agora</small>
+        <small>Agora</small>
       </p>
     </div>
   </aside>

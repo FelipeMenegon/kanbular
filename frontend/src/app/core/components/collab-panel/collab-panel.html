@@ -3,7 +3,9 @@
   <button
     type="button"
     class="collapsed-button"
+    i18n-data-tip
     data-tip="Adicionar colaborador"
+    i18n-aria-label
     aria-label="Adicionar colaborador"
     (click)="expand.emit()"
   >
@@ -13,12 +15,13 @@
   <!-- ao recolher, o cartão encolhe até o lugar do botão antes de sair (ver "closing" no scss) -->
   <section class="collab" aria-labelledby="collab-title" animate.leave="closing">
     <form class="add" novalidate (submit)="send($event)">
-      <label class="collab-label" id="collab-title" for="collab-code">Adicione um colaborador</label>
+      <label class="collab-label" id="collab-title" for="collab-code" i18n>Adicione um colaborador</label>
       <div class="add-row">
         <input
           id="collab-code"
           class="code-input"
           type="text"
+          i18n-placeholder
           placeholder="Código, ex.: 7X3Q-9MKA"
           maxlength="12"
           autocomplete="off"
@@ -32,7 +35,9 @@
         <button
           type="submit"
           class="send-button"
+          i18n-aria-label
           aria-label="Enviar solicitação"
+          i18n-title
           title="Enviar solicitação"
           [disabled]="sending() || !code().trim()"
         >
@@ -41,15 +46,15 @@
       </div>
       <!-- só aparece quando o código está errado -->
       @if (invalid()) {
-        <p class="hint error" id="collab-hint" role="alert">Confira o código: são 8 letras e números.</p>
+        <p class="hint error" id="collab-hint" role="alert" i18n>Confira o código: são 8 letras e números.</p>
       }
     </form>
 
-    <div class="divider" aria-hidden="true"><span>ou</span></div>
+    <div class="divider" aria-hidden="true"><span i18n>ou</span></div>
 
     <button type="button" class="generate-button" (click)="collab.openCode()">
       <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
-      Gere um código
+      <ng-container i18n>Gere um código</ng-container>
     </button>
 
     @if (collaborators().length) {
@@ -66,8 +71,10 @@
           }
         </span>
         <span class="collaborators-text">
-          {{ collaborators().length }}
-          {{ collaborators().length === 1 ? 'colaborador' : 'colaboradores' }}
+          {{
+            (collaborators().length === 1 ? '{count} colaborador' : '{count} colaboradores')
+              | t: { count: collaborators().length }
+          }}
         </span>
       </button>
     }

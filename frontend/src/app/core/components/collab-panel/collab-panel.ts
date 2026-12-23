@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { COLLAB_CODE_LENGTH, normalizeCode } from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 // quantos rostinhos aparecem na fileira de colaboradores
 const AVATAR_LIMIT = 4;
@@ -11,7 +12,7 @@ const AVATAR_LIMIT = 4;
 // header (ver notifications).
 @Component({
   selector: 'app-collab-panel',
-  imports: [Avatar],
+  imports: [Avatar, TranslatePipe],
   templateUrl: './collab-panel.html',
   styleUrl: './collab-panel.scss',
   host: {

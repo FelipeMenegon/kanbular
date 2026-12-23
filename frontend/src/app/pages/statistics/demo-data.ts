@@ -1,6 +1,7 @@
 import { TaskEvent } from '../../shared/models/task-event';
 import { StatsTask } from '../../shared/services/statistics.service';
 import { DAY, HOUR, Status } from './stats';
+import { t } from '../../shared/i18n/translate';
 
 // Dados de EXEMPLO pra ver os gráficos cheios enquanto o quadro ainda tem pouco
 // histórico. Só aparecem em desenvolvimento, com o aviso de "dados de exemplo"
@@ -23,18 +24,18 @@ function random(seed: number) {
 }
 
 const TITLES = [
-  'Revisar layout da home',
-  'Corrigir bug no login',
-  'Escrever testes do carrinho',
-  'Atualizar dependências',
-  'Ajustar textos do onboarding',
-  'Criar tela de perfil',
-  'Otimizar imagens',
-  'Configurar deploy',
-  'Documentar API',
-  'Melhorar acessibilidade do menu',
-  'Planejar campanha de lançamento',
-  'Responder feedback dos usuários',
+  t('Revisar layout da home'),
+  t('Corrigir bug no login'),
+  t('Escrever testes do carrinho'),
+  t('Atualizar dependências'),
+  t('Ajustar textos do onboarding'),
+  t('Criar tela de perfil'),
+  t('Otimizar imagens'),
+  t('Configurar deploy'),
+  t('Documentar API'),
+  t('Melhorar acessibilidade do menu'),
+  t('Planejar campanha de lançamento'),
+  t('Responder feedback dos usuários'),
 ];
 
 // as tarefas de exemplo fingem ser do projeto principal

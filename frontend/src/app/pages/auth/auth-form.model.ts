@@ -8,6 +8,7 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
+import { t } from '../../shared/i18n/translate';
 
 export type AuthMode = 'login' | 'register';
 
@@ -35,40 +36,40 @@ export const HAS_SPECIAL = /[^\p{L}\p{Nd}\s]/u;
 // tamanho: quem decide se está certa é o servidor.
 export function authSchema(mode: Signal<AuthMode>) {
   return schema<AuthModel>((p) => {
-    required(p.email, { message: 'Informe seu e-mail.' });
-    email(p.email, { message: 'Esse e-mail não parece válido.' });
-    maxLength(p.email, 254, { message: 'E-mail longo demais.' });
+    required(p.email, { message: t('Informe seu e-mail.') });
+    email(p.email, { message: t('Esse e-mail não parece válido.') });
+    maxLength(p.email, 254, { message: t('E-mail longo demais.') });
 
-    required(p.password, { message: 'Informe sua senha.' });
+    required(p.password, { message: t('Informe sua senha.') });
     maxLength(p.password, PASSWORD_MAX, {
-      message: `Use no máximo ${PASSWORD_MAX} caracteres.`,
+      message: t('Use no máximo {max} caracteres.', { max: PASSWORD_MAX }),
     });
 
     applyWhen(
       p,
       () => mode() === 'register',
       (r) => {
-        required(r.name, { message: 'Como podemos te chamar?' });
-        maxLength(r.name, 80, { message: 'Nome longo demais.' });
+        required(r.name, { message: t('Como podemos te chamar?') });
+        maxLength(r.name, 80, { message: t('Nome longo demais.') });
 
         minLength(r.password, PASSWORD_MIN, {
-          message: `Use pelo menos ${PASSWORD_MIN} caracteres.`,
+          message: t('Use pelo menos {min} caracteres.', { min: PASSWORD_MIN }),
         });
         validate(r.password, ({ value }) =>
           value() && !HAS_DIGIT.test(value())
-            ? { kind: 'digit', message: 'Inclua pelo menos um número.' }
+            ? { kind: 'digit', message: t('Inclua pelo menos um número.') }
             : null,
         );
         validate(r.password, ({ value }) =>
           value() && !HAS_SPECIAL.test(value())
-            ? { kind: 'special', message: 'Inclua pelo menos um caractere especial, como ! @ # ou .' }
+            ? { kind: 'special', message: t('Inclua pelo menos um caractere especial, como ! @ # ou .') }
             : null,
         );
 
-        required(r.confirm, { message: 'Repita a senha.' });
+        required(r.confirm, { message: t('Repita a senha.') });
         validate(r.confirm, ({ value, valueOf }) =>
           value() && value() !== valueOf(r.password)
-            ? { kind: 'mismatch', message: 'As senhas não são iguais.' }
+            ? { kind: 'mismatch', message: t('As senhas não são iguais.') }
             : null,
         );
       },

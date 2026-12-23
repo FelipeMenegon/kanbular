@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Kanbular.Api.Rules;
 
 public enum Verdict
@@ -15,7 +17,7 @@ public record ModerationResult(Verdict Verdict, string Category = "", double Sco
 // Quando o filtro de conteúdo recusa e quando fica em dúvida. O modelo dá uma nota de
 // 0 a 1 pra cada categoria (ver ContentModerator). Está deixando passar demais ou
 // recusando à toa? É só mexer nos números daqui.
-public static class ModerationRules
+public static partial class ModerationRules
 {
     // Doubt: a partir daqui, dúvida. Refuse: a partir daqui, recusa (null = nunca).
     // Quem fala da própria dor não é recusado, e um template sobre prevenção também não:
@@ -59,11 +61,24 @@ public static class ModerationRules
     public static bool RefusesName(ModerationResult result) =>
         result.Verdict == Verdict.Refused || result is { Verdict: Verdict.Doubtful, Category: not "sexual" };
 
-    // o fim da mensagem de recusa: sem o motivo, a pessoa não sabe o que mudar
-    public static string Reason(ModerationResult result) => $"parece ter {Limits[result.Category].Label}";
+    // como cada assunto aparece nas mensagens
+    public static IEnumerable<string> Labels => Limits.Values.Select(l => l.Label);
 
-    // o que aparece no painel, na denúncia que o filtro abre
+    // o fim da mensagem de recusa: sem o motivo, a pessoa não sabe o que mudar
+    public static string Reason(ModerationResult result) => T($"parece ter {T(Limits[result.Category].Label)}");
+
+    // O que aparece no painel, na denúncia que o filtro abre. Fica gravado em português;
+    // quem mostra passa pelo TranslateExplanation
     public static string Explain(ModerationResult result) => result.Verdict == Verdict.Unavailable
         ? "O filtro não respondeu: este conteúdo não foi conferido."
         : $"Pode ter {Limits[result.Category].Label} ({result.Score * 100:0}%).";
+
+    public static string TranslateExplanation(string saved)
+    {
+        var parts = ExplanationRegex().Match(saved);
+        return parts.Success ? T($"Pode ter {T(parts.Groups[1].Value)} ({parts.Groups[2].Value}%).") : T(saved);
+    }
+
+    [GeneratedRegex(@"^Pode ter (.+) \((\d+)%\)\.$")]
+    private static partial Regex ExplanationRegex();
 }

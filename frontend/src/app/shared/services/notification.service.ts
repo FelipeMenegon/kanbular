@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { API_URL } from '../config/api.config';
 import { ACTIVITY_TYPES, Activity, ActivityType } from '../models/activity';
+import { localColumnName } from '../models/project';
 import { AuthService } from './auth.service';
 import { RealtimeService } from './realtime.service';
 
@@ -33,6 +34,7 @@ export class NotificationService {
   readonly items = computed(() =>
     this.activities()
       .filter((a) => !this.mutedTypes().has(a.type))
+      .map((a) => (a.type === 'moved' ? { ...a, from: localColumnName(a.from), to: localColumnName(a.to) } : a))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
 

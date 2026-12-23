@@ -44,40 +44,40 @@ public class ProjectAccess
 
     public void EnsureCanEdit(string columnKey)
     {
-        if (!CanEdit(columnKey)) throw new ForbiddenException("Você só pode visualizar essa coluna.");
+        if (!CanEdit(columnKey)) throw new ForbiddenException(T("Você só pode visualizar essa coluna."));
     }
 
     public void EnsureCanCreateTasks()
     {
         if (TasksLocked)
-            throw new ForbiddenException("Este projeto veio de um template que não permite criar tarefas.");
+            throw new ForbiddenException(T("Este projeto veio de um template que não permite criar tarefas."));
     }
 
     public void EnsureCanDeleteTasks()
     {
         if (TasksLocked)
-            throw new ForbiddenException("Este projeto veio de um template que não permite excluir tarefas.");
+            throw new ForbiddenException(T("Este projeto veio de um template que não permite excluir tarefas."));
     }
 
     public void EnsureCanEditColumns()
     {
         if (TasksLocked)
-            throw new ForbiddenException("Este projeto veio de um template que não permite mudar as colunas.");
+            throw new ForbiddenException(T("Este projeto veio de um template que não permite mudar as colunas."));
     }
 
     public void EnsureAdmin()
     {
-        if (!IsAdmin) throw new ForbiddenException("Só o dono e os admins do projeto podem fazer isso.");
+        if (!IsAdmin) throw new ForbiddenException(T("Só o dono e os admins do projeto podem fazer isso."));
     }
 
     public void EnsureOwner()
     {
-        if (!IsOwner) throw new ForbiddenException("Só o dono do projeto pode fazer isso.");
+        if (!IsOwner) throw new ForbiddenException(T("Só o dono do projeto pode fazer isso."));
     }
 
     public void EnsureCanInvite()
     {
-        if (!CanInvite) throw new ForbiddenException("Você não tem permissão para convidar pessoas neste projeto.");
+        if (!CanInvite) throw new ForbiddenException(T("Você não tem permissão para convidar pessoas neste projeto."));
     }
 }
 
@@ -85,7 +85,7 @@ public static class ProjectAccessQueries
 {
     // o acesso da pessoa ao projeto, ou 404 se ela não participa dele
     public static async Task<ProjectAccess> GetAccessAsync(
-        this AppDbContext db, int userId, int projectId, string notFound = "Projeto não encontrado.")
+        this AppDbContext db, int userId, int projectId, string? notFound = null)
     {
         var project = await db.Projects
             .Where(p => p.Id == projectId)
@@ -104,7 +104,8 @@ public static class ProjectAccessQueries
 
         var isOwner = project?.OwnerId == userId;
         var member = project?.Members.FirstOrDefault(m => m.UserId == userId);
-        if (project is null || (!isOwner && member is null)) throw new NotFoundException(notFound);
+        if (project is null || (!isOwner && member is null)) 
+            throw new NotFoundException(notFound ?? T("Projeto não encontrado."));
 
         // dono e admin mexem em tudo: só o membro comum precisa desta consulta
         HashSet<string> blocked = [];

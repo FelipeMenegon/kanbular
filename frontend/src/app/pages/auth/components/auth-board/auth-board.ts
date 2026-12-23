@@ -1,6 +1,7 @@
 import { Component, afterNextRender, computed, input, signal } from '@angular/core';
 import { Task } from '../../../../shared/models/task';
 import { AUTH_STEPS, AuthProgress, AuthStep } from '../../../../shared/services/auth.service';
+import { t } from '../../../../shared/i18n/translate';
 
 // Quanto do formulário já foi preenchido: move o card "Preencher seus dados".
 export type FormFill = 'empty' | 'partial' | 'ready';
@@ -16,16 +17,16 @@ interface StepCard {
 }
 
 const CARDS: StepCard[] = [
-  { id: 'credentials', title: 'Preencher seus dados', tag: 'ACESSO-1', icon: 'edit_note' },
-  { id: 'send', title: 'Carregar Informações', tag: 'ACESSO-2', icon: 'send' },
-  { id: 'session', title: 'Abrir seus quadros', tag: 'ACESSO-3', icon: 'view_kanban' },
+  { id: 'credentials', title: t('Preencher seus dados'), tag: t('ACESSO-1'), icon: 'edit_note' },
+  { id: 'send', title: t('Carregar Informações'), tag: t('ACESSO-2'), icon: 'send' },
+  { id: 'session', title: t('Abrir seus quadros'), tag: t('ACESSO-3'), icon: 'view_kanban' },
 ];
 
 const COLUMNS: { lane: Task['status']; label: string }[] = [
-  { lane: 'backlog', label: 'Backlog' },
-  { lane: 'todo', label: 'A Fazer' },
-  { lane: 'in-progress', label: 'Em Andamento' },
-  { lane: 'done', label: 'Concluído' },
+  { lane: 'backlog', label: t('Backlog') },
+  { lane: 'todo', label: t('A Fazer') },
+  { lane: 'in-progress', label: t('Em Andamento') },
+  { lane: 'done', label: t('Concluído') },
 ];
 
 const COLUMN_OF: Record<Lane, number> = {

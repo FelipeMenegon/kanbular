@@ -1,13 +1,16 @@
 <app-dialog
+  i18n-heading
   heading="Editar tarefa"
+  i18n-subtitle
   subtitle="Quem usar o template recebe a tarefa assim"
+  i18n-action
   action="Salvar"
   [disabled]="!title().trim()"
   (confirmed)="save()"
   (closed)="closed.emit()"
 >
   <label class="field">
-    <span>Título</span>
+    <span i18n>Título</span>
     <input
       #titleField
       type="text"
@@ -20,11 +23,12 @@
   </label>
 
   <label class="field">
-    <span>Descrição <small>(Opcional)</small></span>
+    <span i18n>Descrição <small>(Opcional)</small></span>
     <textarea
       #descriptionField
       class="ui-input"
       rows="5"
+      i18n-placeholder
       placeholder="Explique o passo, dê dicas ou links"
       [maxLength]="limits.description"
       [value]="description()"
@@ -33,7 +37,7 @@
   </label>
 
   <div class="field">
-    <span id="task-priority">Prioridade</span>
+    <span id="task-priority" i18n>Prioridade</span>
     <div class="ui-segmented" role="group" aria-labelledby="task-priority">
       @for (option of priorities; track option.value) {
         <button
@@ -49,9 +53,10 @@
   </div>
 
   <div class="field">
-    <span aria-hidden="true">Coluna</span>
+    <span aria-hidden="true" i18n>Coluna</span>
     <app-filter-select
       field
+      i18n-label
       label="Coluna"
       icon="view_column"
       [options]="columnOptions()"
@@ -61,6 +66,6 @@
 
   <button type="button" class="ui-button ghost remove" (click)="removed.emit()">
     <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-    Excluir tarefa
+    <ng-container i18n>Excluir tarefa</ng-container>
   </button>
 </app-dialog>

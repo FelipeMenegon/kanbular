@@ -71,6 +71,47 @@ public class AccountApiTests
             Assert.DoesNotContain(secret, everything);
     }
 
+    [Theory]
+    [InlineData("en", "kanbular-my-data-", "README.txt", "account.json", "projects/", "Main", "To Do")]
+    [InlineData("es", "kanbular-mis-datos-", "LÉEME.txt", "cuenta.json", "proyectos/", "Principal", "Por hacer")]
+    public async Task The_copy_comes_in_the_language_of_the_person(
+        string language, string fileName, string readme, string account, string projects, string main, string column)
+    {
+        using var factory = new KanbularApiFactory();
+        var ana = await RegisterAsync(factory, "Ana");
+        await CreateTaskAsync(ana, "Pagar a conta");
+
+        // o link do site não consegue mandar o cabeçalho: o idioma vai no endereço
+        var response = await ana.GetAsync($"/api/auth/me/export?lang={language}");
+        Assert.StartsWith(fileName, response.Content.Headers.ContentDisposition!.FileNameStar);
+        using var zip = new ZipArchive(await response.Content.ReadAsStreamAsync());
+        var files = zip.Entries.ToDictionary(e => e.FullName, e => new StreamReader(e.Open()).ReadToEnd());
+
+        Assert.Contains(readme, files.Keys);
+        Assert.Contains("ana@kanbular.dev", files[account]);
+        var project = Assert.Single(files, f => f.Key.StartsWith(projects));
+        Assert.EndsWith($"-{main}.json", project.Key);
+        Assert.Contains($"\"{column}\"", project.Value);
+        Assert.Contains("Pagar a conta", project.Value);
+        Assert.DoesNotContain("\"tarefas\"", project.Value);
+    }
+
+    [Theory]
+    [InlineData(null, "Senha incorreta")]
+    [InlineData("en", "Incorrect password")]
+    [InlineData("es-AR,es;q=0.9,en;q=0.8", "Contraseña incorrecta")]
+    [InlineData("ja", "Senha incorreta")]
+    public async Task Errors_come_in_the_language_the_site_asks_for(string? language, string message)
+    {
+        using var factory = new KanbularApiFactory();
+        var ana = await RegisterAsync(factory, "Ana");
+        if (language is not null) ana.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        var response = await ana.PutAsJsonAsync("/api/auth/me/email", new { newEmail = "nova@kanbular.dev", password = "errada" });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("detail").GetString());
+    }
+
     private static async Task CreateTaskAsync(HttpClient browser, string title)
     {
         var project = (await browser.GetFromJsonAsync<List<ProjectResponse>>("/api/projects"))!.Single();

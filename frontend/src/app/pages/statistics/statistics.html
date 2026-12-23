@@ -3,15 +3,15 @@
     <div class="page-heading">
       <span class="page-icon material-symbols-outlined" aria-hidden="true">monitoring</span>
       <div>
-        <h1>Estatísticas do projeto principal</h1>
+        <h1 i18n>Estatísticas do projeto principal</h1>
         <p>{{ scopeText() }}</p>
       </div>
     </div>
   </div>
 
   <!-- filtros: valem pra todos os gráficos abaixo -->
-  <div class="filters" role="group" aria-label="Filtros das estatísticas">
-    <div class="segmented" role="group" aria-label="Período">
+  <div class="filters" role="group" i18n-aria-label aria-label="Filtros das estatísticas">
+    <div class="segmented" role="group" i18n-aria-label aria-label="Período">
       @for (option of rangeOptions; track option.value) {
         <button
           type="button"
@@ -24,7 +24,7 @@
       }
     </div>
 
-    <div class="segmented" role="group" aria-label="Agrupar por">
+    <div class="segmented" role="group" i18n-aria-label aria-label="Agrupar por">
       @for (option of granularityOptions; track option.value) {
         <button
           type="button"
@@ -43,11 +43,12 @@
         class="demo-toggle"
         [class.on]="demo()"
         [attr.aria-pressed]="demo()"
+        i18n-title
         title="Só aparece em desenvolvimento"
         (click)="toggleDemo()"
       >
         <span class="material-symbols-outlined" aria-hidden="true">science</span>
-        Dados de exemplo
+        <ng-container i18n>Dados de exemplo</ng-container>
       </button>
     }
   </div>
@@ -55,20 +56,20 @@
   @if (demo()) {
     <p class="demo-banner" role="status">
       <span class="material-symbols-outlined" aria-hidden="true">info</span>
-      <span>Dados de exemplo: nada disso está nos seus quadros.</span>
+      <span i18n>Dados de exemplo: nada disso está nos seus quadros.</span>
     </p>
   }
 
   @if (loaded() && !hasTasks() && !demo()) {
     <div class="empty-page">
       <span class="material-symbols-outlined" aria-hidden="true">insights</span>
-      <h2>Nada pra mostrar ainda</h2>
-      <p>Crie e mova tarefas no projeto principal que os gráficos aparecem aqui.</p>
-      <button type="button" class="purple-button" (click)="goToBoard()">Ir para o projeto principal</button>
+      <h2 i18n>Nada pra mostrar ainda</h2>
+      <p i18n>Crie e mova tarefas no projeto principal que os gráficos aparecem aqui.</p>
+      <button type="button" class="purple-button" (click)="goToBoard()" i18n>Ir para o projeto principal</button>
     </div>
   } @else if (!loaded() && !demo()) {
     <!-- primeira visita: sem isso os gráficos apareciam zerados e pulavam com os dados -->
-    <p class="waiting" role="status">Carregando…</p>
+    <p class="waiting" role="status" i18n>Carregando…</p>
   } @else {
     <div class="content" [attr.aria-busy]="loading()">
       <!-- números principais -->
@@ -98,7 +99,9 @@
         <app-chart-card
           [wide]="true"
           icon="swap_vert"
+          i18n-heading
           heading="Entrada e saída"
+          i18n-help
           help="Tarefas criadas (entraram) e concluídas (saíram) em cada período. Se entra mais do que sai, o trabalho vai acumulando."
           [legend]="flowLegend"
           [table]="flowTable()"
@@ -115,17 +118,20 @@
             [partial]="bucketPartial()"
             [series]="flowSeries()"
             [height]="240"
-            [ariaLabel]="'Tarefas que entraram e foram concluídas por ' + unit()"
+            [ariaLabel]="'Tarefas que entraram e foram concluídas por {unit}' | t: { unit: unit() }"
           ></app-column-chart>
         </app-chart-card>
 
         <!-- concluídas -->
         <app-chart-card
           icon="task_alt"
+          i18n-heading
           heading="Concluídas"
+          i18n-help
           help="Quantas tarefas foram concluídas em cada período. A linha tracejada é a média."
           [table]="doneTable()"
           [empty]="!stats().completedTotal"
+          i18n-emptyText
           emptyText="Nenhuma concluída ainda"
         >
           <app-column-chart
@@ -134,23 +140,27 @@
             [partial]="bucketPartial()"
             [series]="doneSeries()"
             [average]="doneAverage()"
-            [ariaLabel]="'Tarefas concluídas por ' + unit()"
+            [ariaLabel]="'Tarefas concluídas por {unit}' | t: { unit: unit() }"
           ></app-column-chart>
         </app-chart-card>
 
         <!-- tempo pra concluir -->
         <app-chart-card
           icon="timer"
+          i18n-heading
           heading="Tempo pra concluir"
+          i18n-help
           help="Quanto tempo as tarefas levaram da criação até a conclusão. A barra mais alta é o tempo mais comum."
           [table]="leadTable()"
           [empty]="!stats().leadTime.count"
+          i18n-emptyText
           emptyText="Conclua tarefas pra medir"
         >
           <app-column-chart
             [labels]="leadLabels()"
             [titles]="leadTitles()"
             [series]="leadSeries()"
+            i18n-ariaLabel
             ariaLabel="Quantidade de tarefas por tempo até concluir"
           ></app-column-chart>
         </app-chart-card>
@@ -158,30 +168,34 @@
         <!-- situação agora -->
         <app-chart-card
           icon="donut_small"
+          i18n-heading
           heading="Situação agora"
+          i18n-help
           help="Como o quadro está hoje. Não muda com o período escolhido."
           [table]="nowTable()"
           [empty]="!hasTasks()"
         >
           <div class="splits">
             <div>
-              <h3>Colunas</h3>
+              <h3 i18n>Colunas</h3>
               <app-segment-bar
                 [segments]="statusSegments()"
+                i18n-ariaLabel
                 ariaLabel="Tarefas por coluna"
               ></app-segment-bar>
             </div>
             <div>
-              <h3>Prioridade das abertas</h3>
+              <h3 i18n>Prioridade das abertas</h3>
               @if (stats().open) {
                 <app-segment-bar
                   [segments]="prioritySegments()"
+                  i18n-ariaLabel
                   ariaLabel="Tarefas abertas por prioridade"
                 ></app-segment-bar>
               } @else {
                 <p class="split-empty">
                   <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                  Nenhuma tarefa aberta
+                  <ng-container i18n>Nenhuma tarefa aberta</ng-container>
                 </p>
               }
             </div>
@@ -191,15 +205,19 @@
         <!-- paradas -->
         <app-chart-card
           icon="hourglass_bottom"
+          i18n-heading
           heading="Paradas há mais tempo"
+          i18n-help
           help="Tarefas em A Fazer ou Em Andamento que estão há mais tempo sem mudar de coluna. Clique pra abrir."
           [table]="agingTable()"
           [empty]="!agingItems().length"
+          i18n-emptyText
           emptyText="Nenhuma tarefa parada"
         >
           <app-bar-list
             [items]="agingItems()"
             [interactive]="!demo()"
+            i18n-ariaLabel
             ariaLabel="Tarefas abertas há mais tempo"
             (picked)="openTask($event)"
           ></app-bar-list>
@@ -209,16 +227,20 @@
         <app-chart-card
           [wide]="true"
           icon="stacked_line_chart"
+          i18n-heading
           heading="Trabalho em aberto"
+          i18n-help
           help="Quantas tarefas estavam esperando ou em andamento em cada dia. Uma faixa que engrossa mostra trabalho acumulando naquela coluna."
           [legend]="openLegend"
           [table]="openTable()"
           [empty]="!hasOpenHistory()"
+          i18n-emptyText
           emptyText="Nenhuma tarefa aberta no período"
         >
           <app-flow-chart
             [dates]="stats().flow.dates"
             [series]="openSeries()"
+            i18n-ariaLabel
             ariaLabel="Tarefas em aberto por coluna ao longo do tempo"
           ></app-flow-chart>
         </app-chart-card>
@@ -227,17 +249,21 @@
         <app-chart-card
           [wide]="true"
           icon="calendar_view_week"
+          i18n-heading
           heading="Dia da semana"
-          [subtitle]="bestWeekday() ? 'Melhor dia: ' + bestWeekday() : ''"
+          [subtitle]="bestWeekday() ? ('Melhor dia: {day}' | t: { day: bestWeekday()! }) : ''"
+          i18n-help
           help="Em que dias da semana as tarefas são concluídas."
           [table]="weekdayTable()"
           [empty]="!stats().completedTotal"
+          i18n-emptyText
           emptyText="Nenhuma concluída ainda"
         >
           <app-column-chart
             [labels]="weekdayLabels"
             [titles]="weekdayTitles"
             [series]="weekdaySeries()"
+            i18n-ariaLabel
             ariaLabel="Tarefas concluídas por dia da semana"
           ></app-column-chart>
         </app-chart-card>

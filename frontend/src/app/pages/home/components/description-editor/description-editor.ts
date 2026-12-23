@@ -16,6 +16,7 @@ import { AttachmentService, uploadErrorMessage } from '../../../../shared/servic
 import { ToastService } from '../../../../shared/services/toast.service';
 import { imagesFromPaste, validateFile } from '../../../../shared/utils/attachments';
 import { MAX_INLINE_IMAGES, imageIdOf, imageToken } from '../../../../shared/utils/description';
+import { t } from '../../../../shared/i18n/translate';
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
 
@@ -149,7 +150,7 @@ export class DescriptionEditor implements ControlValueAccessor, OnDestroy {
         continue;
       }
       if (room-- <= 0) {
-        this.toast.error(`Limite de ${MAX_INLINE_IMAGES} imagens na descrição`);
+        this.toast.error(t('Limite de {max} imagens na descrição', { max: MAX_INLINE_IMAGES }));
         break;
       }
 
@@ -313,7 +314,7 @@ export class DescriptionEditor implements ControlValueAccessor, OnDestroy {
     remove.type = 'button';
     remove.className = 'desc-image-remove';
     remove.tabIndex = -1;
-    remove.setAttribute('aria-label', 'Remover imagem');
+    remove.setAttribute('aria-label', t('Remover imagem'));
     remove.innerHTML = '<span class="material-symbols-outlined">close</span>';
 
     block.append(img, remove);

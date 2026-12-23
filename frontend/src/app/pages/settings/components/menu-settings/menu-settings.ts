@@ -19,10 +19,11 @@ import {
 import { MENU_ITEMS, MenuItemId, MenuLayout, SHORTCUT_OPTIONS } from '../../../../shared/models/menu';
 import { SettingsDraft } from '../../settings-draft';
 import { AppPreview } from '../app-preview/app-preview';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-menu-settings',
-  imports: [AppPreview, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder],
+  imports: [AppPreview, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, TranslatePipe],
   templateUrl: './menu-settings.html',
   styleUrl: './menu-settings.scss',
 })

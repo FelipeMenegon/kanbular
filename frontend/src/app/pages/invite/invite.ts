@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { CodeOwner, formatCode, normalizeCode } from '../../shared/models/collaboration';
 import { CollaborationService } from '../../shared/services/collaboration.service';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 // em que pé está a tela
 type InviteState =
@@ -16,7 +17,7 @@ type InviteState =
 // pra ninguém mandar um pedido sem querer só por abrir um link.
 @Component({
   selector: 'app-invite',
-  imports: [Avatar],
+  imports: [Avatar, TranslatePipe],
   templateUrl: './invite.html',
   styleUrl: './invite.scss',
 })

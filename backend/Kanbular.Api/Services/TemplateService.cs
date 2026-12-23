@@ -12,7 +12,7 @@ namespace Kanbular.Api.Services;
 // Qualquer pessoa logada vê todos; só quem publicou edita e exclui.
 public class TemplateService
 {
-    private const string TemplateNotFound = "Template não encontrado.";
+    private static string TemplateNotFound => T("Template não encontrado.");
 
     // quem assina os oficiais (o front mostra o logo no lugar das iniciais)
     private static readonly TemplateAuthor KanbularAuthor = new("Kanbular", AvatarResponse.From("Kanbular", "", null));
@@ -80,6 +80,7 @@ public class TemplateService
         var template = await WithBoard(_db.Templates.AsNoTracking()).FirstOrDefaultAsync(t => t.Id == id)
             ?? throw new NotFoundException(TemplateNotFound);
 
+        Translate(template);
         return new TemplateResponse(card, template.Columns
             .OrderBy(c => c.Position)
             .Select(c => new TemplateColumnResponse(c.Key, c.Name, c.Tasks
@@ -95,7 +96,7 @@ public class TemplateService
     {
         if (TemplateRules.Validate(request) is { } error) throw new BadRequestException(error);
 
-        var checkedBy = await CheckAsync("O template", TextsOf(request));
+        var checkedBy = await CheckAsync(T("O template"), TextsOf(request));
 
         var template = new Template { OwnerId = userId };
         Fill(template, request);
@@ -104,7 +105,7 @@ public class TemplateService
         {
             await _db.LockPersonAsync(userId);
             if (await _db.Templates.CountAsync(t => t.OwnerId == userId) >= TemplateRules.MaxPerPerson)
-                throw new BadRequestException($"Você pode publicar até {TemplateRules.MaxPerPerson} templates.");
+                throw new BadRequestException(T($"Você pode publicar até {TemplateRules.MaxPerPerson} templates."));
             await EnsureCanPublishTodayAsync(userId);
 
             _db.Templates.Add(template);
@@ -123,7 +124,7 @@ public class TemplateService
         var template = await WithBoard(_db.Templates).FirstOrDefaultAsync(t => t.Id == id && t.OwnerId == userId)
             ?? throw new NotFoundException(TemplateNotFound);
         if (TemplateRules.Validate(request) is { } error) throw new BadRequestException(error);
-        var checkedBy = await CheckAsync("O template", TextsOf(request));
+        var checkedBy = await CheckAsync(T("O template"), TextsOf(request));
 
         // Limpar a lista apaga as colunas antigas (e as tarefas delas) no SaveChanges,
         // na mesma transação em que as novas entram
@@ -167,6 +168,7 @@ public class TemplateService
 
             var fresh = new Template { OfficialKey = key };
             Fill(fresh, content);
+            fresh.SearchText = TemplateRules.Normalize(OfficialTemplates.SearchTextOf(key, content));
 
             var current = saved.FirstOrDefault(t => t.OfficialKey == key);
             if (current is null)
@@ -179,6 +181,7 @@ public class TemplateService
                 Fill(current, content);
                 current.UpdatedAt = DateTime.UtcNow;
             }
+            if (current is not null) current.SearchText = fresh.SearchText;
 
             await _db.SaveChangesAsync();
         }
@@ -209,6 +212,7 @@ public class TemplateService
         var template = await WithBoard(Visible.AsNoTracking()).FirstOrDefaultAsync(t => t.Id == id)
             ?? throw new NotFoundException(TemplateNotFound);
         var isOwner = template.OwnerId == userId;
+        Translate(template);
 
         var project = await _projects.CreateFromTemplateAsync(
             userId, template, tasksLocked: !template.AllowNewTasks && !isOwner);
@@ -261,10 +265,10 @@ public class TemplateService
         {
             authorId = await VisibleComments.Where(c => c.Id == commentId && c.TemplateId == id)
                 .Select(c => (int?)c.AuthorId).FirstOrDefaultAsync()
-                ?? throw new NotFoundException("Comentário não encontrado.");
+                ?? throw new NotFoundException(T("Comentário não encontrado."));
         }
-        if (authorId is null) throw new BadRequestException("Os templates do Kanbular não recebem denúncia.");
-        if (authorId == userId) throw new BadRequestException("Você não pode denunciar o que você mesmo publicou.");
+        if (authorId is null) throw new BadRequestException(T("Os templates do Kanbular não recebem denúncia."));
+        if (authorId == userId) throw new BadRequestException(T("Você não pode denunciar o que você mesmo publicou."));
 
         await AddOnceAsync(new TemplateReport
         {
@@ -292,7 +296,7 @@ public class TemplateService
         await EnsureVisibleAsync(id);
         if (TemplateRules.ValidateComment(text) is { } error) throw new BadRequestException(error);
 
-        var checkedBy = await CheckAsync("O comentário", [text]);
+        var checkedBy = await CheckAsync(T("O comentário"), [text]);
 
         var comment = new TemplateComment { TemplateId = id, AuthorId = userId, Text = text.Trim() };
         await using (var transaction = await _db.Database.BeginTransactionAsync())
@@ -314,7 +318,7 @@ public class TemplateService
             .Where(c => c.Id == commentId && c.TemplateId == id
                 && (c.AuthorId == userId || _db.Templates.Any(t => t.Id == id && t.OwnerId == userId)))
             .ExecuteDeleteAsync();
-        if (deleted == 0) throw new NotFoundException("Comentário não encontrado.");
+        if (deleted == 0) throw new NotFoundException(T("Comentário não encontrado."));
     }
 
     // ---------- filtro de conteúdo (ver ContentModerator) ----------
@@ -325,7 +329,7 @@ public class TemplateService
     {
         var result = await _moderator.CheckTextAsync(texts);
         if (result.Verdict == Verdict.Refused)
-            throw new BadRequestException($"{what} não foi publicado: {ModerationRules.Reason(result)}.");
+            throw new BadRequestException(T($"{what} não foi publicado: {ModerationRules.Reason(result)}."));
         return result;
     }
 
@@ -359,7 +363,7 @@ public class TemplateService
         var max = await IsNewAccountAsync(userId) ? SpamRules.MaxTemplatesPerDayNewAccount : SpamRules.MaxTemplatesPerDay;
         var since = DateTime.UtcNow.AddDays(-1);
         if (await _db.Templates.CountAsync(t => t.OwnerId == userId && t.CreatedAt >= since) >= max)
-            throw new BadRequestException($"Você já publicou {max} templates nas últimas 24 horas. Tente de novo mais tarde.");
+            throw new BadRequestException(T($"Você já publicou {max} templates nas últimas 24 horas. Tente de novo mais tarde."));
     }
 
     private async Task EnsureNotSpamAsync(TemplateComment comment)
@@ -373,13 +377,13 @@ public class TemplateService
         var fingerprint = SpamRules.Fingerprint(comment.Text);
         var same = recent.Where(c => SpamRules.Fingerprint(c.Text) == fingerprint).ToList();
         if (same.Count >= SpamRules.MaxSameComment || same.Any(c => c.TemplateId == comment.TemplateId))
-            throw new BadRequestException("Você já fez esse comentário.");
+            throw new BadRequestException(T("Você já fez esse comentário."));
 
         var max = await IsNewAccountAsync(comment.AuthorId)
             ? SpamRules.MaxCommentsPerDayNewAccount
             : SpamRules.MaxCommentsPerDay;
         if (recent.Count >= max)
-            throw new BadRequestException($"Você já fez {max} comentários nas últimas 24 horas. Tente de novo mais tarde.");
+            throw new BadRequestException(T($"Você já fez {max} comentários nas últimas 24 horas. Tente de novo mais tarde."));
     }
 
     private async Task<bool> IsNewAccountAsync(int userId) => SpamRules.IsNewAccount(
@@ -393,6 +397,18 @@ public class TemplateService
     private async Task EnsureVisibleAsync(int id)
     {
         if (!await Visible.AnyAsync(t => t.Id == id)) throw new NotFoundException(TemplateNotFound);
+    }
+
+    // Um oficial no idioma do pedido. A Key das colunas continua a mesma. Só pra template que
+    // não vai ser salvo (AsNoTracking): o banco guarda a versão em português.
+    private static void Translate(Template template)
+    {
+        if (OfficialTemplates.Translated(template.OfficialKey) is not { } content) return;
+        var keys = template.Columns.OrderBy(c => c.Position).Select(c => c.Key).ToList();
+        template.Columns.Clear();
+        Fill(template, content);
+        // o banco ainda pode estar com a versão anterior, com outras colunas (ver SyncOfficialsAsync)
+        foreach (var (column, key) in template.Columns.Zip(keys)) column.Key = key;
     }
 
     private static void Fill(Template template, SaveTemplateRequest request)
@@ -409,11 +425,12 @@ public class TemplateService
         for (var i = 0; i < request.Columns.Count; i++)
         {
             var column = request.Columns[i];
+            // cada padrão só pode aparecer uma vez: Remove devolve false na segunda
+            var key = column.Key is not null && defaults.Remove(column.Key) ? column.Key : ColumnRules.NewKey();
             template.Columns.Add(new TemplateColumn
             {
-                // cada padrão só pode aparecer uma vez: Remove devolve false na segunda
-                Key = column.Key is not null && defaults.Remove(column.Key) ? column.Key : ColumnRules.NewKey(),
-                Name = column.Name.Trim(),
+                Key = key,
+                Name = ColumnRules.StoredName(key, column.Name.Trim()),
                 Position = i,
                 Tasks = column.Tasks.Select((t, position) => new TemplateTask
                 {
@@ -434,7 +451,7 @@ public class TemplateService
             {
                 Template = new
                 {
-                    t.Id, t.OwnerId, t.Title, t.Summary, t.Category, t.Color, t.Style, t.AllowNewTasks,
+                    t.Id, t.OwnerId, t.OfficialKey, t.Title, t.Summary, t.Category, t.Color, t.Style, t.AllowNewTasks,
                     t.CreatedAt, t.UpdatedAt,
                 },
                 Likes = _db.TemplateLikes.Count(l => l.TemplateId == t.Id),
@@ -450,24 +467,29 @@ public class TemplateService
 
         var people = await PeopleAsync(rows.Select(r => r.Template.OwnerId).OfType<int>());
 
-        return rows.Select(r => new TemplateCardResponse(
-            r.Template.Id,
-            r.Template.Title,
-            r.Template.Summary,
-            r.Template.Category,
-            r.Template.Color,
-            r.Template.Style,
-            r.Template.AllowNewTasks,
-            r.Template.CreatedAt,
-            r.Template.UpdatedAt,
-            r.Template.OwnerId is { } ownerId ? people[ownerId] : KanbularAuthor,
-            r.Template.OwnerId is null,
-            r.Template.OwnerId == userId,
-            r.Likes,
-            r.Liked,
-            r.Uses,
-            r.Comments,
-            r.Columns)).ToList();
+        return rows.Select(r =>
+        {
+            // um oficial no idioma do pedido
+            var translated = OfficialTemplates.Translated(r.Template.OfficialKey);
+            return new TemplateCardResponse(
+                r.Template.Id,
+                translated?.Title ?? r.Template.Title,
+                translated?.Summary ?? r.Template.Summary,
+                r.Template.Category,
+                r.Template.Color,
+                r.Template.Style,
+                r.Template.AllowNewTasks,
+                r.Template.CreatedAt,
+                r.Template.UpdatedAt,
+                r.Template.OwnerId is { } ownerId ? people[ownerId] : KanbularAuthor,
+                r.Template.OwnerId is null,
+                r.Template.OwnerId == userId,
+                r.Likes,
+                r.Liked,
+                r.Uses,
+                r.Comments,
+                translated?.Columns.Select(c => new TemplateColumnSummary(c.Name, c.Tasks.Count)).ToList() ?? r.Columns);
+        }).ToList();
     }
 
     private async Task<List<TemplateCommentResponse>> ToCommentsAsync(int userId, IQueryable<TemplateComment> comments)

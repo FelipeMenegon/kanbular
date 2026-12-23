@@ -17,6 +17,7 @@ import { Task } from '../../../shared/models/task';
 import { Project } from '../../../shared/models/project';
 import { highlight, matchesProject } from '../../../shared/utils/search';
 import { plainDescription } from '../../../shared/utils/description';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 const MAX_RESULTS = 6;
 const MAX_PROJECTS = 3;
@@ -35,6 +36,7 @@ const NOTHING: Found = { state: 'done', tasks: [], total: 0 };
 
 @Component({
   selector: 'app-search',
+  imports: [TranslatePipe],
   styleUrl: './search.scss',
   templateUrl: './search.html',
   host: {

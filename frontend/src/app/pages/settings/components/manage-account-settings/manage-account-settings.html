@@ -7,7 +7,7 @@
     <section class="card" aria-labelledby="personal-title">
       <div class="card-head">
         <div>
-          <h2 id="personal-title">
+          <h2 id="personal-title" i18n>
             Dados pessoais
           </h2>
         </div>
@@ -16,12 +16,13 @@
       <div class="card-body">
         <div class="fields">
           <div class="field">
-            <label class="field-label" for="manage-name">Nome completo</label>
+            <label class="field-label" for="manage-name" i18n>Nome completo</label>
             <input
               id="manage-name"
               class="ui-input"
               type="text"
               autocomplete="name"
+              i18n-placeholder
               placeholder="Ex.: Ana Clara Souza"
               [value]="account.name"
               [attr.aria-invalid]="!!profileError('name')"
@@ -35,7 +36,7 @@
           </div>
 
           <div class="field">
-            <label class="field-label" for="manage-pronouns">
+            <label class="field-label" for="manage-pronouns" i18n>
               Pronomes <span class="optional">(opcional)</span>
             </label>
             <input
@@ -43,6 +44,7 @@
               class="ui-input"
               type="text"
               list="manage-pronoun-options"
+              i18n-placeholder
               placeholder="Ex.: ela/dela"
               [value]="account.pronouns"
               [attr.aria-invalid]="!!profileError('pronouns')"
@@ -62,7 +64,7 @@
           </div>
 
           <div class="field">
-            <label class="field-label" for="manage-display-name">
+            <label class="field-label" for="manage-display-name" i18n>
               Nome público <span class="optional">(opcional)</span>
             </label>
             <input
@@ -70,7 +72,7 @@
               class="ui-input"
               type="text"
               autocomplete="nickname"
-              [placeholder]="firstName() || 'Ex.: Ana'"
+              [placeholder]="firstName() || ('Ex.: Ana' | t)"
               [value]="account.displayName"
               [attr.aria-invalid]="!!profileError('displayName')"
               [attr.aria-describedby]="profileError('displayName') ? 'manage-display-name-error' : null"
@@ -83,7 +85,7 @@
           </div>
 
           <div class="field">
-            <label class="field-label" for="manage-role">
+            <label class="field-label" for="manage-role" i18n>
               Cargo <span class="optional">(opcional)</span>
             </label>
             <input
@@ -91,6 +93,7 @@
               class="ui-input"
               type="text"
               autocomplete="organization-title"
+              i18n-placeholder
               placeholder="Ex.: Desenvolvedora front-end"
               [value]="account.role"
               [attr.aria-invalid]="!!profileError('role')"
@@ -110,7 +113,7 @@
     <section class="card" aria-labelledby="login-title">
       <div class="card-head">
         <div>
-          <h2 id="login-title">
+          <h2 id="login-title" i18n>
             E-mail e senha
           </h2>
         </div>
@@ -121,7 +124,7 @@
         <li class="row block">
           <div class="row-line">
             <span class="row-text">
-              <span class="row-title">E-mail</span>
+              <span class="row-title" i18n>E-mail</span>
               <span class="row-hint">{{ user()?.email }}</span>
             </span>
             @if (!editingEmail()) {
@@ -133,7 +136,7 @@
                 (click)="openEmail()"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                Alterar
+                <ng-container i18n>Alterar</ng-container>
               </button>
             }
           </div>
@@ -142,7 +145,7 @@
             <form class="inline-form" novalidate (submit)="saveEmail($event)">
               <div class="fields">
                 <div class="field">
-                  <label class="field-label" for="manage-new-email">Novo e-mail</label>
+                  <label class="field-label" for="manage-new-email" i18n>Novo e-mail</label>
                   <input
                     id="manage-new-email"
                     class="ui-input"
@@ -157,7 +160,7 @@
                 </div>
 
                 <div class="field">
-                  <label class="field-label" for="manage-email-password">Sua senha</label>
+                  <label class="field-label" for="manage-email-password" i18n>Sua senha</label>
                   <input
                     id="manage-email-password"
                     class="ui-input"
@@ -174,7 +177,7 @@
                 </div>
               </div>
 
-              <p class="field-hint">
+              <p class="field-hint" i18n>
                 Depois da troca, você entra com o novo e-mail. O login com Google continua
                 ligado ao e-mail da conta Google.
               </p>
@@ -184,9 +187,9 @@
               }
 
               <div class="form-actions">
-                <button type="button" class="ui-button ghost" (click)="closeEmail()">Cancelar</button>
+                <button type="button" class="ui-button ghost" (click)="closeEmail()" i18n>Cancelar</button>
                 <button type="submit" class="ui-button primary" [disabled]="emailForm().submitting()">
-                  {{ emailForm().submitting() ? 'Salvando…' : 'Salvar e-mail' }}
+                  {{ (emailForm().submitting() ? 'Salvando…' : 'Salvar e-mail') | t }}
                 </button>
               </div>
             </form>
@@ -197,15 +200,15 @@
         <li class="row block">
           <div class="row-line">
             <span class="row-text">
-              <span class="row-title">Senha</span>
+              <span class="row-title" i18n>Senha</span>
               @if (hasPassword()) {
-                <span class="row-hint">Trocar a senha encerra as sessões nos outros lugares.</span>
+                <span class="row-hint" i18n>Trocar a senha encerra as sessões nos outros lugares.</span>
               }
             </span>
             @if (hasPassword() && !editingPassword()) {
               <button type="button" class="ui-button" (click)="openPassword()">
                 <span class="material-symbols-outlined" aria-hidden="true">password</span>
-                Trocar senha
+                <ng-container i18n>Trocar senha</ng-container>
               </button>
             }
           </div>
@@ -224,15 +227,15 @@
               </span>
               <span class="google-notice-text">
                 @if (passwordRemoved) {
-                  <strong>Sua senha antiga deixou de valer</strong>
-                  <span>
+                  <strong i18n>Sua senha antiga deixou de valer</strong>
+                  <span i18n>
                     O Google acabou de confirmar que este e-mail é seu. Como a senha era de antes disso,
                     ela foi removida e os outros aparelhos saíram da conta. Crie outra se quiser entrar
                     também com e-mail e senha.
                   </span>
                 } @else {
-                  <strong>Você entra com o Google</strong>
-                  <span>
+                  <strong i18n>Você entra com o Google</strong>
+                  <span i18n>
                     Sua conta ainda não tem senha. Crie uma para entrar também com e-mail e senha, e
                     para poder trocar o e-mail.
                   </span>
@@ -241,7 +244,7 @@
               @if (!editingPassword()) {
                 <button type="button" class="ui-button primary" (click)="openPassword()">
                   <span class="material-symbols-outlined" aria-hidden="true">key</span>
-                  Criar senha
+                  <ng-container i18n>Criar senha</ng-container>
                 </button>
               }
             </div>
@@ -252,7 +255,7 @@
               <div class="fields">
                 @if (hasPassword()) {
                   <div class="field wide">
-                    <label class="field-label" for="manage-current-password">Senha atual</label>
+                    <label class="field-label" for="manage-current-password" i18n>Senha atual</label>
                     <input
                       id="manage-current-password"
                       class="ui-input"
@@ -270,7 +273,7 @@
                 }
 
                 <div class="field">
-                  <label class="field-label" for="manage-new-password">Nova senha</label>
+                  <label class="field-label" for="manage-new-password" i18n>Nova senha</label>
                   <input
                     id="manage-new-password"
                     class="ui-input"
@@ -284,14 +287,14 @@
                   @if (fieldError(passwordForm.next); as error) {
                     <p class="field-error" id="manage-new-password-error">{{ error }}</p>
                   } @else {
-                    <p class="field-hint" id="manage-new-password-hint">
+                    <p class="field-hint" id="manage-new-password-hint" i18n>
                       Pelo menos {{ passwordMin }} caracteres, um número e um caractere especial.
                     </p>
                   }
                 </div>
 
                 <div class="field">
-                  <label class="field-label" for="manage-confirm-password">Repita a nova senha</label>
+                  <label class="field-label" for="manage-confirm-password" i18n>Repita a nova senha</label>
                   <input
                     id="manage-confirm-password"
                     class="ui-input"
@@ -314,7 +317,7 @@
                   [checked]="showPasswords()"
                   (change)="showPasswords.set($any($event.target).checked)"
                 />
-                Mostrar senhas
+                <ng-container i18n>Mostrar senhas</ng-container>
               </label>
 
               @if (passwordError(); as error) {
@@ -322,12 +325,12 @@
               }
 
               <div class="form-actions">
-                <button type="button" class="ui-button ghost" (click)="closePassword()">Cancelar</button>
+                <button type="button" class="ui-button ghost" (click)="closePassword()" i18n>Cancelar</button>
                 <button type="submit" class="ui-button primary" [disabled]="passwordForm().submitting()">
                   @if (passwordForm().submitting()) {
-                    Salvando…
+                    <ng-container i18n>Salvando…</ng-container>
                   } @else {
-                    {{ hasPassword() ? 'Trocar senha' : 'Criar senha' }}
+                    {{ (hasPassword() ? 'Trocar senha' : 'Criar senha') | t }}
                   }
                 </button>
               </div>
@@ -341,7 +344,7 @@
     <section class="card" aria-labelledby="sessions-title">
       <div class="card-head">
         <div>
-          <h2 id="sessions-title">
+          <h2 id="sessions-title" i18n>
             Onde você está conectado
           </h2>
         </div>
@@ -353,7 +356,7 @@
             (click)="endOthers()"
           >
             <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-            Sair de todos os outros
+            <ng-container i18n>Sair de todos os outros</ng-container>
           </button>
         }
       </div>
@@ -361,7 +364,7 @@
       @if (sessionsError(); as error) {
         <div class="card-body">
           <p class="form-error" role="alert">{{ error }}</p>
-          <button type="button" class="ui-button" (click)="loadSessions()">Tentar de novo</button>
+          <button type="button" class="ui-button" (click)="loadSessions()" i18n>Tentar de novo</button>
         </div>
       } @else if (sessions(); as list) {
         <ul class="rows" aria-live="polite">
@@ -375,11 +378,11 @@
                 <span class="row-title">
                   {{ device.label }}
                   @if (session.current) {
-                    <span class="badge">Este navegador</span>
+                    <span class="badge" i18n>Este navegador</span>
                   }
                 </span>
-                <span class="row-hint">
-                  {{ session.current ? 'Ativa agora' : 'Ativa ' + timeAgo(session.lastSeenAt) }}
+                <span class="row-hint" i18n>
+                  {{ session.current ? ('Ativa agora' | t) : ('Ativa {time}' | t: { time: timeAgo(session.lastSeenAt) }) }}
                   · entrou em {{ formatDate(session.createdAt) }}
                 </span>
               </span>
@@ -388,17 +391,17 @@
                   type="button"
                   class="ui-button"
                   [disabled]="ending() !== null"
-                  [attr.aria-label]="'Encerrar sessão: ' + device.label"
+                  [attr.aria-label]="'Encerrar sessão: {label}' | t: { label: device.label }"
                   (click)="end(session)"
                 >
-                  {{ ending() === session.id ? 'Encerrando…' : 'Encerrar' }}
+                  {{ (ending() === session.id ? 'Encerrando…' : 'Encerrar') | t }}
                 </button>
               }
             </li>
           }
         </ul>
       } @else {
-        <p class="card-body loading" role="status">Carregando sessões…</p>
+        <p class="card-body loading" role="status" i18n>Carregando sessões…</p>
       }
     </section>
 
@@ -406,7 +409,7 @@
     <section class="card" aria-labelledby="cookies-title">
       <div class="card-head">
         <div>
-          <h2 id="cookies-title">
+          <h2 id="cookies-title" i18n>
             Cookies e armazenamento
           </h2>
         </div>
@@ -415,14 +418,14 @@
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="cookie-session-label">
+            <span class="row-title" id="cookie-session-label" i18n>
               Sessão <span class="badge muted">Essencial</span>
             </span>
-            <span class="row-hint">
+            <span class="row-hint" i18n>
               Cookie que mantém você logado. Some ao sair ou depois de 7 dias sem uso.
             </span>
           </span>
-          <label class="ui-switch" title="Sempre ligado">
+          <label class="ui-switch" i18n-title title="Sempre ligado">
             <input type="checkbox" role="switch" aria-labelledby="cookie-session-label" checked disabled />
             <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
           </label>
@@ -430,15 +433,15 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="cookie-device-label">
+            <span class="row-title" id="cookie-device-label" i18n>
               Navegador conhecido <span class="badge muted">Essencial</span>
             </span>
-            <span class="row-hint">
+            <span class="row-hint" i18n>
               Cookie que lembra por 1 ano que você já entrou por aqui. Se alguém errar a sua senha em
               outro lugar, você continua conseguindo entrar.
             </span>
           </span>
-          <label class="ui-switch" title="Sempre ligado">
+          <label class="ui-switch" i18n-title title="Sempre ligado">
             <input type="checkbox" role="switch" aria-labelledby="cookie-device-label" checked disabled />
             <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
           </label>
@@ -446,12 +449,12 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="cookie-google-label">
+            <span class="row-title" id="cookie-google-label" i18n>
               Login com Google <span class="badge muted">Essencial</span>
             </span>
-            <span class="row-hint">Cookie de passagem: só existe por até 5 minutos, durante o login com o Google.</span>
+            <span class="row-hint" i18n>Cookie de passagem: só existe por até 5 minutos, durante o login com o Google.</span>
           </span>
-          <label class="ui-switch" title="Sempre ligado">
+          <label class="ui-switch" i18n-title title="Sempre ligado">
             <input type="checkbox" role="switch" aria-labelledby="cookie-google-label" checked disabled />
             <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
           </label>
@@ -459,12 +462,12 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="storage-prefs-label">
+            <span class="row-title" id="storage-prefs-label" i18n>
               Preferências <span class="badge muted">Essencial</span>
             </span>
-            <span class="row-hint">Tema, menu e notificações, guardados neste navegador.</span>
+            <span class="row-hint" i18n>Tema, idioma, menu e notificações, guardados neste navegador.</span>
           </span>
-          <label class="ui-switch" title="Sempre ligado">
+          <label class="ui-switch" i18n-title title="Sempre ligado">
             <input type="checkbox" role="switch" aria-labelledby="storage-prefs-label" checked disabled />
             <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
           </label>
@@ -472,8 +475,8 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="remember-accounts-label">Lembrar contas</span>
-            <span class="row-hint" id="remember-accounts-hint">
+            <span class="row-title" id="remember-accounts-label" i18n>Lembrar contas</span>
+            <span class="row-hint" id="remember-accounts-hint" i18n>
               Guarda nome, e-mail e foto de quem entrou aqui, para aparecer em Trocar conta. Nunca
               guarda senhas. Desligar apaga a lista.
             </span>
@@ -498,14 +501,14 @@
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="export-title">Baixar meus dados</span>
-            <span class="row-hint">
+            <span class="row-title" id="export-title" i18n>Baixar meus dados</span>
+            <span class="row-hint" i18n>
               Um arquivo .zip com o seu perfil, projetos, tarefas, comentários, templates e anexos.
             </span>
           </span>
           <a class="ui-button" [href]="exportUrl" download>
             <span class="material-symbols-outlined" aria-hidden="true">download</span>
-            Baixar
+            <ng-container i18n>Baixar</ng-container>
           </a>
         </li>
       </ul>
@@ -517,8 +520,8 @@
         <li class="row block">
           <div class="row-line">
             <span class="row-text">
-              <span class="row-title" id="delete-title">Excluir minha conta</span>
-              <span class="row-hint">
+              <span class="row-title" id="delete-title" i18n>Excluir minha conta</span>
+              <span class="row-hint" i18n>
                 Um projeto compartilhado passa para outro participante. Os que são só seus são
                 apagados.
               </span>
@@ -526,7 +529,7 @@
             @if (!deleting()) {
               <button type="button" class="ui-button danger" (click)="openDelete()">
                 <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                Excluir conta
+                <ng-container i18n>Excluir conta</ng-container>
               </button>
             }
           </div>
@@ -536,7 +539,7 @@
               <div class="fields">
                 <div class="field wide">
                   <label class="field-label" for="manage-delete-confirmation">
-                    {{ hasPassword() ? 'Sua senha' : 'Digite o e-mail da conta (' + user()?.email + ')' }}
+                    {{ hasPassword() ? ('Sua senha' | t) : ('Digite o e-mail da conta ({email})' | t: { email: user()?.email ?? '' }) }}
                   </label>
                   <input
                     id="manage-delete-confirmation"
@@ -553,7 +556,7 @@
                   @if (fieldError(deleteForm.confirmation); as error) {
                     <p class="field-error" id="manage-delete-error">{{ error }}</p>
                   } @else {
-                    <p class="field-hint" id="manage-delete-hint">
+                    <p class="field-hint" id="manage-delete-hint" i18n>
                       Depois de confirmar, seus dados são apagados na hora e você volta para a tela
                       de entrar.
                     </p>
@@ -566,9 +569,9 @@
               }
 
               <div class="form-actions">
-                <button type="button" class="ui-button ghost" (click)="closeDelete()">Cancelar</button>
+                <button type="button" class="ui-button ghost" (click)="closeDelete()" i18n>Cancelar</button>
                 <button type="submit" class="ui-button danger" [disabled]="deleteForm().submitting()">
-                  {{ deleteForm().submitting() ? 'Excluindo…' : 'Excluir para sempre' }}
+                  {{ (deleteForm().submitting() ? 'Excluindo…' : 'Excluir para sempre') | t }}
                 </button>
               </div>
             </form>

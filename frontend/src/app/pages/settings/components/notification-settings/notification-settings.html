@@ -5,18 +5,18 @@
     <section class="card" aria-labelledby="notify-title">
       <div class="card-head">
         <div>
-          <h2 id="notify-title">
+          <h2 id="notify-title" i18n>
             Notificações no app
           </h2>
-          <p>Aparecem no sino do topo quando outra pessoa mexe num quadro que você participa.</p>
+          <p i18n>Aparecem no sino do topo quando outra pessoa mexe num quadro que você participa.</p>
         </div>
       </div>
 
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="notify-label">Receber notificações</span>
-            <span class="row-hint">Desligado, o sino fica sem contador.</span>
+            <span class="row-title" id="notify-label" i18n>Receber notificações</span>
+            <span class="row-hint" i18n>Desligado, o sino fica sem contador.</span>
           </span>
           <label class="ui-switch">
             <input
@@ -35,10 +35,10 @@
     <section class="card" [class.off]="!notifications.enabled" aria-labelledby="types-title">
       <div class="card-head">
         <div>
-          <h2 id="types-title">
+          <h2 id="types-title" i18n>
             O que te avisar
           </h2>
-          <p>{{ activeCount() }} de {{ types.length }} tipos ligados.</p>
+          <p i18n>{{ activeCount() }} de {{ types.length }} tipos ligados.</p>
         </div>
         <div class="bulk">
           <button
@@ -46,6 +46,7 @@
             class="ui-button ghost"
             [disabled]="!notifications.enabled || activeCount() === types.length"
             (click)="setAll(true)"
+            i18n
           >
             Ligar todos
           </button>
@@ -54,6 +55,7 @@
             class="ui-button ghost"
             [disabled]="!notifications.enabled || activeCount() === 0"
             (click)="setAll(false)"
+            i18n
           >
             Desligar todos
           </button>

@@ -29,6 +29,8 @@ import {
   PASSWORD_MIN,
 } from '../../../auth/auth-form.model';
 import { PROFILE_LIMITS, SettingsDraft } from '../../settings-draft';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { language, locale, t } from '../../../../shared/i18n/translate';
 
 type ProfileField = 'name' | 'displayName' | 'pronouns' | 'role';
 
@@ -50,7 +52,7 @@ interface PasswordModel {
 //   pedem a senha e não dá pra "desfazer" depois.
 @Component({
   selector: 'app-manage-account-settings',
-  imports: [FormField],
+  imports: [FormField, TranslatePipe],
   templateUrl: './manage-account-settings.html',
   styleUrl: './manage-account-settings.scss',
 })
@@ -103,15 +105,15 @@ export class ManageAccountSettings {
   readonly emailError = signal<string | null>(null);
   private readonly emailModel = signal<EmailModel>({ email: '', password: '' });
   readonly emailForm = form(this.emailModel, (p) => {
-    required(p.email, { message: 'Informe o novo e-mail.' });
-    email(p.email, { message: 'Esse e-mail não parece válido.' });
-    maxLength(p.email, 254, { message: 'E-mail longo demais.' });
+    required(p.email, { message: t('Informe o novo e-mail.') });
+    email(p.email, { message: t('Esse e-mail não parece válido.') });
+    maxLength(p.email, 254, { message: t('E-mail longo demais.') });
     validate(p.email, ({ value }) =>
       value().trim().toLowerCase() === this.user()?.email
-        ? { kind: 'same', message: 'Esse já é o seu e-mail.' }
+        ? { kind: 'same', message: t('Esse já é o seu e-mail.') }
         : null,
     );
-    required(p.password, { message: 'Confirme com a sua senha.' });
+    required(p.password, { message: t('Confirme com a sua senha.') });
   });
 
   openEmail() {
@@ -134,7 +136,7 @@ export class ManageAccountSettings {
       try {
         await this.auth.changeEmail(email, password);
         this.closeEmail();
-        this.toast.success('E-mail alterado. Use o novo e-mail na próxima vez que entrar.');
+        this.toast.success(t('E-mail alterado. Use o novo e-mail na próxima vez que entrar.'));
       } catch (error) {
         this.emailError.set(accountErrorMessage(error));
         f.password().reset('');
@@ -154,28 +156,28 @@ export class ManageAccountSettings {
     applyWhen(
       p,
       () => this.hasPassword(),
-      (r) => required(r.current, { message: 'Informe a senha atual.' }),
+      (r) => required(r.current, { message: t('Informe a senha atual.') }),
     );
 
     // as mesmas regras do cadastro (e da API)
-    required(p.next, { message: 'Escolha a nova senha.' });
-    minLength(p.next, PASSWORD_MIN, { message: `Use pelo menos ${PASSWORD_MIN} caracteres.` });
-    maxLength(p.next, PASSWORD_MAX, { message: `Use no máximo ${PASSWORD_MAX} caracteres.` });
+    required(p.next, { message: t('Escolha a nova senha.') });
+    minLength(p.next, PASSWORD_MIN, { message: t('Use pelo menos {min} caracteres.', { min: PASSWORD_MIN }) });
+    maxLength(p.next, PASSWORD_MAX, { message: t('Use no máximo {max} caracteres.', { max: PASSWORD_MAX }) });
     validate(p.next, ({ value }) =>
       value() && !HAS_DIGIT.test(value())
-        ? { kind: 'digit', message: 'Inclua pelo menos um número.' }
+        ? { kind: 'digit', message: t('Inclua pelo menos um número.') }
         : null,
     );
     validate(p.next, ({ value }) =>
       value() && !HAS_SPECIAL.test(value())
-        ? { kind: 'special', message: 'Inclua pelo menos um caractere especial, como ! @ # ou .' }
+        ? { kind: 'special', message: t('Inclua pelo menos um caractere especial, como ! @ # ou .') }
         : null,
     );
 
-    required(p.confirm, { message: 'Repita a nova senha.' });
+    required(p.confirm, { message: t('Repita a nova senha.') });
     validate(p.confirm, ({ value, valueOf }) =>
       value() && value() !== valueOf(p.next)
-        ? { kind: 'mismatch', message: 'As senhas não são iguais.' }
+        ? { kind: 'mismatch', message: t('As senhas não são iguais.') }
         : null,
     );
   });
@@ -205,8 +207,8 @@ export class ManageAccountSettings {
         this.closePassword();
         this.toast.success(
           created
-            ? 'Senha criada. Agora você também entra com e-mail e senha.'
-            : 'Senha alterada. As outras sessões foram encerradas.',
+            ? t('Senha criada. Agora você também entra com e-mail e senha.')
+            : t('Senha alterada. As outras sessões foram encerradas.'),
         );
         this.loadSessions();
       } catch (error) {
@@ -232,8 +234,8 @@ export class ManageAccountSettings {
 
   readonly otherSessions = computed(() => (this.sessions() ?? []).filter((s) => !s.current));
 
-  private relative = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
-  private dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  private relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  private dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
   constructor() {
     this.loadSessions();
@@ -253,7 +255,7 @@ export class ManageAccountSettings {
     try {
       await this.auth.endSession(session.id);
       this.sessions.update((list) => list?.filter((s) => s.id !== session.id) ?? null);
-      this.toast.success(`Sessão encerrada: ${this.deviceOf(session).label}.`);
+      this.toast.success(t('Sessão encerrada: {device}.', { device: this.deviceOf(session).label }));
     } catch (error) {
       this.toast.error(accountErrorMessage(error));
     } finally {
@@ -266,7 +268,7 @@ export class ManageAccountSettings {
     try {
       await this.auth.endOtherSessions();
       this.sessions.update((list) => list?.filter((s) => s.current) ?? null);
-      this.toast.success('Você saiu de todos os outros lugares.');
+      this.toast.success(t('Você saiu de todos os outros lugares.'));
     } catch (error) {
       this.toast.error(accountErrorMessage(error));
     } finally {
@@ -278,7 +280,8 @@ export class ManageAccountSettings {
 
   // Um link, e não o HttpClient: o navegador grava o .zip no disco conforme chega
   // e mostra o andamento, sem guardar tudo na memória da página.
-  readonly exportUrl = `${AUTH_API}/me/export`;
+  // o link não passa pelo interceptor: o idioma vai no endereço
+  readonly exportUrl = `${AUTH_API}/me/export?lang=${language}`;
 
   // ---------- excluir conta ----------
 
@@ -292,13 +295,13 @@ export class ManageAccountSettings {
       !value().trim()
         ? {
             kind: 'required',
-            message: this.hasPassword() ? 'Confirme com a sua senha.' : 'Digite o e-mail da conta.',
+            message: this.hasPassword() ? t('Confirme com a sua senha.') : t('Digite o e-mail da conta.'),
           }
         : null,
     );
     validate(p.confirmation, ({ value }) =>
       !this.hasPassword() && value() && value().trim().toLowerCase() !== this.user()?.email
-        ? { kind: 'email', message: 'Esse não é o e-mail da sua conta.' }
+        ? { kind: 'email', message: t('Esse não é o e-mail da sua conta.') }
         : null,
     );
   });
@@ -340,7 +343,7 @@ export class ManageAccountSettings {
       // rascunho pendente não pode segurar a saída da página (canLeave)
       this.draft.discard();
       await this.router.navigateByUrl('/login');
-      this.toast.success('Sua conta foi excluída.');
+      this.toast.success(t('Sua conta foi excluída.'));
       return undefined;
     });
   }
@@ -352,7 +355,7 @@ export class ManageAccountSettings {
   // "agora", "há 5 minutos", "há 2 horas", "há 3 dias"
   timeAgo(iso: string) {
     const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
-    if (Math.abs(minutes) < 1) return 'agora';
+    if (Math.abs(minutes) < 1) return t('agora');
     if (Math.abs(minutes) < 60) return this.relative.format(minutes, 'minute');
 
     const hours = Math.round(minutes / 60);

@@ -17,6 +17,8 @@ import { OfficialBadge } from '../components/official-badge/official-badge';
 import { ReportDialog } from '../components/report-dialog/report-dialog';
 import { TemplateBoardSkeleton } from '../components/template-board-skeleton/template-board-skeleton';
 import { TemplateBoard } from '../components/template-board/template-board';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 // Um template: o quadro inteiro pra ver antes de usar e curtir
 @Component({
@@ -29,6 +31,7 @@ import { TemplateBoard } from '../components/template-board/template-board';
     RouterLink,
     TemplateBoard,
     TemplateBoardSkeleton,
+    TranslatePipe,
   ],
   templateUrl: './template-detail.html',
   styleUrl: './template-detail.scss',
@@ -85,10 +88,10 @@ export class TemplateDetail {
     this.using.set(true);
     try {
       const project = await this.templates.use(this.id());
-      this.toast.success(`${project.name} já está em Meus Projetos`);
+      this.toast.success(t('{project} já está em Meus Projetos', { project: project.name }));
       this.router.navigateByUrl('/');
     } catch (error) {
-      this.toast.error(this.templates.errorMessage(error, 'Não foi possível usar o template'));
+      this.toast.error(this.templates.errorMessage(error, t('Não foi possível usar o template')));
       this.using.set(false);
     }
   }
@@ -106,10 +109,10 @@ export class TemplateDetail {
     this.removing.set(true);
     try {
       await this.templates.remove(this.id());
-      this.toast.success('Template excluído');
+      this.toast.success(t('Template excluído'));
       this.router.navigateByUrl('/marketplace');
     } catch (error) {
-      this.toast.error(this.templates.errorMessage(error, 'Não foi possível excluir o template'));
+      this.toast.error(this.templates.errorMessage(error, t('Não foi possível excluir o template')));
       this.deleting.set(false);
     } finally {
       this.removing.set(false);

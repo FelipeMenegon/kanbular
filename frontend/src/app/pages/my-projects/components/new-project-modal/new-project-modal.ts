@@ -13,13 +13,14 @@ import { CoverPicker } from '../../../../shared/components/cover-picker/cover-pi
 import { CoverPreview } from '../../../../shared/components/cover-preview/cover-preview';
 import { Project, ProjectColor, ProjectStyle } from '../../../../shared/models/project';
 import { ProjectService } from '../../../../shared/services/project.service';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 const MAX_NAME_LENGTH = 60;
 
 // Cria um projeto ou, com "project", edita o nome e a capa dele.
 @Component({
   selector: 'app-new-project-modal',
-  imports: [CoverPicker, CoverPreview],
+  imports: [CoverPicker, CoverPreview, TranslatePipe],
   styleUrl: './new-project-modal.scss',
   templateUrl: './new-project-modal.html',
   host: {

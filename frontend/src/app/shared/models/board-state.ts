@@ -1,4 +1,4 @@
-import { BoardColumn, ColumnSort } from './project';
+import { BoardColumn, ColumnSort, localColumn } from './project';
 import { Task } from './task';
 
 // O estado do quadro, em funções puras (recebem o estado e devolvem outro, sem
@@ -73,7 +73,7 @@ export function fromSnapshot(snapshot: BoardSnapshot, previous: BoardState | nul
   return {
     projectId: snapshot.projectId,
     version: snapshot.version,
-    columns: snapshot.columns,
+    columns: snapshot.columns.map(localColumn),
     tasks: snapshot.tasks.map((json) => {
       const old = before.get(json.id);
       const task = parseTask(json);
@@ -119,7 +119,7 @@ export function applyEvent(state: BoardState, event: BoardEvent): BoardState {
   return {
     projectId: state.projectId,
     version: event.version,
-    columns: event.columns ?? state.columns,
+    columns: event.columns?.map(localColumn) ?? state.columns,
     tasks,
   };
 }

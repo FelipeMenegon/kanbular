@@ -288,7 +288,7 @@ describe('TemplateDetail', () => {
     expect(page.text()).not.toContain('Excluir');
 
     await page.click('Usar template');
-    await page.answer('POST', '/7/use', { id: 42, name: 'Mudar de vida', people: [] });
+    await page.answer('POST', '/7/use', { id: 42, name: 'Mudar de vida', people: [], columns: [] });
 
     await vi.waitFor(() => expect(page.router.url).toBe('/'));
     expect(TestBed.inject(ProjectService).activeProjectId()).toBe(42);

@@ -10,9 +10,11 @@ import { Search } from '../search/search';
 import { Notifications } from '../notifications/notifications';
 import { AccountMenu } from '../account-menu/account-menu';
 import { ThemeIcon } from '../../../shared/components/theme-icon/theme-icon';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 @Component({
-  imports: [RouterLink, Search, Notifications, AccountMenu, ThemeIcon],
+  imports: [RouterLink, Search, Notifications, AccountMenu, ThemeIcon, TranslatePipe],
   selector: 'app-header',
   styleUrl: './header.scss',
   templateUrl: './header.html',
@@ -44,13 +46,13 @@ export class Header {
     if (/^\/marketplace\/(new|\d+\/edit)$/.test(path)) return null;
 
     if (path.startsWith('/my-projects')) {
-      return { label: 'Novo Projeto', run: () => this.projects.openCreate() };
+      return { label: t('Novo Projeto'), run: () => this.projects.openCreate() };
     }
     if (path.startsWith('/marketplace')) {
-      return { label: 'Novo Template', run: () => this.router.navigateByUrl('/marketplace/new') };
+      return { label: t('Novo Template'), run: () => this.router.navigateByUrl('/marketplace/new') };
     }
     // cópia de um template que não deixa criar tarefas
     if (this.projects.active()?.tasksLocked) return null;
-    return { label: 'Nova Tarefa', run: () => this.taskService.openModal() };
+    return { label: t('Nova Tarefa'), run: () => this.taskService.openModal() };
   });
 }

@@ -26,9 +26,9 @@ public static class CollabRules
     // recebe o código já normalizado; devolve a mensagem de erro, ou null se estiver certo
     public static string? ValidateCode(string code)
     {
-        if (code.Length == 0) return "Digite o código do colaborador";
+        if (code.Length == 0) return T("Digite o código do colaborador");
         if (code.Length != CodeLength || !code.All(Alphabet.Contains))
-            return $"O código tem {CodeLength} letras e números, como 7X3Q-9MKA";
+            return T($"O código tem {CodeLength} letras e números, como 7X3Q-9MKA");
 
         return null;
     }

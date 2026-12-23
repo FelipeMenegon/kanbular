@@ -3,6 +3,7 @@
     class="modal"
     role="dialog"
     aria-modal="true"
+    i18n-aria-label
     aria-label="Seu código de colaborador"
     (click)="$event.stopPropagation()"
   >
@@ -11,28 +12,29 @@
         <!-- primeiro o código, pra digitar ou ditar; depois o QR, pra câmera.
              cada <section> é um bloco: título + conteúdo, sempre com o mesmo espaço -->
         <section class="block">
-          <p class="block-label">Seu código</p>
+          <p class="block-label" i18n>Seu código</p>
           <!-- o próprio código é o botão: um clique copia -->
           <button
             type="button"
             class="code"
+            i18n-title
             title="Clique para copiar"
-            [attr.aria-label]="'Copiar o código ' + shownCode()"
-            (click)="copy(shownCode(), 'Código')"
+            [attr.aria-label]="'Copiar o código {code}' | t: { code: shownCode() }"
+            (click)="copyCode()"
           >
             {{ shownCode() }}
           </button>
         </section>
 
-        <div class="or-divider" aria-hidden="true"><span>ou</span></div>
+        <div class="or-divider" aria-hidden="true"><span i18n>ou</span></div>
 
         <section class="block">
-          <p class="block-label">Use o QR code</p>
+          <p class="block-label" i18n>Use o QR code</p>
           <!-- sempre escuro no branco, mesmo no tema escuro: é o que as câmeras leem melhor -->
           <svg
             class="qr"
             role="img"
-            [attr.aria-label]="'QR code do convite: ' + link()"
+            [attr.aria-label]="'QR code do convite: {link}' | t: { link: link() }"
             [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size"
             shape-rendering="crispEdges"
           >
@@ -46,20 +48,20 @@
           <p>{{ error }}</p>
           <button type="button" class="ui-button" (click)="collab.fetchCode()">
             <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-            Tentar de novo
+            <ng-container i18n>Tentar de novo</ng-container>
           </button>
         </div>
       } @else {
-        <div class="qr placeholder" aria-label="Carregando o código"></div>
+        <div class="qr placeholder" i18n-aria-label aria-label="Carregando o código"></div>
       }
     </div>
 
     <div class="modal-footer">
       @if (confirming()) {
-        <p class="confirm-text">O código e o QR atuais vão parar de funcionar. Gerar um novo?</p>
+        <p class="confirm-text" i18n>O código e o QR atuais vão parar de funcionar. Gerar um novo?</p>
         <div class="footer-actions">
-          <button type="button" class="ui-button ghost" (click)="confirming.set(false)">Cancelar</button>
-          <button type="button" class="ui-button danger" [disabled]="regenerating()" (click)="regenerate()">
+          <button type="button" class="ui-button ghost" (click)="confirming.set(false)" i18n>Cancelar</button>
+          <button type="button" class="ui-button danger" [disabled]="regenerating()" (click)="regenerate()" i18n>
             Gerar novo
           </button>
         </div>
@@ -67,21 +69,22 @@
         <div class="footer-left">
           <button type="button" class="ui-button ghost" [disabled]="!code()" (click)="confirming.set(true)">
             <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-            Gerar novo código
+            <ng-container i18n>Gerar novo código</ng-container>
           </button>
           <!-- o link do convite (o mesmo que está dentro do QR), pra mandar por mensagem -->
           <button
             type="button"
             class="ui-button ghost"
+            i18n-title
             title="Copiar link de convite"
             [disabled]="!code()"
-            (click)="copy(link(), 'Link do convite')"
+            (click)="copyLink()"
           >
             <span class="material-symbols-outlined" aria-hidden="true">link</span>
-            Copiar link
+            <ng-container i18n>Copiar link</ng-container>
           </button>
         </div>
-        <button type="button" class="ui-button primary" (click)="close()">Pronto</button>
+        <button type="button" class="ui-button primary" (click)="close()" i18n>Pronto</button>
       }
     </div>
   </div>

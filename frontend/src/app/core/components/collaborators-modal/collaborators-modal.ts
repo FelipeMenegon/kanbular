@@ -7,6 +7,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { CollabPerson, SharedProject } from '../../../shared/models/collaboration';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { locale, t } from '../../../shared/i18n/translate';
 
 // abaixo disso a janela (560px + respiro) encolhe e o nome do projeto não cabe na linha
 const SMALL_SCREEN = '(max-width: 600px)';
@@ -24,7 +26,7 @@ const MENU_POSITION: ConnectedPosition[] = [
 // projetos, com o "Remover" no menu "⋯", e os pedidos que ainda esperam resposta.
 @Component({
   selector: 'app-collaborators-modal',
-  imports: [Avatar, CdkMenu, CdkMenuItem, CdkMenuTrigger, NgTemplateOutlet],
+  imports: [Avatar, CdkMenu, CdkMenuItem, CdkMenuTrigger, NgTemplateOutlet, TranslatePipe],
   templateUrl: './collaborators-modal.html',
   styleUrl: './collaborators-modal.scss',
   host: {
@@ -62,10 +64,22 @@ export class CollaboratorsModal {
     effect(() => this.cancelButton()?.nativeElement.focus());
   }
 
-  private dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
-  private shortDateFormat = new Intl.DateTimeFormat('pt-BR'); // celular: 22/12/2026
+  private dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  private shortDateFormat = new Intl.DateTimeFormat(locale); // celular: 22/12/2026
 
-  async remove(person: CollabPerson, message: string) {
+  removeCollaborator(person: CollabPerson) {
+    return this.remove(person, t('{name} não é mais seu colaborador.', { name: person.name }));
+  }
+
+  refuse(person: CollabPerson) {
+    return this.remove(person, t('Solicitação de {name} recusada.', { name: person.name }));
+  }
+
+  cancelRequest(person: CollabPerson) {
+    return this.remove(person, t('Solicitação para {name} cancelada.', { name: person.name }));
+  }
+
+  private async remove(person: CollabPerson, message: string) {
     if (this.removing() !== null) return;
 
     this.removing.set(person.requestId);
@@ -88,12 +102,15 @@ export class CollaboratorsModal {
   }
 
   moreLabel(person: CollabPerson, hidden: number) {
-    const count = `${hidden} ${hidden === 1 ? 'projeto' : 'projetos'}`;
-    return `${this.small() ? count : '+' + count} em comum com ${person.name}`;
+    const text = t(
+      hidden === 1 ? '{count} projeto em comum com {name}' : '{count} projetos em comum com {name}',
+      { count: hidden, name: person.name },
+    );
+    return this.small() ? text : '+' + text;
   }
 
   ownerText(project: SharedProject) {
-    return project.mine ? 'Seu projeto' : `Projeto de ${project.owner}`;
+    return project.mine ? t('Seu projeto') : t('Projeto de {owner}', { owner: project.owner });
   }
 
   // com o menu "⋯" aberto, o Esc já foi usado pra fechar só ele

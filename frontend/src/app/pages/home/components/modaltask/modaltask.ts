@@ -17,6 +17,8 @@ import {
   isImage,
   validateFile,
 } from '../../../../shared/utils/attachments';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 interface PendingFile {
   id: number;
@@ -26,7 +28,7 @@ interface PendingFile {
 
 @Component({
   selector: 'app-modaltask',
-  imports: [FormsModule, AttachmentChip, BackgroundClick, DescriptionEditor, Dialog],
+  imports: [FormsModule, AttachmentChip, BackgroundClick, DescriptionEditor, Dialog, TranslatePipe],
   templateUrl: './modaltask.html',
   styleUrl: './modaltask.scss',
   // Ctrl+S (como no Word) ou Ctrl+Enter criam a tarefa sem pegar o mouse
@@ -77,9 +79,9 @@ export class Modaltask implements AfterViewInit, OnDestroy {
   readonly maxFileSizeLabel = formatSize(MAX_FILE_SIZE);
 
   readonly priorities: { value: Task['priority']; label: string }[] = [
-    { value: 'low', label: 'Baixa' },
-    { value: 'medium', label: 'Média' },
-    { value: 'high', label: 'Alta' },
+    { value: 'low', label: t('Baixa') },
+    { value: 'medium', label: t('Média') },
+    { value: 'high', label: t('Alta') },
   ];
 
   ngAfterViewInit() {
@@ -148,7 +150,7 @@ export class Modaltask implements AfterViewInit, OnDestroy {
         continue;
       }
       if (room <= 0) {
-        errors.push(`Limite de ${MAX_FILES_PER_TASK} anexos por tarefa`);
+        errors.push(t('Limite de {max} anexos por tarefa', { max: MAX_FILES_PER_TASK }));
         break;
       }
 

@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, effect, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../config/api.config';
-import { Project } from '../models/project';
+import { Project, localColumn, localColumnName } from '../models/project';
 import {
   ReportReason,
   SaveTemplate,
@@ -14,6 +14,7 @@ import {
 import { AuthService } from './auth.service';
 import { ProjectService } from './project.service';
 import { ToastService } from './toast.service';
+import { language, t } from '../i18n/translate';
 
 export interface TemplatePage {
   items: TemplateCard[];
@@ -27,7 +28,7 @@ const FIRST_KEY = JSON.stringify(FIRST);
 // Ela também fica neste navegador, pra aparecer na hora ao recarregar. Mudou o
 // formato do TemplateCard? Aumente o "v": o que foi guardado antes é ignorado.
 const STORAGE_KEY = 'kanbular-marketplace';
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 
 // As chamadas do Marketplace. O estado fica em cada página; daqui só sobrevive o
 // que já foi visto, pra voltar mostrar na hora enquanto a API confere de novo.
@@ -107,7 +108,8 @@ export class TemplateService {
   private stored(): TemplatePage | undefined {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-      return saved?.v === STORAGE_VERSION && saved.owner === this.owner ? saved.page : undefined;
+      return saved?.v === STORAGE_VERSION && saved.owner === this.owner && saved.language === language
+        ? saved.page : undefined;
     } catch {
       return undefined;
     }
@@ -116,7 +118,7 @@ export class TemplateService {
   private store(page: TemplatePage) {
     if (this.owner === undefined) return;
     try {
-      const saved = { v: STORAGE_VERSION, owner: this.owner, page };
+      const saved = { v: STORAGE_VERSION, owner: this.owner, language, page };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {
       // sem espaço no navegador: só não aparece na hora ao recarregar
@@ -136,9 +138,10 @@ export class TemplateService {
 
   private async fetchPage(filters: TemplateFilters, page: number) {
     const version = this.version;
-    const result = await firstValueFrom(
+    const received = await firstValueFrom(
       this.http.get<TemplatePage>(this.apiUrl, { params: { ...filters, page } }),
     );
+    const result = { ...received, items: received.items.map(localCard) };
     if (!page && version === this.version) {
       const key = JSON.stringify(filters);
       this.pages.set(key, result);
@@ -150,7 +153,9 @@ export class TemplateService {
   private async fetchTemplate(id: number) {
     const version = this.version;
     try {
-      const template = await firstValueFrom(this.http.get<Template>(`${this.apiUrl}/${id}`));
+      const template = localTemplate(
+        await firstValueFrom(this.http.get<Template>(`${this.apiUrl}/${id}`)),
+      );
       if (version === this.version) this.boards.set(id, template);
       return template;
     } catch (error) {
@@ -168,7 +173,7 @@ export class TemplateService {
     );
     this.changed();
     this.preload();
-    return saved;
+    return localTemplate(saved);
   }
 
   async remove(id: number) {
@@ -206,7 +211,7 @@ export class TemplateService {
       this.preload();
     } catch (error) {
       show(liked);
-      this.toast.error(this.errorMessage(error, 'Não foi possível curtir'));
+      this.toast.error(this.errorMessage(error, t('Não foi possível curtir')));
     }
   }
 
@@ -239,11 +244,22 @@ export class TemplateService {
 
   errorMessage(error: unknown, fallback: string) {
     if (error instanceof HttpErrorResponse && error.status === 429) {
-      return 'Muitos pedidos seguidos. Espere um minuto e tente de novo';
+      return t('Muitos pedidos seguidos. Espere um minuto e tente de novo');
     }
     return this.projects.apiMessage(error, fallback);
   }
 }
+
+// "Concluído" e as outras colunas de fábrica no idioma da página (ver project.ts)
+const localCard = (card: TemplateCard): TemplateCard => ({
+  ...card,
+  columns: card.columns.map((c) => ({ ...c, name: localColumnName(c.name) ?? c.name })),
+});
+
+const localTemplate = ({ card, columns }: Template): Template => ({
+  card: localCard(card),
+  columns: columns.map((c) => (c.key === null ? c : localColumn({ ...c, key: c.key }))),
+});
 
 // se já tem um pedido igual a caminho, devolve ele em vez de fazer outro
 function share<K, T>(loading: Map<K, Promise<T>>, key: K, start: () => Promise<T>) {

@@ -4,6 +4,8 @@ import { PROJECT_COLORS } from '../../../../shared/models/project';
 import { Account, publicNameOf } from '../../../../shared/services/account.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { SettingsDraft } from '../../settings-draft';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 // a foto vai pra API já reduzida (uns 10 KB)
 const PHOTO_SIZE = 160;
@@ -11,7 +13,7 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-account-settings',
-  imports: [Avatar],
+  imports: [Avatar, TranslatePipe],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
 })
@@ -40,11 +42,11 @@ export class AccountSettings {
     this.photoError.set(null);
 
     if (!file.type.startsWith('image/')) {
-      this.photoError.set('Escolha uma imagem (PNG, JPG ou WebP).');
+      this.photoError.set(t('Escolha uma imagem (PNG, JPG ou WebP).'));
       return;
     }
     if (file.size > PHOTO_MAX_BYTES) {
-      this.photoError.set('A imagem passa de 5 MB. Escolha uma menor.');
+      this.photoError.set(t('A imagem passa de 5 MB. Escolha uma menor.'));
       return;
     }
 
@@ -52,7 +54,7 @@ export class AccountSettings {
     try {
       this.set('photo', await this.resize(file));
     } catch {
-      this.photoError.set('Não deu pra abrir essa imagem. Tente outra.');
+      this.photoError.set(t('Não deu pra abrir essa imagem. Tente outra.'));
     } finally {
       this.loadingPhoto.set(false);
     }
@@ -104,14 +106,14 @@ export class AccountSettings {
     if (!file) return;
 
     if (this.draft.importFile(await file.text())) {
-      this.toast.success('Configurações carregadas. Confira e salve pra aplicar.');
+      this.toast.success(t('Configurações carregadas. Confira e salve pra aplicar.'));
     } else {
-      this.toast.error('Esse arquivo não é uma exportação do Kanbular.');
+      this.toast.error(t('Esse arquivo não é uma exportação do Kanbular.'));
     }
   }
 
   restoreDefaults() {
     this.draft.restoreDefaults();
-    this.toast.success('Padrões carregados. Salve pra aplicar ou descarte pra voltar.');
+    this.toast.success(t('Padrões carregados. Salve pra aplicar ou descarte pra voltar.'));
   }
 }

@@ -1,15 +1,17 @@
 import { Component, computed, input, model, signal } from '@angular/core';
 import { ChecklistItem, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT } from '../../../../shared/models/task';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 // Os passos de uma tarefa. Faz parte do rascunho da janela: vale no "Salvar",
 // como o título e a descrição.
 @Component({
   selector: 'app-checklist-editor',
+  imports: [TranslatePipe],
   template: `
     @if (items().length) {
       <div class="progress">
         <span>{{ done() }}/{{ items().length }}</span>
-        <progress aria-label="Itens feitos" [max]="items().length" [value]="done()"></progress>
+        <progress i18n-aria-label aria-label="Itens feitos" [max]="items().length" [value]="done()"></progress>
       </div>
 
       <ul>
@@ -17,7 +19,7 @@ import { ChecklistItem, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT } from '../../..
           <li [class.done]="item.done">
             <input
               type="checkbox"
-              [attr.aria-label]="'Feito: ' + item.text"
+              [attr.aria-label]="'Feito: {text}' | t: { text: item.text }"
               [checked]="item.done"
               [disabled]="disabled()"
               (change)="change(i, { done: !item.done })"
@@ -25,7 +27,7 @@ import { ChecklistItem, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT } from '../../..
             <input
               #text
               class="text"
-              [attr.aria-label]="'Item ' + (i + 1)"
+              [attr.aria-label]="'Item {number}' | t: { number: i + 1 }"
               [maxLength]="maxText"
               [value]="item.text"
               [readOnly]="disabled()"
@@ -34,7 +36,7 @@ import { ChecklistItem, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT } from '../../..
               (keydown.enter)="$event.preventDefault(); text.blur()"
             />
             @if (!disabled()) {
-              <button type="button" [attr.aria-label]="'Tirar ' + item.text" (click)="remove(i)">
+              <button type="button" [attr.aria-label]="'Tirar {text}' | t: { text: item.text }" (click)="remove(i)">
                 <span class="material-symbols-outlined" aria-hidden="true">close</span>
               </button>
             }
@@ -47,7 +49,9 @@ import { ChecklistItem, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT } from '../../..
       <input
         #field
         class="ui-input"
+        i18n-placeholder
         placeholder="Adicionar um item"
+        i18n-aria-label
         aria-label="Adicionar um item à checklist"
         autocomplete="off"
         [maxLength]="maxText"
@@ -57,7 +61,7 @@ import { ChecklistItem, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT } from '../../..
         (blur)="add(field)"
       />
     } @else if (!items().length) {
-      <p class="none">Nenhum item</p>
+      <p class="none" i18n>Nenhum item</p>
     }
   `,
   styles: `

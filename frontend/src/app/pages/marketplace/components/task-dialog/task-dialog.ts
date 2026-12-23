@@ -2,6 +2,7 @@ import { Component, OnInit, computed, input, output, signal } from '@angular/cor
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { FilterSelect } from '../../../../shared/components/filter-select/filter-select';
 import { PRIORITIES, TEMPLATE_LIMITS, TemplateTask } from '../../../../shared/models/template';
+import { t } from '../../../../shared/i18n/translate';
 
 // Editar uma tarefa do template. Trocar a coluna por aqui é o caminho de quem
 // não arrasta (teclado, leitor de tela).
@@ -28,7 +29,7 @@ export class TaskDialog implements OnInit {
   protected readonly priority = signal<TemplateTask['priority']>('medium');
   protected readonly column = signal(0);
   protected readonly columnOptions = computed(() =>
-    this.columns().map((c) => ({ value: c.id, label: c.name || 'Coluna sem nome' })),
+    this.columns().map((c) => ({ value: c.id, label: c.name || t('Coluna sem nome') })),
   );
 
   ngOnInit() {

@@ -11,6 +11,7 @@ import { AuthService } from './auth.service';
 import { BoardService } from './board.service';
 import { filesErrorMessage } from '../utils/attachments';
 import { matchesTask } from '../utils/search';
+import { t } from '../i18n/translate';
 
 // O que as telas fazem com as tasks: criar, salvar, buscar e abrir os modais.
 // As tasks em si (e o "ao vivo") ficam no BoardService.
@@ -111,7 +112,7 @@ export class TaskService {
         shown = null;
         untracked(() => {
           this.editing.set(null);
-          if (editing.id !== this.deletingId) this.toast.error('Essa tarefa foi apagada por outra pessoa');
+          if (editing.id !== this.deletingId) this.toast.error(t('Essa tarefa foi apagada por outra pessoa'));
         });
       }
     });
@@ -119,11 +120,11 @@ export class TaskService {
 
   openModal() {
     if (this.projects.active()?.tasksLocked) {
-      this.toast.error('Este projeto veio de um template que não permite criar tarefas');
+      this.toast.error(t('Este projeto veio de um template que não permite criar tarefas'));
       return;
     }
     if (!this.newTaskColumn() && this.projects.active()) {
-      this.toast.error('Você só pode visualizar este projeto');
+      this.toast.error(t('Você só pode visualizar este projeto'));
       return;
     }
     this.editing.set(null);
@@ -149,7 +150,7 @@ export class TaskService {
     // a task vai pro projeto aberto no quadro
     const projectId = this.projects.activeProjectId();
     if (projectId === null) {
-      this.toast.error('Crie um projeto antes de adicionar tarefas');
+      this.toast.error(t('Crie um projeto antes de adicionar tarefas'));
       return false;
     }
 
@@ -158,7 +159,7 @@ export class TaskService {
       if (files.length) this.uploadAttachments(tasks[0].id, files);
       return true;
     } catch (error) {
-      this.toast.error(this.projects.apiMessage(error, 'Não foi possível criar a tarefa'));
+      this.toast.error(this.projects.apiMessage(error, t('Não foi possível criar a tarefa')));
       return false;
     }
   }
@@ -195,8 +196,8 @@ export class TaskService {
     // espera todas: se uma falhar, a janela só volta quando as outras terminarem
     const results = await Promise.allSettled(requests);
     const failed = results.find((result) => result.status === 'rejected');
-    if (failed) this.toast.error(this.projects.apiMessage(failed.reason, 'Não foi possível salvar a tarefa'));
-    else this.toast.success('Tarefa salva com sucesso');
+    if (failed) this.toast.error(this.projects.apiMessage(failed.reason, t('Não foi possível salvar a tarefa')));
+    else this.toast.success(t('Tarefa salva com sucesso'));
     return !failed;
   }
 
@@ -208,11 +209,11 @@ export class TaskService {
     this.deletingId = task.id;
     try {
       await this.board.removeTask(task);
-      this.toast.success('Tarefa excluída');
+      this.toast.success(t('Tarefa excluída'));
       return true;
     } catch (error) {
       this.deletingId = null;
-      this.toast.error(this.projects.apiMessage(error, 'Não foi possível excluir a tarefa'));
+      this.toast.error(this.projects.apiMessage(error, t('Não foi possível excluir a tarefa')));
       return false;
     }
   }

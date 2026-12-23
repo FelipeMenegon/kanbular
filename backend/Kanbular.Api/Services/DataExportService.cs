@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Kanbular.Api.Data;
 using Kanbular.Api.Entities;
+using Kanbular.Api.Localization;
 using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,8 +12,8 @@ namespace Kanbular.Api.Services;
 
 // "Baixar meus dados": o acesso e a portabilidade do art. 18 da LGPD. Um .zip com
 // tudo que é da pessoa, em JSON (abre em qualquer editor e outro sistema consegue
-// ler), mais os arquivos que ela enviou. Os nomes dos campos vão em português
-// porque quem lê é a pessoa, não o nosso front.
+// ler), mais os arquivos que ela enviou. Os nomes dos arquivos e dos campos vão no idioma
+// da pessoa (ver Localization/ExportNames.cs) porque quem lê é ela, não o nosso front.
 //
 // Dos outros só sai o que ela já vê no site: o nome público.
 public class DataExportService
@@ -25,18 +27,6 @@ public class DataExportService
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // "ação", e não "a\u00e7\u00e3o"
     };
 
-    private const string ReadMe = """
-        Esta é a cópia dos seus dados no Kanbular.
-
-        conta.json      seu cadastro, sessões, colaboradores, comentários e notificações que você gerou
-        projetos/       um arquivo por projeto seu, com as colunas, as tarefas e os comentários
-        templates/      o que você publicou no Marketplace
-        arquivos/       os anexos e as imagens que você enviou
-
-        Os arquivos .json abrem em qualquer editor de texto. As datas estão no horário UTC.
-        Projetos de outras pessoas não entram inteiros, só o que você fez neles.
-        """;
-
     private readonly AppDbContext _db;
 
     public DataExportService(AppDbContext db)
@@ -49,20 +39,20 @@ public class DataExportService
     {
         await using var zip = await ZipArchive.CreateAsync(output, ZipArchiveMode.Create, leaveOpen: true, null, stop);
 
-        await WriteAsync(zip, "LEIA-ME.txt", System.Text.Encoding.UTF8.GetBytes(ReadMe), stop);
-        await WriteJsonAsync(zip, "conta.json", await AccountAsync(userId, stop), stop);
+        await WriteAsync(zip, ExportNames.Of("LEIA-ME") + ".txt", System.Text.Encoding.UTF8.GetBytes(ExportNames.ReadMe), stop);
+        await WriteJsonAsync(zip, ExportNames.Of("conta") + ".json", await AccountAsync(userId, stop), stop);
 
         var photo = await _db.Users.Where(u => u.Id == userId && u.Photo != null)
             .Select(u => new { u.Photo, u.PhotoType }).FirstOrDefaultAsync(stop);
         if (photo is not null)
-            await WriteAsync(zip, $"foto-de-perfil.{photo.PhotoType!.Split('/')[1]}", photo.Photo!, stop);
+            await WriteAsync(zip, $"{ExportNames.Of("foto-de-perfil")}.{photo.PhotoType!.Split('/')[1]}", photo.Photo!, stop);
 
         foreach (var id in await _db.ProjectsOf(userId).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(stop))
         {
             var project = await _db.Projects.AsNoTracking().Include(p => p.Columns).FirstOrDefaultAsync(p => p.Id == id, stop);
             if (project is null) continue; // excluído enquanto o arquivo era montado
             await WriteJsonAsync(
-                zip, $"projetos/{id}-{FileNameOf(project.Name)}.json", await ProjectAsync(project, stop), stop);
+                zip, $"{ExportNames.Of("projetos")}/{id}-{FileNameOf(ProjectNameOf(project))}.json", await ProjectAsync(project, stop), stop);
         }
 
         foreach (var id in await _db.Templates.Where(t => t.OwnerId == userId).OrderBy(t => t.Id).Select(t => t.Id).ToListAsync(stop))
@@ -71,7 +61,7 @@ public class DataExportService
                 .Include(t => t.Columns).ThenInclude(c => c.Tasks)
                 .FirstOrDefaultAsync(t => t.Id == id, stop);
             if (template is null) continue;
-            await WriteJsonAsync(zip, $"templates/{id}-{FileNameOf(template.Title)}.json", TemplateOf(template), stop);
+            await WriteJsonAsync(zip, $"{ExportNames.Of("templates")}/{id}-{FileNameOf(template.Title)}.json", TemplateOf(template), stop);
         }
 
         foreach (var id in await _db.Attachments.Where(a => a.OwnerId == userId).OrderBy(a => a.Id).Select(a => a.Id).ToListAsync(stop))
@@ -79,7 +69,7 @@ public class DataExportService
             var file = await _db.Attachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, stop);
             if (file is null) continue;
             var name = FileNameOf(Path.GetFileNameWithoutExtension(file.FileName)) + Path.GetExtension(file.FileName);
-            await WriteAsync(zip, $"arquivos/{id}-{name}", file.Data, stop);
+            await WriteAsync(zip, $"{ExportNames.Of("arquivos")}/{id}-{name}", file.Data, stop);
         }
     }
 
@@ -123,14 +113,14 @@ public class DataExportService
                 return new
                 {
                     nome = names[sent ? c.AddresseeId : c.RequesterId].Name,
-                    pedidoFeitoPor = sent ? "você" : "a outra pessoa",
+                    pedidoFeitoPor = sent ? T("você") : T("a outra pessoa"),
                     pedidoEm = c.CreatedAt,
                     aceitoEm = c.AcceptedAt,
                 };
             }),
             projetosDeOutrasPessoas = shared.Select(s => new
             {
-                projeto = s.Name, dono = names[s.OwnerId].Name, papel = s.IsAdmin ? "admin" : "membro", entrouEm = s.AddedAt,
+                projeto = s.Name, dono = names[s.OwnerId].Name, papel = s.IsAdmin ? T("admin") : T("membro"), entrouEm = s.AddedAt,
             }),
             tarefasComVoceComoResponsavel = await _db.VisibleTasks(userId).Where(t => t.AssigneeId == userId)
                 .OrderBy(t => t.Id).Select(t => new { id = t.Id, titulo = t.Title }).ToListAsync(stop),
@@ -144,22 +134,28 @@ public class DataExportService
                 .Select(a => new { tipo = a.Type, tarefa = a.TaskTitle, em = a.CreatedAt }).ToListAsync(stop),
             marketplace = new
             {
-                comentarios = await (
+                comentarios = (await (
                     from c in _db.TemplateComments
                     join t in _db.Templates on c.TemplateId equals t.Id
                     where c.AuthorId == userId
                     orderby c.Id
-                    select new { template = t.Title, texto = c.Text, em = c.CreatedAt }).ToListAsync(stop),
-                curtidas = await (
+                    select new { t.OfficialKey, t.Title, c.Text, c.CreatedAt }).ToListAsync(stop))
+                    .Select(c => new
+                    {
+                        template = OfficialTemplates.TitleOf(c.OfficialKey, c.Title), texto = c.Text, em = c.CreatedAt,
+                    }),
+                curtidas = (await (
                     from l in _db.TemplateLikes
                     join t in _db.Templates on l.TemplateId equals t.Id
                     where l.UserId == userId
-                    select t.Title).ToListAsync(stop),
-                usados = await (
+                    select new { t.OfficialKey, t.Title }).ToListAsync(stop))
+                    .Select(t => OfficialTemplates.TitleOf(t.OfficialKey, t.Title)),
+                usados = (await (
                     from u in _db.TemplateUses
                     join t in _db.Templates on u.TemplateId equals t.Id
                     where u.UserId == userId
-                    select t.Title).ToListAsync(stop),
+                    select new { t.OfficialKey, t.Title }).ToListAsync(stop))
+                    .Select(t => OfficialTemplates.TitleOf(t.OfficialKey, t.Title)),
                 denuncias = await (
                     from r in _db.TemplateReports
                     join t in _db.Templates on r.TemplateId equals t.Id
@@ -193,12 +189,12 @@ public class DataExportService
 
         return new
         {
-            nome = project.Name,
+            nome = ProjectNameOf(project),
             criadoEm = project.CreatedAt,
             principal = project.IsMain,
             colunas = project.Columns.OrderBy(c => c.Position).Select(c => new
             {
-                nome = c.Name,
+                nome = ColumnNameOf(c.Key, c.Name),
                 tarefas = tasks[c.Key].Select(t => new
                 {
                     id = t.Id,
@@ -212,7 +208,7 @@ public class DataExportService
                     anexos = files[t.Id].Select(a => a.FileName),
                     comentarios = comments[t.Id].Select(k => new
                     {
-                        autor = NameOf(k.AuthorId) ?? "Conta excluída", texto = k.Text, em = k.CreatedAt,
+                        autor = NameOf(k.AuthorId) ?? T("Conta excluída"), texto = k.Text, em = k.CreatedAt,
                     }),
                 }),
             }),
@@ -227,13 +223,20 @@ public class DataExportService
         publicadoEm = template.CreatedAt,
         colunas = template.Columns.OrderBy(c => c.Position).Select(c => new
         {
-            nome = c.Name,
+            nome = ColumnNameOf(c.Key, c.Name),
             tarefas = c.Tasks.OrderBy(t => t.Position)
                 .Select(t => new { titulo = t.Title, descricao = t.Description, prioridade = t.Priority }),
         }),
     };
 
     // ---------- ajudantes ----------
+
+    // os nomes que o próprio Kanbular deu aparecem como no site, no idioma da pessoa
+    private static string ProjectNameOf(Project project) =>
+        project.IsMain && project.Name == ProjectRules.MainName ? T(project.Name) : project.Name;
+
+    private static string ColumnNameOf(string key, string name) =>
+        ColumnRules.Defaults.Any(d => d.Key == key && d.Name == name) ? T(name) : name;
 
     // só letras, números, espaço, ponto e traço: o Windows recusa extrair o resto
     private static string FileNameOf(string name)
@@ -242,8 +245,26 @@ public class DataExportService
         return TextRules.Cut(clean, 60).Trim(' ', '.');
     }
 
-    private static Task WriteJsonAsync(ZipArchive zip, string name, object content, CancellationToken stop) =>
-        WriteAsync(zip, name, JsonSerializer.SerializeToUtf8Bytes(content, Json), stop);
+    private static Task WriteJsonAsync(ZipArchive zip, string name, object content, CancellationToken stop)
+    {
+        var json = JsonSerializer.SerializeToNode(content, Json);
+        Translate(json);
+        return WriteAsync(zip, name, JsonSerializer.SerializeToUtf8Bytes(json, Json), stop);
+    }
+
+    // troca o nome dos campos; o que a pessoa escreveu fica nos valores, e nele não mexe
+    private static void Translate(JsonNode? node)
+    {
+        if (node is JsonArray items) foreach (var item in items) Translate(item);
+        if (node is not JsonObject fields) return;
+
+        foreach (var (name, value) in fields.ToList())
+        {
+            fields.Remove(name);
+            fields.Add(ExportNames.Of(name), value);
+            Translate(value);
+        }
+    }
 
     private static async Task WriteAsync(ZipArchive zip, string name, byte[] content, CancellationToken stop)
     {

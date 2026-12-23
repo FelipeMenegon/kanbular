@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CAPTCHA_SITE_KEY } from '../../config/captcha.config';
+import { language } from '../../i18n/translate';
 import { ThemeService } from '../../services/theme.service';
 
 // O que o script da Cloudflare coloca em window.turnstile (só o que usamos)
@@ -113,7 +114,7 @@ export class Captcha {
       this.widgetId = turnstile.render(this.box().nativeElement, {
         sitekey: this.siteKey,
         theme: this.theme.theme(),
-        language: 'pt-br',
+        language: language.toLowerCase(),
         // 'flexible' ocupa a largura toda (mínimo 300px), alinhado com os campos;
         // o padrão ('normal') tem largura fixa de 300px
         size: 'flexible',

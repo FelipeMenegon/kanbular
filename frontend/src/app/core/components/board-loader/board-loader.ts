@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { t } from '../../../shared/i18n/translate';
 
 // Tela de carregamento do quadro. As três hastes do "K" do logo se soltam,
 // viram cartões que andam pelas colunas (a fazer → andamento → concluído)
@@ -10,7 +11,9 @@ import { Component } from '@angular/core';
   host: {
     role: 'status',
     'aria-live': 'polite',
-    'aria-label': 'Carregando tarefas',
+    '[attr.aria-label]': 'label',
   },
 })
-export class BoardLoader {}
+export class BoardLoader {
+  protected readonly label = t('Carregando tarefas');
+}

@@ -1,3 +1,5 @@
+import { t } from '../i18n/translate';
+
 // Itens fixos do menu lateral e o layout que a pessoa escolhe em
 // Configurações > Menu lateral (ordem, quais aparecem, atalhos de projeto).
 
@@ -13,17 +15,17 @@ export interface MenuItem {
 }
 
 export const MENU_ITEMS: Record<MenuItemId, MenuItem> = {
-  projects: { id: 'projects', label: 'Meus Projetos', icon: 'grid_view', route: '/my-projects' },
+  projects: { id: 'projects', label: t('Meus Projetos'), icon: 'grid_view', route: '/my-projects' },
   marketplace: {
     id: 'marketplace',
-    label: 'Marketplace',
+    label: t('Marketplace'),
     icon: 'storefront',
     route: '/marketplace',
   },
-  statistics: { id: 'statistics', label: 'Estatísticas', icon: 'bar_chart', route: '/statistics' },
+  statistics: { id: 'statistics', label: t('Estatísticas'), icon: 'bar_chart', route: '/statistics' },
   settings: {
     id: 'settings',
-    label: 'Configurações',
+    label: t('Configurações'),
     icon: 'settings',
     route: '/settings',
     locked: true,

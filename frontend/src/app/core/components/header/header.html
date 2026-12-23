@@ -1,6 +1,6 @@
 <div class="header">
   <!-- com o menu recolhido o logo encolhe pro "K" mini, alinhado à coluna dos ícones -->
-  <a class="logo" [class.mini]="menu.collapsed()" routerLink="/my-projects" aria-label="Ir para Meus Projetos">
+  <a class="logo" [class.mini]="menu.collapsed()" routerLink="/my-projects" i18n-aria-label aria-label="Ir para Meus Projetos">
     <img
       class="logo-full"
       [src]="theme.logo()"
@@ -19,6 +19,7 @@
         type="button"
         class="new-task-button"
         [attr.aria-label]="create.label"
+        i18n-title
         title="Atalho: N"
         aria-keyshortcuts="N"
         (click)="create.run()"
@@ -33,8 +34,8 @@
     type="button"
     #themeButton
     class="theme-toggle"
-    [attr.aria-label]="theme.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro'"
-    [title]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
+    [attr.aria-label]="(theme.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro') | t"
+    [title]="(theme.isDark() ? 'Tema claro' : 'Tema escuro') | t"
     (click)="theme.toggle(themeButton)"
   >
     <app-theme-icon [icon]="theme.isDark() ? 'sun' : 'moon'" />

@@ -12,7 +12,7 @@ namespace Kanbular.Api.Services;
 // IFormFile é o arquivo que veio no upload (multipart), já pronto pra ler.
 public class AttachmentService
 {
-    private const string TaskNotFound = "Task não encontrada.";
+    private static string TaskNotFound => T("Task não encontrada.");
 
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
@@ -64,7 +64,7 @@ public class AttachmentService
 
         var count = await _db.Attachments.CountAsync(a => a.TaskId == taskId && !a.Inline);
         if (count >= AttachmentRules.MaxFilesPerTask)
-            throw new BadRequestException($"Limite de {AttachmentRules.MaxFilesPerTask} anexos por tarefa.");
+            throw new BadRequestException(T($"Limite de {AttachmentRules.MaxFilesPerTask} anexos por tarefa."));
         await EnsureRoomAsync(userId, attachment.Size);
 
         _db.Attachments.Add(attachment);
@@ -86,7 +86,7 @@ public class AttachmentService
     {
         var attachment = await ReadAsync(userId, file);
         if (!AttachmentRules.IsImage(attachment.ContentType))
-            throw new BadRequestException("Só imagens podem ir na descrição.");
+            throw new BadRequestException(T("Só imagens podem ir na descrição."));
         await EnsureAllowedAsync(attachment);
         attachment.Inline = true;
 
@@ -106,13 +106,13 @@ public class AttachmentService
     public async Task EnsureVisibleAsync(int userId, int id)
     {
         if (!await _db.VisibleAttachments(userId).AnyAsync(a => a.Id == id))
-            throw new NotFoundException("Anexo não encontrado.");
+            throw new NotFoundException(T("Anexo não encontrado."));
     }
 
     public async Task<AttachmentFile> GetFileAsync(int userId, int id)
     {
         var attachment = await _db.VisibleAttachments(userId).AsNoTracking().FirstOrDefaultAsync(a => a.Id == id)
-            ?? throw new NotFoundException("Anexo não encontrado.");
+            ?? throw new NotFoundException(T("Anexo não encontrado."));
 
         return new AttachmentFile(attachment.FileName, attachment.ContentType, attachment.Data);
     }
@@ -124,7 +124,7 @@ public class AttachmentService
             .Where(a => a.Id == id)
             .Select(a => new { a.TaskId })
             .FirstOrDefaultAsync()
-            ?? throw new NotFoundException("Anexo não encontrado.");
+            ?? throw new NotFoundException(T("Anexo não encontrado."));
 
         // quem só visualiza a coluna vê o anexo, mas não apaga
         ProjectAccess? access = null;
@@ -159,7 +159,7 @@ public class AttachmentService
         await file.CopyToAsync(stream);
         var data = stream.ToArray();
         if (!AttachmentRules.MatchesContent(contentType, data))
-            throw new BadRequestException($"O conteúdo deste arquivo não é {Path.GetExtension(fileName).ToLowerInvariant()}.");
+            throw new BadRequestException(T($"O conteúdo deste arquivo não é {Path.GetExtension(fileName).ToLowerInvariant()}."));
 
         return new TaskAttachment
         {
@@ -183,7 +183,7 @@ public class AttachmentService
         var used = await _db.Attachments.Where(a => a.OwnerId == userId).SumAsync(a => a.Size);
         if (used + size > AttachmentRules.MaxStoragePerPerson)
             throw new BadRequestException(
-                $"Você já usou os {AttachmentRules.MaxStoragePerPerson / 1024 / 1024} MB de arquivos da sua conta. Apague algum para enviar outro.");
+                T($"Você já usou os {AttachmentRules.MaxStoragePerPerson / 1024 / 1024} MB de arquivos da sua conta. Apague algum para enviar outro."));
     }
 
     private void LogSaved(TaskAttachment attachment) => _logger.LogInformation(

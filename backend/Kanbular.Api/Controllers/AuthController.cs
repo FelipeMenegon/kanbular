@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Kanbular.Api.Auth;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Localization;
 using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -88,7 +89,7 @@ public class AuthController : ControllerBase
         if (user is null)
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            throw new UnauthorizedException("A conta não existe mais.");
+            throw new UnauthorizedException(T("A conta não existe mais."));
         }
 
         return user;
@@ -150,7 +151,7 @@ public class AuthController : ControllerBase
     public async Task Export()
     {
         var disposition = new ContentDispositionHeaderValue("attachment");
-        disposition.SetHttpFileName($"kanbular-meus-dados-{DateTime.UtcNow:yyyy-MM-dd}.zip");
+        disposition.SetHttpFileName($"kanbular-{ExportNames.Of("meus-dados")}-{DateTime.UtcNow:yyyy-MM-dd}.zip");
         Response.ContentType = "application/zip";
         Response.Headers.ContentDisposition = disposition.ToString();
         Response.Headers.CacheControl = "no-store";
@@ -325,7 +326,7 @@ public class AuthController : ControllerBase
 
         if (!await _captcha.IsHumanAsync(captchaToken, ip))
         {
-            throw new BadRequestException("Confirme que você não é um robô.", code: "captcha");
+            throw new BadRequestException(T("Confirme que você não é um robô."), code: "captcha");
         }
     }
 

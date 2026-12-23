@@ -1,20 +1,22 @@
 import { Component, booleanAttribute, computed, input, model, signal } from '@angular/core';
 import { MAX_LABELS, MAX_LABEL_LENGTH } from '../../../../shared/models/task';
 import { labelColor } from '../../../../shared/utils/task-details';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 // Etiquetas da tarefa: escreve e aperta Enter (ou vírgula). O navegador sugere
 // as que já existem no quadro, pra não nascer "Bug" e "bugs".
 @Component({
   selector: 'app-label-editor',
+  imports: [TranslatePipe],
   host: { '[class.inline]': 'inline()' },
   template: `
     @if (labels().length) {
-      <ul aria-label="Etiquetas">
+      <ul i18n-aria-label aria-label="Etiquetas">
         @for (label of labels(); track label) {
           <li class="ui-label" [attr.data-color]="labelColor(label)">
             {{ label }}
             @if (!disabled()) {
-              <button type="button" [attr.aria-label]="'Tirar a etiqueta ' + label" (click)="remove(label)">
+              <button type="button" [attr.aria-label]="'Tirar a etiqueta {label}' | t: { label: label }" (click)="remove(label)">
                 <span class="material-symbols-outlined" aria-hidden="true">close</span>
               </button>
             }
@@ -28,7 +30,8 @@ import { labelColor } from '../../../../shared/utils/task-details';
         #field
         class="ui-input"
         list="label-suggestions"
-        [placeholder]="inline() ? 'Adicionar' : 'Nova etiqueta'"
+        [placeholder]="(inline() ? 'Adicionar' : 'Nova etiqueta') | t"
+        i18n-aria-label
         aria-label="Nova etiqueta"
         autocomplete="off"
         [maxLength]="maxLength"
@@ -43,7 +46,7 @@ import { labelColor } from '../../../../shared/utils/task-details';
         }
       </datalist>
     } @else if (!labels().length) {
-      <p class="none">Nenhuma</p>
+      <p class="none" i18n>Nenhuma</p>
     }
   `,
   styles: `

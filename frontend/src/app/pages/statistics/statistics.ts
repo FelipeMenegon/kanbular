@@ -25,6 +25,8 @@ import {
   formatInteger,
   formatNumber,
 } from './stats';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { language, t } from '../../shared/i18n/translate';
 
 // cor de cada coluna nos gráficos (as mesmas em todos)
 const STATUS_COLORS: Record<Status, string> = {
@@ -45,16 +47,20 @@ const STATUS_INKS: Record<Status, string> = {
 const AGING_LIMIT = 6;
 
 export const RANGE_OPTIONS: { value: RangeMonths; label: string }[] = [
-  { value: 1, label: '1 mês' },
-  { value: 3, label: '3 meses' },
-  { value: 6, label: '6 meses' },
-  { value: 12, label: '12 meses' },
+  { value: 1, label: t('1 mês') },
+  { value: 3, label: t('3 meses') },
+  { value: 6, label: t('6 meses') },
+  { value: 12, label: t('12 meses') },
 ];
 
 export const GRANULARITY_OPTIONS: { value: Granularity; label: string }[] = [
-  { value: 'week', label: 'Semana' },
-  { value: 'month', label: 'Mês' },
+  { value: 'week', label: t('Semana') },
+  { value: 'month', label: t('Mês') },
 ];
+
+// o período que ainda não acabou avisa isso
+const periodTitle = ({ title, partial }: { title: string; partial: boolean }) =>
+  partial ? t('{period} (em andamento)', { period: title }) : title;
 
 interface Kpi {
   label: string;
@@ -70,7 +76,7 @@ interface Kpi {
 // "concluída", "em andamento" etc. sempre querem dizer a mesma coisa. Não tem
 // filtro de projeto, e o título da página diz isso.
 @Component({
-  imports: [ChartCard, ColumnChart, FlowChart, BarList, SegmentBar],
+  imports: [ChartCard, ColumnChart, FlowChart, BarList, SegmentBar, TranslatePipe],
   selector: 'app-statistics',
   templateUrl: './statistics.html',
   styleUrl: './statistics.scss',
@@ -129,12 +135,13 @@ export class Statistics {
 
   // ---- textos ----
 
-  readonly unit = computed(() => (this.granularity() === 'week' ? 'semana' : 'mês'));
+  readonly unit = computed(() => (this.granularity() === 'week' ? t('semana') : t('mês')));
 
   readonly scopeText = computed(() => {
-    const name = this.projects.main()?.name ?? 'Principal';
-    const since = formatDayMonth(this.stats().periodStart).toLowerCase();
-    return `${name} · desde ${since} · os outros projetos não entram aqui`;
+    const name = this.projects.main()?.name ?? t('Principal');
+    const date = formatDayMonth(this.stats().periodStart);
+    const since = language === 'pt-BR' ? date.toLowerCase() : date;
+    return t('{name} · desde {since} · os outros projetos não entram aqui', { name, since });
   });
 
   // ---- KPIs ----
@@ -145,37 +152,37 @@ export class Statistics {
 
     return [
       {
-        label: 'Entraram',
+        label: t('Entraram'),
         icon: 'login',
         value: formatInteger(s.createdTotal),
-        caption: `≈ ${formatNumber(s.avgCreated)} por ${unit}`,
-        help: `Tarefas criadas no período. Em média, ${formatNumber(s.avgCreated)} por ${unit}.`,
+        caption: t('≈ {value} por {unit}', { value: formatNumber(s.avgCreated), unit }),
+        help: t('Tarefas criadas no período. Em média, {value} por {unit}.', { value: formatNumber(s.avgCreated), unit }),
         delta: this.delta(s.createdTotal, s.previousCreated, 'neutral'),
       },
       {
-        label: 'Concluídas',
+        label: t('Concluídas'),
         icon: 'task_alt',
         value: formatInteger(s.completedTotal),
-        caption: `≈ ${formatNumber(s.avgCompleted)} por ${unit}`,
-        help: `Tarefas concluídas no período. Em média, ${formatNumber(s.avgCompleted)} por ${unit}.`,
+        caption: t('≈ {value} por {unit}', { value: formatNumber(s.avgCompleted), unit }),
+        help: t('Tarefas concluídas no período. Em média, {value} por {unit}.', { value: formatNumber(s.avgCompleted), unit }),
         delta: this.delta(s.completedTotal, s.previousCompleted, 'up-is-good'),
       },
       {
-        label: 'Em andamento',
+        label: t('Em andamento'),
         icon: 'pending',
         value: formatInteger(s.inProgress),
-        caption: `De ${formatInteger(s.open)} abertas`,
-        help: 'Tarefas em andamento agora, entre todas as que ainda não foram concluídas.',
+        caption: t('De {count} abertas', { count: formatInteger(s.open) }),
+        help: t('Tarefas em andamento agora, entre todas as que ainda não foram concluídas.'),
         delta: null,
       },
       {
-        label: 'Tempo pra concluir',
+        label: t('Tempo pra concluir'),
         icon: 'timer',
         value: formatDuration(s.leadTime.median),
-        caption: s.leadTime.count ? 'Tempo típico' : 'Sem dados ainda',
+        caption: s.leadTime.count ? t('Tempo típico') : t('Sem dados ainda'),
         help: s.leadTime.count
-          ? `Metade das tarefas fica pronta em até ${formatDuration(s.leadTime.median)}, e 85% em até ${formatDuration(s.leadTime.p85)} (da criação até a conclusão).`
-          : 'Aparece quando houver tarefas concluídas no período.',
+          ? t('Metade das tarefas fica pronta em até {median}, e 85% em até {most} (da criação até a conclusão).', { median: formatDuration(s.leadTime.median), most: formatDuration(s.leadTime.p85) })
+          : t('Aparece quando houver tarefas concluídas no período.'),
         delta: null,
       },
     ];
@@ -185,7 +192,7 @@ export class Statistics {
   private delta(current: number, previous: number, mode: 'neutral' | 'up-is-good'): Kpi['delta'] {
     if (!previous) return null;
     const percent = Math.round(((current - previous) / previous) * 100);
-    if (percent === 0) return { text: 'Igual', tone: 'neutral', icon: 'trending_flat' };
+    if (percent === 0) return { text: t('Igual'), tone: 'neutral', icon: 'trending_flat' };
 
     const up = percent > 0;
     return {
@@ -202,13 +209,13 @@ export class Statistics {
   readonly bucketPartial = computed(() => this.stats().buckets.map((b) => b.partial));
 
   readonly flowSeries = computed<ChartSeries[]>(() => [
-    { key: 'in', name: 'Entraram', color: 'var(--chart-in)', values: this.stats().created },
-    { key: 'out', name: 'Concluídas', color: 'var(--chart-done)', values: this.stats().completed },
+    { key: 'in', name: t('Entraram'), color: 'var(--chart-in)', values: this.stats().created },
+    { key: 'out', name: t('Concluídas'), color: 'var(--chart-done)', values: this.stats().completed },
   ]);
 
   readonly flowLegend: LegendItem[] = [
-    { name: 'Entraram', color: 'var(--chart-in)', kind: 'bar' },
-    { name: 'Concluídas', color: 'var(--chart-done)', kind: 'bar' },
+    { name: t('Entraram'), color: 'var(--chart-in)', kind: 'bar' },
+    { name: t('Concluídas'), color: 'var(--chart-done)', kind: 'bar' },
   ];
 
   // o resumo do gráfico numa frase: o trabalho está acumulando ou diminuindo?
@@ -216,24 +223,24 @@ export class Statistics {
     const diff = this.stats().createdTotal - this.stats().completedTotal;
     const count = formatInteger(Math.abs(diff));
     if (diff > 0) {
-      return { tone: 'up', icon: 'trending_up', text: `Entraram ${count} a mais do que saíram` };
+      return { tone: 'up', icon: 'trending_up', text: t('Entraram {count} a mais do que saíram', { count }) };
     }
     if (diff < 0) {
       return {
         tone: 'down',
         icon: 'trending_down',
-        text: `Saíram ${count} a mais do que entraram`,
+        text: t('Saíram {count} a mais do que entraram', { count }),
       };
     }
-    return { tone: 'even', icon: 'balance', text: 'Entrou o mesmo tanto que saiu' };
+    return { tone: 'even', icon: 'balance', text: t('Entrou o mesmo tanto que saiu') };
   });
 
   readonly flowTable = computed<ChartTable>(() => {
     const s = this.stats();
     return {
-      head: ['Período', 'Entraram', 'Concluídas', 'Saldo'],
+      head: [t('Período'), t('Entraram'), t('Concluídas'), t('Saldo')],
       rows: s.buckets.map((b, i) => [
-        b.title + (b.partial ? ' (em andamento)' : ''),
+        periodTitle(b),
         formatInteger(s.created[i]),
         formatInteger(s.completed[i]),
         formatInteger(s.created[i] - s.completed[i]),
@@ -244,18 +251,18 @@ export class Statistics {
   // ---- concluídas (vazão) ----
 
   readonly doneSeries = computed<ChartSeries[]>(() => [
-    { key: 'done', name: 'Concluídas', color: 'var(--chart-done)', values: this.stats().completed },
+    { key: 'done', name: t('Concluídas'), color: 'var(--chart-done)', values: this.stats().completed },
   ]);
 
   readonly doneAverage = computed(() => ({
     value: this.stats().avgCompleted,
-    label: `Média ${formatNumber(this.stats().avgCompleted)}`,
+    label: t('Média {value}', { value: formatNumber(this.stats().avgCompleted) }),
   }));
 
   readonly doneTable = computed<ChartTable>(() => ({
-    head: ['Período', 'Concluídas'],
+    head: [t('Período'), t('Concluídas')],
     rows: this.stats().buckets.map((b, i) => [
-      b.title + (b.partial ? ' (em andamento)' : ''),
+      periodTitle(b),
       formatInteger(this.stats().completed[i]),
     ]),
   }));
@@ -265,7 +272,7 @@ export class Statistics {
   readonly leadSeries = computed<ChartSeries[]>(() => [
     {
       key: 'lead',
-      name: 'Tarefas',
+      name: t('Tarefas'),
       color: 'var(--chart-in)',
       values: this.stats().leadTimeBins.map((b) => b.count),
     },
@@ -274,7 +281,7 @@ export class Statistics {
   readonly leadTitles = computed(() => this.stats().leadTimeBins.map((b) => b.title));
 
   readonly leadTable = computed<ChartTable>(() => ({
-    head: ['Tempo', 'Tarefas'],
+    head: [t('Tempo'), t('Tarefas')],
     rows: this.stats().leadTimeBins.map((b) => [b.title, formatInteger(b.count)]),
   }));
 
@@ -310,7 +317,7 @@ export class Statistics {
     const flow = this.stats().flow;
     const statuses: Status[] = ['backlog', 'todo', 'in-progress'];
     return {
-      head: ['Dia', ...statuses.map((s) => STATUS_LABELS[s]), 'Total'],
+      head: [t('Dia'), ...statuses.map((s) => STATUS_LABELS[s]), t('Total')],
       rows: flow.dates
         .map((date, i) => {
           const values = statuses.map((s) => flow.series[s][i]);
@@ -340,7 +347,7 @@ export class Statistics {
   );
 
   readonly agingTable = computed<ChartTable>(() => ({
-    head: ['Tarefa', 'Coluna', 'Desde', 'Parada há'],
+    head: [t('Tarefa'), t('Coluna'), t('Desde'), t('Parada há')],
     rows: this.stats().aging.map((item) => [
       item.task.title,
       STATUS_LABELS[item.status],
@@ -362,7 +369,7 @@ export class Statistics {
   readonly weekdaySeries = computed<ChartSeries[]>(() => [
     {
       key: 'weekday',
-      name: 'Concluídas',
+      name: t('Concluídas'),
       color: 'var(--chart-done)',
       values: this.stats().weekday,
     },
@@ -378,7 +385,7 @@ export class Statistics {
   });
 
   readonly weekdayTable = computed<ChartTable>(() => ({
-    head: ['Dia', 'Concluídas'],
+    head: [t('Dia'), t('Concluídas')],
     rows: WEEKDAY_NAMES.map((name, i) => [name, formatInteger(this.stats().weekday[i])]),
   }));
 
@@ -424,14 +431,14 @@ export class Statistics {
   readonly nowTable = computed<ChartTable>(() => {
     const s = this.stats();
     return {
-      head: ['Grupo', 'Tarefas'],
+      head: [t('Grupo'), t('Tarefas')],
       rows: [
         ...(['backlog', 'todo', 'in-progress', 'done'] as Status[]).map((status) => [
-          `Coluna ${STATUS_LABELS[status]}`,
+          t('Coluna {column}', { column: STATUS_LABELS[status] }),
           formatInteger(s.statusNow[status]),
         ]),
         ...(['high', 'medium', 'low'] as const).map((p) => [
-          `Prioridade ${PRIORITY_LABELS[p]} (abertas)`,
+          t('Prioridade {priority} (abertas)', { priority: PRIORITY_LABELS[p] }),
           formatInteger(s.priorityOpen[p]),
         ]),
       ],

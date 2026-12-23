@@ -6,11 +6,13 @@ import { TemplateService } from '../../../../shared/services/template.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { timeAgo } from '../../../../shared/utils/time';
 import { ReportDialog } from '../report-dialog/report-dialog';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 // Os comentários de um template, do mais novo pro mais antigo
 @Component({
   selector: 'app-template-comments',
-  imports: [Avatar, ReportDialog],
+  imports: [Avatar, ReportDialog, TranslatePipe],
   templateUrl: './template-comments.html',
   styleUrl: './template-comments.scss',
 })
@@ -80,7 +82,7 @@ export class TemplateComments {
       this.text.set('');
       this.field()?.nativeElement.focus();
     } catch (error) {
-      this.toast.error(this.templates.errorMessage(error, 'Não foi possível comentar'));
+      this.toast.error(this.templates.errorMessage(error, t('Não foi possível comentar')));
     } finally {
       this.sending.set(false);
     }
@@ -92,9 +94,9 @@ export class TemplateComments {
       await this.templates.removeComment(this.templateId(), comment.id);
       this.comments.update((list) => list.filter((c) => c.id !== comment.id));
       this.count.update((n) => n - 1);
-      this.toast.success('Comentário excluído');
+      this.toast.success(t('Comentário excluído'));
     } catch (error) {
-      this.toast.error(this.templates.errorMessage(error, 'Não foi possível excluir o comentário'));
+      this.toast.error(this.templates.errorMessage(error, t('Não foi possível excluir o comentário')));
     }
   }
 }

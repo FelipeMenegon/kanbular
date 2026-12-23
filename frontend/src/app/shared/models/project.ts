@@ -1,3 +1,5 @@
+import { t } from '../i18n/translate';
+
 export type ProjectColor = 'purple' | 'blue' | 'teal' | 'green' | 'orange' | 'pink' | 'red';
 
 export type ProjectStyle = 'gradient' | 'solid' | 'dashed';
@@ -106,28 +108,64 @@ export function canEditColumns(project: Project) {
 export const MAX_COLUMN_NAME = 30; // ColumnRules.MaxNameLength no backend
 export const MAX_COLUMNS = 10; // ColumnRules.MaxColumns no backend
 
-// as 4 colunas padrão: os nomes servem quando o projeto da task não está
-// carregado
+// as 4 colunas padrão, no idioma da página: os nomes servem quando o projeto da
+// task não está carregado
 export const DEFAULT_COLUMN_NAMES: Record<string, string> = {
+  backlog: t('Backlog'),
+  todo: t('A Fazer'),
+  'in-progress': t('Em Andamento'),
+  done: t('Concluído'),
+};
+
+// as cores e estilos ficam no CSS (styles/_project-colors.scss)
+export const PROJECT_COLORS: { value: ProjectColor; label: string }[] = [
+  { value: 'purple', label: t('Roxo') },
+  { value: 'blue', label: t('Azul') },
+  { value: 'teal', label: t('Turquesa') },
+  { value: 'green', label: t('Verde') },
+  { value: 'orange', label: t('Laranja') },
+  { value: 'pink', label: t('Rosa') },
+  { value: 'red', label: t('Vermelho') },
+];
+
+export const PROJECT_STYLES: { value: ProjectStyle; label: string }[] = [
+  { value: 'gradient', label: t('Degradê') },
+  { value: 'solid', label: t('Cor sólida') },
+  { value: 'dashed', label: t('Tracejado') },
+];
+
+// ---------- os nomes que o próprio Kanbular dá ----------
+//
+// O banco guarda em português o nome do projeto principal e o das 4 colunas
+// padrão, qualquer que seja o idioma de quem criou. Quem ainda não renomeou vê a
+// tradução; o nome que a pessoa escreveu aparece sempre como ela escreveu.
+
+const MAIN_PROJECT = 'Principal';
+const FACTORY_COLUMNS: Record<string, string> = {
   backlog: 'Backlog',
   todo: 'A Fazer',
   'in-progress': 'Em Andamento',
   done: 'Concluído',
 };
 
-// as cores e estilos ficam no CSS (styles/_project-colors.scss)
-export const PROJECT_COLORS: { value: ProjectColor; label: string }[] = [
-  { value: 'purple', label: 'Roxo' },
-  { value: 'blue', label: 'Azul' },
-  { value: 'teal', label: 'Turquesa' },
-  { value: 'green', label: 'Verde' },
-  { value: 'orange', label: 'Laranja' },
-  { value: 'pink', label: 'Rosa' },
-  { value: 'red', label: 'Vermelho' },
-];
+export function localColumn<T extends { key: string; name: string }>(column: T): T {
+  return column.name === FACTORY_COLUMNS[column.key]
+    ? { ...column, name: DEFAULT_COLUMN_NAMES[column.key] }
+    : column;
+}
 
-export const PROJECT_STYLES: { value: ProjectStyle; label: string }[] = [
-  { value: 'gradient', label: 'Degradê' },
-  { value: 'solid', label: 'Cor sólida' },
-  { value: 'dashed', label: 'Tracejado' },
-];
+// só o nome, sem saber de qual coluna é (as notificações guardam assim)
+export function localColumnName(name: string | null): string | null {
+  const key = Object.keys(FACTORY_COLUMNS).find((k) => FACTORY_COLUMNS[k] === name);
+  return key ? DEFAULT_COLUMN_NAMES[key] : name;
+}
+
+export function localProject(project: Project): Project {
+  const name = project.isMain && project.name === MAIN_PROJECT ? t('Principal') : project.name;
+  return { ...project, name, columns: project.columns.map(localColumn) };
+}
+
+// o caminho de volta: salvar a cor do principal não pode gravar o nome traduzido
+export function savedProjectName(name: string, project?: Project): string {
+  return project?.isMain && name === t('Principal') ? MAIN_PROJECT : name;
+}

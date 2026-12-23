@@ -48,7 +48,7 @@ public class LoginAttempts
             (_, current) => now - current.Since > Window ? new Attempts(1, now) : current with { Count = current.Count + 1 });
 
         if (attempts.Count > MaxFailures)
-            throw new TooManyRequestsException("Muitas senhas erradas nesta conta. Espere 15 minutos e tente de novo.");
+            throw new TooManyRequestsException(T("Muitas senhas erradas nesta conta. Espere 15 minutos e tente de novo."));
     }
 
     // acertou: as tentativas anteriores não contam mais

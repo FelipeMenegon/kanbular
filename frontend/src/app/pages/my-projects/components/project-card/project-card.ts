@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { Project } from '../../../../shared/models/project';
 import { AuthService } from '../../../../shared/services/auth.service';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 // quantos rostinhos cabem no canto do card; o resto vira "+N"
 const FACE_LIMIT = 3;
@@ -12,7 +13,7 @@ const FACE_LIMIT = 3;
 // Ainda sem ninguém, no mesmo lugar fica o botão de convidar.
 @Component({
   selector: 'app-project-card',
-  imports: [Avatar],
+  imports: [Avatar, TranslatePipe],
   styleUrl: './project-card.scss',
   templateUrl: './project-card.html',
   host: {

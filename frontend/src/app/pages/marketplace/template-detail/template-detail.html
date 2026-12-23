@@ -1,12 +1,12 @@
 <div class="page">
   <a class="back" routerLink="/marketplace">
     <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-    Marketplace
+    <ng-container i18n>Marketplace</ng-container>
   </a>
 
   @switch (state()) {
     @case ('loading') {
-      <div class="loading skeleton" role="status" aria-label="Carregando template">
+      <div class="loading skeleton" role="status" i18n-aria-label aria-label="Carregando template">
         <div class="cover shimmer">
           <span class="bone title"></span>
           <span class="bone summary"></span>
@@ -22,7 +22,7 @@
           <span class="bone"></span>
         </div>
         <div class="preview">
-          <h2>Prévia do quadro</h2>
+          <h2 i18n>Prévia do quadro</h2>
           <app-template-board-skeleton />
         </div>
       </div>
@@ -31,20 +31,20 @@
       <div class="state error-text">
         <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
         <div>
-          <h1>Template não encontrado</h1>
-          <p>Quem publicou pode ter excluído</p>
+          <h1 i18n>Template não encontrado</h1>
+          <p i18n>Quem publicou pode ter excluído</p>
         </div>
-        <a class="ui-button" routerLink="/marketplace">Ver outros templates</a>
+        <a class="ui-button" routerLink="/marketplace" i18n>Ver outros templates</a>
       </div>
     }
     @case ('error') {
       <div class="state" role="alert">
         <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
         <div>
-          <h1>Não foi possível carregar o template</h1>
-          <p>Confira sua internet e tente de novo</p>
+          <h1 i18n>Não foi possível carregar o template</h1>
+          <p i18n>Confira sua internet e tente de novo</p>
         </div>
-        <button type="button" class="ui-button" (click)="load()">Tentar de novo</button>
+        <button type="button" class="ui-button" (click)="load()" i18n>Tentar de novo</button>
       </div>
     }
   }
@@ -61,7 +61,7 @@
           <app-official-badge [size]="26" />
         } @else {
           <app-avatar [account]="card.author.avatar" [size]="26" aria-hidden="true" />
-          {{ card.mine ? 'Publicado por você' : 'Por ' + card.author.name }}
+          {{ card.mine ? ('Publicado por você' | t) : ('Por {name}' | t: { name: card.author.name }) }}
         }
       </span>
     </header>
@@ -69,14 +69,14 @@
     <div class="actions">
       <button type="button" class="ui-button primary use" [disabled]="using()" (click)="use()">
         <span class="material-symbols-outlined" aria-hidden="true">add_box</span>
-        {{ using() ? 'Criando…' : 'Usar template' }}
+        {{ (using() ? 'Criando…' : 'Usar template') | t }}
       </button>
       <button
         type="button"
         class="ui-button like"
         [class.on]="card.liked"
         [attr.aria-pressed]="card.liked"
-        [attr.aria-label]="'Curtir. ' + likesLabel(card.likes)"
+        [attr.aria-label]="'Curtir. {likes}' | t: { likes: likesLabel(card.likes) }"
         (click)="toggleLike(card)"
       >
         <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
@@ -87,17 +87,17 @@
         <span class="owner">
           <a class="ui-button" [routerLink]="['/marketplace', card.id, 'edit']">
             <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-            Editar
+            <ng-container i18n>Editar</ng-container>
           </a>
           <button type="button" class="ui-button danger" (click)="deleting.set(true)">
             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-            Excluir
+            <ng-container i18n>Excluir</ng-container>
           </button>
         </span>
       } @else if (!card.official) {
         <button type="button" class="ui-button ghost report" (click)="reporting.set(true)">
           <span class="material-symbols-outlined" aria-hidden="true">flag</span>
-          Denunciar
+          <ng-container i18n>Denunciar</ng-container>
         </button>
       }
     </div>
@@ -114,19 +114,19 @@
       <li>
         @if (card.allowNewTasks) {
           <span class="material-symbols-outlined" aria-hidden="true">lock_open</span>
-          Você pode criar tarefas e mudar as colunas
+          <ng-container i18n>Você pode criar tarefas e mudar as colunas</ng-container>
         } @else if (card.mine) {
           <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-          Quem usa move e edita as tarefas, mas não cria novas. Na sua cópia, tudo é liberado
+          <ng-container i18n>Quem usa move e edita as tarefas, mas não cria novas. Na sua cópia, tudo é liberado</ng-container>
         } @else {
           <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-          Você move e edita as tarefas, mas não cria novas nem muda as colunas
+          <ng-container i18n>Você move e edita as tarefas, mas não cria novas nem muda as colunas</ng-container>
         }
       </li>
     </ul>
 
     <section class="preview" aria-labelledby="preview-title">
-      <h2 id="preview-title">Prévia do quadro</h2>
+      <h2 id="preview-title" i18n>Prévia do quadro</h2>
       <app-template-board [columns]="template.columns" />
     </section>
 
@@ -136,15 +136,17 @@
 
     @if (deleting()) {
       <app-dialog
+        i18n-heading
         heading="Excluir template"
         [subtitle]="card.title"
+        i18n-action
         action="Excluir"
         [danger]="true"
         [busy]="removing()"
         (confirmed)="remove()"
         (closed)="deleting.set(false)"
       >
-        <p>
+        <p i18n>
           Ele sai do Marketplace com as curtidas. Quem já usou continua com a própria cópia.
         </p>
       </app-dialog>

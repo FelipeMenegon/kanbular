@@ -6,6 +6,7 @@ import { Task } from '../models/task';
 import { TaskEvent } from '../models/task-event';
 import { AuthService } from './auth.service';
 import { ToastService } from './toast.service';
+import { t } from '../i18n/translate';
 
 // só o que os gráficos usam: a descrição, que pode ser enorme, nem vem
 export type StatsTask = Pick<Task, 'id' | 'projectId' | 'title' | 'priority' | 'status' | 'createdAt'>;
@@ -58,7 +59,7 @@ export class StatisticsService {
         },
         error: () => {
           this.finish();
-          this.toast.error('Não foi possível carregar as estatísticas');
+          this.toast.error(t('Não foi possível carregar as estatísticas'));
         },
       });
   }

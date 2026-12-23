@@ -1,12 +1,13 @@
 import { Component, computed, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { fileKind, formatSize } from '../../../../shared/utils/attachments';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 // um anexo: miniatura (imagem) ou ícone do tipo, nome, tamanho e botão de remover.
 // Com href vira link: abre a imagem/pdf no navegador ou baixa o arquivo.
 @Component({
   selector: 'app-attachment-chip',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, TranslatePipe],
   templateUrl: './attachment-chip.html',
   styleUrl: './attachment-chip.scss',
 })

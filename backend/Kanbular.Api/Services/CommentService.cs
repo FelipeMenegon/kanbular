@@ -12,10 +12,10 @@ namespace Kanbular.Api.Services;
 // escreve; cada um apaga os seus, e o dono e os admins apagam qualquer um.
 public class CommentService
 {
-    private const string TaskNotFound = "Task não encontrada.";
+    private static string TaskNotFound => T("Task não encontrada.");
 
-    private static readonly CommentAuthor DeletedAuthor =
-        new(null, "Conta excluída", new AvatarResponse("?", AvatarRules.DefaultColor, null));
+    private static CommentAuthor DeletedAuthor =>
+        new(null, T("Conta excluída"), new AvatarResponse("?", AvatarRules.DefaultColor, null));
 
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
@@ -57,7 +57,7 @@ public class CommentService
         var (task, access) = await FindTaskAsync(userId, taskId);
         access.EnsureCanEdit(task.Status);
         if (await _db.TaskComments.CountAsync(c => c.TaskId == taskId) >= TaskRules.MaxComments)
-            throw new BadRequestException($"Uma tarefa pode ter até {TaskRules.MaxComments} comentários.");
+            throw new BadRequestException(T($"Uma tarefa pode ter até {TaskRules.MaxComments} comentários."));
 
         _db.TaskComments.Add(new TaskComment { TaskId = taskId, AuthorId = userId, Text = text.Trim() });
         var activity = await _activities.RecordAsync(access, ActivityTypes.Commented, task);
@@ -74,7 +74,7 @@ public class CommentService
         var deleted = await _db.TaskComments
             .Where(c => c.Id == commentId && c.TaskId == taskId && (access.IsAdmin || c.AuthorId == userId))
             .ExecuteDeleteAsync();
-        if (deleted == 0) throw new NotFoundException("Comentário não encontrado.");
+        if (deleted == 0) throw new NotFoundException(T("Comentário não encontrado."));
 
         _notifier.CommentsChanged(access.ProjectId, taskId);
     }

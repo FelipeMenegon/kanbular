@@ -4,43 +4,43 @@
     @let s = state();
 
     @if (s.step === 'loading') {
-      <div class="spinner" aria-label="Abrindo o convite"></div>
+      <div class="spinner" i18n-aria-label aria-label="Abrindo o convite"></div>
     } @else if (s.step === 'ready') {
       <app-avatar [account]="s.avatar" [size]="64" />
-      <h1>Colaborar com {{ s.name }}?</h1>
-      <p>
+      <h1 i18n>Colaborar com {{ s.name }}?</h1>
+      <p i18n>
         Você abriu o convite de <strong>{{ s.name }}</strong> (código {{ shownCode }}). Envie uma
         solicitação: quando {{ s.name }} aceitar, vocês viram colaboradores.
       </p>
       <div class="actions">
-        <button type="button" class="ui-button ghost" (click)="leave()">Agora não</button>
+        <button type="button" class="ui-button ghost" (click)="leave()" i18n>Agora não</button>
         <button type="button" class="ui-button primary" [disabled]="sending()" (click)="send()">
           <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
-          Enviar solicitação
+          <ng-container i18n>Enviar solicitação</ng-container>
         </button>
       </div>
     } @else if (s.step === 'done') {
       <span class="status-icon material-symbols-outlined" aria-hidden="true">
         {{ s.accepted ? 'handshake' : 'mark_email_read' }}
       </span>
-      <h1>{{ s.accepted ? 'Agora vocês são colaboradores!' : 'Solicitação enviada' }}</h1>
+      <h1>{{ (s.accepted ? 'Agora vocês são colaboradores!' : 'Solicitação enviada') | t }}</h1>
       <p>
         @if (s.accepted) {
-          {{ s.name }} já tinha te enviado uma solicitação, então vocês já estão conectados.
+          <ng-container i18n>{{ s.name }} já tinha te enviado uma solicitação, então vocês já estão conectados.</ng-container>
         } @else {
-          Quando {{ s.name }} aceitar, vocês viram colaboradores.
+          <ng-container i18n>Quando {{ s.name }} aceitar, vocês viram colaboradores.</ng-container>
         }
       </p>
       <div class="actions">
-        <button type="button" class="ui-button primary" (click)="leave()">Ir para meus projetos</button>
+        <button type="button" class="ui-button primary" (click)="leave()" i18n>Ir para meus projetos</button>
       </div>
     } @else {
       <span class="status-icon error material-symbols-outlined" aria-hidden="true">link_off</span>
-      <h1 class="error-text">Convite indisponível</h1>
+      <h1 class="error-text" i18n>Convite indisponível</h1>
       <p class="error-text">{{ s.message }}</p>
-      <p class="muted error-text">O código pode ter sido trocado. Peça um novo para a pessoa.</p>
+      <p class="muted error-text" i18n>O código pode ter sido trocado. Peça um novo para a pessoa.</p>
       <div class="actions">
-        <button type="button" class="ui-button primary" (click)="leave()">Ir para meus projetos</button>
+        <button type="button" class="ui-button primary" (click)="leave()" i18n>Ir para meus projetos</button>
       </div>
     }
   </section>

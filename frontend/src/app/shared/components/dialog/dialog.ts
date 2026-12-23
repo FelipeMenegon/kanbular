@@ -1,9 +1,11 @@
 import { AfterViewInit, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 // Janela simples (confirmar, editar pouca coisa). O <dialog> do navegador já prende o foco e fecha no Esc.
 // O corpo vem de quem usa; sem "action", só tem o botão de fechar.
 @Component({
   selector: 'app-dialog',
+  imports: [TranslatePipe],
   template: `
     <dialog #dialog aria-labelledby="dialog-title" (cancel)="cancel($event)">
       <form (submit)="$event.preventDefault(); confirmed.emit()">
@@ -18,7 +20,7 @@ import { AfterViewInit, Component, ElementRef, input, output, viewChild } from '
 
         <div class="actions">
           <button type="button" class="ui-button" [disabled]="busy()" (click)="closed.emit()">
-            {{ action() ? 'Cancelar' : 'Fechar' }}
+            {{ (action() ? 'Cancelar' : 'Fechar') | t }}
           </button>
           @if (action()) {
             <button

@@ -18,10 +18,9 @@
     <div class="page-heading">
       <span class="page-icon material-symbols-outlined" aria-hidden="true">space_dashboard</span>
       <div>
-        <h1>Meus Projetos</h1>
+        <h1 i18n>Meus Projetos</h1>
         <p>
-          {{ projects.projects().length }}
-          {{ projects.projects().length === 1 ? 'Projeto' : 'Projetos' }}
+          {{ (projects.projects().length === 1 ? '{count} Projeto' : '{count} Projetos') | t: { count: projects.projects().length } }}
         </p>
       </div>
     </div>
@@ -53,7 +52,7 @@
           <li>
             <button type="button" class="board-new" (click)="projects.openCreate()">
               <span class="board-new-icon material-symbols-outlined" aria-hidden="true">add</span>
-              Criar novo projeto
+              <ng-container i18n>Criar novo projeto</ng-container>
             </button>
           </li>
         }

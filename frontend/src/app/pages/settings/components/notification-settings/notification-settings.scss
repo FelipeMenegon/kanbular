@@ -32,4 +32,9 @@
   .card-head {
     flex-wrap: wrap;
   }
+
+  // vai pra linha de baixo: ao lado do título, os botões saíam do cartão
+  .card-head > .bulk {
+    flex: 1 0 100%;
+  }
 }

@@ -12,6 +12,7 @@ import {
 import { AuthService } from './auth.service';
 import { RealtimeService } from './realtime.service';
 import { ToastService } from './toast.service';
+import { t } from '../i18n/translate';
 
 // convite aberto (QR/link) por quem ainda não estava logado: fica guardado
 // até o login terminar, aí o authGuard manda a pessoa de volta pro convite
@@ -100,7 +101,7 @@ export class CollaborationService {
     this.codeError.set(null);
     this.http.get<{ code: string }>(`${this.api}/code`).subscribe({
       next: ({ code }) => this.code.set(code),
-      error: (error) => this.codeError.set(apiMessage(error, 'Não foi possível carregar seu código.')),
+      error: (error) => this.codeError.set(apiMessage(error, t('Não foi possível carregar seu código.'))),
     });
   }
 
@@ -112,9 +113,9 @@ export class CollaborationService {
     try {
       const { code } = await firstValueFrom(this.http.post<{ code: string }>(`${this.api}/code`, {}));
       this.code.set(code);
-      this.toast.success('Novo código gerado. O anterior não funciona mais.');
+      this.toast.success(t('Novo código gerado. O anterior não funciona mais.'));
     } catch (error) {
-      this.toast.error(apiMessage(error, 'Não foi possível gerar um novo código.'));
+      this.toast.error(apiMessage(error, t('Não foi possível gerar um novo código.')));
     }
   }
 
@@ -130,7 +131,7 @@ export class CollaborationService {
     try {
       return await firstValueFrom(this.http.get<CodeOwner>(`${this.api}/invite/${normalizeCode(code)}`));
     } catch (error) {
-      throw new Error(apiMessage(error, 'Não foi possível abrir este convite.'));
+      throw new Error(apiMessage(error, t('Não foi possível abrir este convite.')));
     }
   }
 
@@ -143,13 +144,13 @@ export class CollaborationService {
       );
       this.toast.success(
         result.accepted
-          ? `${result.name} já tinha te convidado: agora vocês são colaboradores!`
-          : `Solicitação enviada para ${result.name}.`,
+          ? t('{name} já tinha te convidado: agora vocês são colaboradores!', { name: result.name })
+          : t('Solicitação enviada para {name}.', { name: result.name }),
       );
       this.load();
       return result;
     } catch (error) {
-      this.toast.error(apiMessage(error, 'Não foi possível enviar a solicitação.'));
+      this.toast.error(apiMessage(error, t('Não foi possível enviar a solicitação.')));
       return null;
     }
   }
@@ -157,10 +158,10 @@ export class CollaborationService {
   accept(person: CollabPerson) {
     this.http.post(`${this.api}/requests/${person.requestId}/accept`, {}).subscribe({
       next: () => {
-        this.toast.success(`Agora você e ${person.name} são colaboradores.`);
+        this.toast.success(t('Agora você e {name} são colaboradores.', { name: person.name }));
         this.load();
       },
-      error: (error) => this.toast.error(apiMessage(error, 'Não foi possível aceitar.')),
+      error: (error) => this.toast.error(apiMessage(error, t('Não foi possível aceitar.'))),
     });
   }
 
@@ -173,7 +174,7 @@ export class CollaborationService {
       this.load();
       return true;
     } catch (error) {
-      this.toast.error(apiMessage(error, 'Não foi possível concluir.'));
+      this.toast.error(apiMessage(error, t('Não foi possível concluir.')));
       return false;
     }
   }
@@ -203,7 +204,7 @@ export class CollaborationService {
 // a API manda o motivo no campo "detail" do erro; 429 = passou do limite de tentativas
 export function apiMessage(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse && error.status === 429) {
-    return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
+    return t('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
   }
   const detail = (error as { error?: { detail?: unknown } })?.error?.detail;
   return typeof detail === 'string' && detail.length < 120 ? detail : fallback;

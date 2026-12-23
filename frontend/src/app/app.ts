@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Meta } from '@angular/platform-browser';
 import { Header } from './core/components/header/header';
 import { MenuBar } from './core/components/menu-bar/menu-bar';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -13,6 +14,7 @@ import { TaskService } from './shared/services/task.service';
 import { TemplateService } from './shared/services/template.service';
 import { ShortcutService } from './shared/services/shortcut.service';
 import { looksLikePanel } from './pages/panel/panel.guard';
+import { t } from './shared/i18n/translate';
 
 // telas que ocupam a janela toda, sem header, menu lateral nem loader do quadro
 const BARE_PAGES = ['/login', '/terms'];
@@ -73,6 +75,14 @@ export class App {
   });
 
   constructor() {
+    // o index.html sai em português; o Google lê a descrição depois que a página abre
+    inject(Meta).updateTag({
+      name: 'description',
+      content: t(
+        'Organize suas tarefas em quadros kanban, sozinho ou em equipe. Comece com um quadro pronto do Marketplace.',
+      ),
+    });
+
     effect((onCleanup) => {
       if (!this.auth.loggedIn()) return;
       const timer = setTimeout(() => this.templates.preload(), PRELOAD_DELAY_MS);

@@ -48,6 +48,8 @@ import {
   toDraft,
   validateDraft,
 } from './template-draft';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 // Montar um template do zero (/marketplace/new) ou editar um meu
 // (/marketplace/5/edit). Nada vai pro servidor até publicar.
@@ -66,6 +68,7 @@ import {
     RouterLink,
     TaskDialog,
     TemplateTaskComponent,
+    TranslatePipe,
   ],
   templateUrl: './template-editor.html',
   styleUrl: './template-editor.scss',
@@ -179,11 +182,11 @@ export class TemplateEditor {
         columns: fromDraft(this.columns()),
       });
       this.saved.set(this.snapshot());
-      this.toast.success(this.id === null ? 'Template publicado' : 'Template atualizado');
+      this.toast.success(this.id === null ? t('Template publicado') : t('Template atualizado'));
       // no lugar do editor: o "voltar" não reabre o que já foi publicado
       this.router.navigate(['/marketplace', card.id], { replaceUrl: true });
     } catch (error) {
-      this.toast.error(this.templates.errorMessage(error, 'Não foi possível publicar o template'));
+      this.toast.error(this.templates.errorMessage(error, t('Não foi possível publicar o template')));
     } finally {
       this.saving.set(false);
     }

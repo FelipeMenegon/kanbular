@@ -8,6 +8,7 @@ arrow_downward
 arrow_forward
 arrow_outward
 arrow_upward
+article
 attach_file
 badge
 balance
@@ -82,6 +83,7 @@ keyboard
 keyboard_double_arrow_left
 keyboard_double_arrow_up
 label
+language
 left_panel_close
 left_panel_open
 light

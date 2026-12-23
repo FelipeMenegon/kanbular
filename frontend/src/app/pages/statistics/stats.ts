@@ -1,6 +1,7 @@
 import { Task } from '../../shared/models/task';
 import { TaskEvent } from '../../shared/models/task-event';
 import { StatsTask } from '../../shared/services/statistics.service';
+import { language, locale, t } from '../../shared/i18n/translate';
 
 // Cálculos da página Estatísticas. Tudo aqui é função pura (recebe as tasks,
 // o histórico de colunas e o "agora"), pra dar pra testar sem Angular nem API.
@@ -13,31 +14,31 @@ export type RangeMonths = 1 | 3 | 6 | 12;
 export const STATUSES: Status[] = ['backlog', 'todo', 'in-progress', 'done'];
 
 export const STATUS_LABELS: Record<Status, string> = {
-  backlog: 'Backlog',
-  todo: 'A Fazer',
-  'in-progress': 'Em Andamento',
-  done: 'Concluído',
+  backlog: t('Backlog'),
+  todo: t('A Fazer'),
+  'in-progress': t('Em Andamento'),
+  done: t('Concluído'),
 };
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
-  high: 'Alta',
-  medium: 'Média',
-  low: 'Baixa',
+  high: t('Alta'),
+  medium: t('Média'),
+  low: t('Baixa'),
 };
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
 
 // segunda a domingo, a semana de trabalho começa na segunda
-export const WEEKDAY_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+export const WEEKDAY_LABELS = [t('Seg'), t('Ter'), t('Qua'), t('Qui'), t('Sex'), t('Sáb'), t('Dom')];
 export const WEEKDAY_NAMES = [
-  'Segunda-feira',
-  'Terça-feira',
-  'Quarta-feira',
-  'Quinta-feira',
-  'Sexta-feira',
-  'Sábado',
-  'Domingo',
+  t('Segunda-feira'),
+  t('Terça-feira'),
+  t('Quarta-feira'),
+  t('Quinta-feira'),
+  t('Sexta-feira'),
+  t('Sábado'),
+  t('Domingo'),
 ];
 
 // ---------------------------------------------------------------------------
@@ -133,10 +134,10 @@ export function nextBucket(start: Date, granularity: Granularity): Date {
     : new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
 }
 
-const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
-const longMonth = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
-const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
-const dayShortMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
+const shortMonth = new Intl.DateTimeFormat(locale, { month: 'short' });
+const longMonth = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+const dayMonth = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' });
+const dayShortMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
 // o Intl escreve os meses em minúsculo ("jun.", "junho"); na tela eles
 // aparecem com a primeira letra maiúscula e sem o ponto da abreviação
@@ -148,11 +149,12 @@ function cleanMonth(text: string) {
   return capitalize(text.replace('.', ''));
 }
 
-// "8 de Jun": só o pedaço do mês é corrigido, o "de" continua minúsculo
+// "8 de Jun": só o pedaço do mês é corrigido, o "de" continua minúsculo. Em espanhol
+// o mês fica como o Intl escreve ("8 jun")
 export function formatDayMonth(date: Date) {
   return dayShortMonth
     .formatToParts(date)
-    .map((part) => (part.type === 'month' ? cleanMonth(part.value) : part.value))
+    .map(({ type, value }) => (type !== 'month' ? value : language === 'es' ? value.replace('.', '') : cleanMonth(value)))
     .join('');
 }
 
@@ -189,11 +191,11 @@ export function buildBuckets(
     let title: string;
     if (granularity === 'month') {
       const month = cleanMonth(shortMonth.format(start));
-      label = crossesYear ? `${month}/${String(start.getFullYear()).slice(2)}` : month;
+      label = crossesYear ? t('{month}/{year}', { month, year: String(start.getFullYear()).slice(2) }) : month;
       title = capitalize(longMonth.format(start));
     } else {
       label = formatShortDate(start);
-      title = `Semana de ${formatDayMonth(start)} a ${formatDayMonth(lastDay)}`;
+      title = t('Semana de {start} a {end}', { start: formatDayMonth(start), end: formatDayMonth(lastDay) });
     }
 
     return { start, end, label, title, partial: end > now };
@@ -277,12 +279,12 @@ export interface StatsInput {
 }
 
 const LEAD_TIME_BINS: { label: string; title: string; maxDays: number }[] = [
-  { label: '< 1 dia', title: 'Menos de 1 dia', maxDays: 1 },
-  { label: '1–3 dias', title: 'De 1 a 3 dias', maxDays: 3 },
-  { label: '3–7 dias', title: 'De 3 a 7 dias', maxDays: 7 },
-  { label: '1–2 sem.', title: 'De 1 a 2 semanas', maxDays: 14 },
-  { label: '2–4 sem.', title: 'De 2 a 4 semanas', maxDays: 30 },
-  { label: '+ 1 mês', title: 'Mais de 1 mês', maxDays: Infinity },
+  { label: t('< 1 dia'), title: t('Menos de 1 dia'), maxDays: 1 },
+  { label: t('1–3 dias'), title: t('De 1 a 3 dias'), maxDays: 3 },
+  { label: t('3–7 dias'), title: t('De 3 a 7 dias'), maxDays: 7 },
+  { label: t('1–2 sem.'), title: t('De 1 a 2 semanas'), maxDays: 14 },
+  { label: t('2–4 sem.'), title: t('De 2 a 4 semanas'), maxDays: 30 },
+  { label: t('+ 1 mês'), title: t('Mais de 1 mês'), maxDays: Infinity },
 ];
 
 export function computeStats(input: StatsInput): Stats {
@@ -420,8 +422,8 @@ function sum(values: number[]) {
 // formatação
 // ---------------------------------------------------------------------------
 
-const numberFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-const integerFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const integerFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
 
 export function formatNumber(value: number) {
   return numberFormat.format(value);
@@ -433,16 +435,16 @@ export function formatInteger(value: number) {
 
 export function formatDuration(ms: number | null): string {
   if (ms === null) return '—';
-  if (ms < HOUR) return 'Menos de 1 h';
+  if (ms < HOUR) return t('Menos de 1 h');
   if (ms < DAY) return `${integerFormat.format(ms / HOUR)} h`;
   const days = ms / DAY;
   const text = days < 10 ? numberFormat.format(days) : integerFormat.format(days);
-  return `${text} ${text === '1' ? 'dia' : 'dias'}`;
+  return t(text === '1' ? '{count} dia' : '{count} dias', { count: text });
 }
 
 // "há 12 dias", pras tasks paradas
 export function formatAge(ms: number): string {
   const days = Math.floor(ms / DAY);
-  if (days < 1) return 'Hoje';
-  return days === 1 ? '1 dia' : `${days} dias`;
+  if (days < 1) return t('Hoje');
+  return t(days === 1 ? '{count} dia' : '{count} dias', { count: days });
 }

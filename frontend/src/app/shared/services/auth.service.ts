@@ -3,6 +3,7 @@ import { DOCUMENT, Service, computed, inject, signal } from '@angular/core';
 import { TimeoutError, firstValueFrom, timeout } from 'rxjs';
 import { AUTH_API } from '../config/api.config';
 import { CONTACT_EMAIL } from '../config/contact.config';
+import { t } from '../i18n/translate';
 
 // Login no jeito padrão:
 // 1. o navegador manda e-mail e senha pro servidor. Quem protege o caminho é o
@@ -70,13 +71,13 @@ export interface ConnectedSession {
 // Mensagens genéricas de propósito: "e-mail ou senha incorretos" nunca diz
 // qual dos dois errou, pra ninguém descobrir quais e-mails têm conta.
 const MESSAGES = {
-  unavailable: 'O servidor de login não está disponível agora. Tente de novo daqui a pouco.',
-  credentials: 'E-mail ou senha incorretos.',
-  register: 'Não foi possível criar a conta com esses dados.',
-  throttled: 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
-  blocked: `Esta conta está bloqueada. Fale com o suporte: ${CONTACT_EMAIL}`,
-  captcha: 'Não conseguimos confirmar que você não é um robô. Tente de novo.',
-  unknown: 'Algo deu errado. Tente de novo.',
+  unavailable: t('O servidor de login não está disponível agora. Tente de novo daqui a pouco.'),
+  credentials: t('E-mail ou senha incorretos.'),
+  register: t('Não foi possível criar a conta com esses dados.'),
+  throttled: t('Muitas tentativas seguidas. Espere um minuto e tente de novo.'),
+  blocked: t('Esta conta está bloqueada. Fale com o suporte: {email}', { email: CONTACT_EMAIL }),
+  captcha: t('Não conseguimos confirmar que você não é um robô. Tente de novo.'),
+  unknown: t('Algo deu errado. Tente de novo.'),
 };
 
 export class AuthError extends Error {

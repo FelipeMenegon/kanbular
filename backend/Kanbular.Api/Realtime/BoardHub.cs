@@ -67,7 +67,7 @@ public class BoardHub : Hub
         if (!_presence.IsOn(Context.ConnectionId, projectId))
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, group);
-            throw new HubException("Projeto não encontrado.");
+            throw new HubException(T("Projeto não encontrado."));
         }
 
         // a versão é lida já dentro do grupo: nada se perde entre uma coisa e outra

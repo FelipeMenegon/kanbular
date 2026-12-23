@@ -14,7 +14,7 @@
 </ng-template>
 
 @if (href()) {
-  <a class="chip" [href]="href()" target="_blank" rel="noopener" [title]="'Abrir ' + fileName()">
+  <a class="chip" [href]="href()" target="_blank" rel="noopener" [title]="'Abrir {name}' | t: { name: fileName() }">
     <ng-container *ngTemplateOutlet="content" />
   </a>
 } @else {
@@ -28,7 +28,7 @@
     type="button"
     class="remove"
     (click)="onRemove($event)"
-    [attr.aria-label]="'Remover ' + fileName()">
+    [attr.aria-label]="'Remover {name}' | t: { name: fileName() }">
     <span class="material-symbols-outlined">close</span>
   </button>
 }

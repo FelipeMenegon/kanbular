@@ -5,10 +5,12 @@ import { ProjectService } from '../../shared/services/project.service';
 import { ProjectCard } from './components/project-card/project-card';
 import { NewProjectModal } from './components/new-project-modal/new-project-modal';
 import { ProjectMembersModal } from './components/project-members-modal/project-members-modal';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { t } from '../../shared/i18n/translate';
 
 // Página "Meus Projetos": a lista de quadros, no estilo da tela inicial do Trello.
 @Component({
-  imports: [ProjectCard, NewProjectModal, ProjectMembersModal],
+  imports: [ProjectCard, NewProjectModal, ProjectMembersModal, TranslatePipe],
   selector: 'app-my-projects',
   styleUrl: './my-projects.scss',
   templateUrl: './my-projects.html',
@@ -20,16 +22,16 @@ export class MyProjects {
   // menos "Todos", cada seção só aparece quando tem algum projeto
   readonly sections = computed(() => [
     ...[
-      { id: 'favorites', title: 'Favoritos', icon: 'star', projects: this.projects.favorites() },
+      { id: 'favorites', title: t('Favoritos'), icon: 'star', projects: this.projects.favorites() },
       {
         id: 'marketplace',
-        title: 'Marketplace',
+        title: t('Marketplace'),
         icon: 'storefront',
         projects: this.projects.fromTemplates(),
       },
-      { id: 'shared', title: 'Compartilhados', icon: 'group', projects: this.projects.shared() },
+      { id: 'shared', title: t('Compartilhados'), icon: 'group', projects: this.projects.shared() },
     ].filter((section) => section.projects.length),
-    { id: 'all', title: 'Todos os projetos', icon: 'view_kanban', projects: this.projects.sorted() },
+    { id: 'all', title: t('Todos os projetos'), icon: 'view_kanban', projects: this.projects.sorted() },
   ]);
 
   // projeto com a janela de colaboradores aberta

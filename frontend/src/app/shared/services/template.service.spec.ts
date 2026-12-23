@@ -6,7 +6,7 @@ import { AuthService, SessionUser } from './auth.service';
 import { TemplateService } from './template.service';
 
 const FIRST: TemplateFilters = { search: '', category: '', sort: 'popular', mine: false };
-const PAGE = { items: [{ id: 7, liked: false, likes: 0 } as TemplateCard], total: 1 };
+const PAGE = { items: [{ id: 7, liked: false, likes: 0, columns: [] as TemplateCard['columns'] } as TemplateCard], total: 1 };
 
 describe('TemplateService', () => {
   let templates: TemplateService;
@@ -57,6 +57,14 @@ describe('TemplateService', () => {
     start(1);
     expect(templates.seenPage(FIRST)).toEqual(PAGE);
     start(2);
+    expect(templates.seenPage(FIRST)).toBeUndefined();
+  });
+
+  it('ignores the list saved in another language', async () => {
+    await preloaded();
+    const saved = JSON.parse(localStorage.getItem('kanbular-marketplace')!);
+    localStorage.setItem('kanbular-marketplace', JSON.stringify({ ...saved, language: 'en' }));
+    start(1);
     expect(templates.seenPage(FIRST)).toBeUndefined();
   });
 

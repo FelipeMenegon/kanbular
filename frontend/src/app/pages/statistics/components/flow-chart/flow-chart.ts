@@ -1,6 +1,8 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { formatDayMonth, formatNumber } from '../../stats';
 import { ChartSeries, niceScale, observeWidth } from '../chart-utils';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 const MARGIN = { top: 12, right: 12, bottom: 28, left: 34 };
 const X_TICKS = 6;
@@ -9,6 +11,7 @@ const X_TICKS = 6;
 // embaixo. Uma linha vertical segue o mouse e mostra todas as camadas do dia.
 @Component({
   selector: 'app-flow-chart',
+  imports: [TranslatePipe],
   templateUrl: './flow-chart.html',
   styleUrl: './flow-chart.scss',
 })
@@ -82,7 +85,7 @@ export class FlowChart {
       layers,
       points: dates.map((date, i) => ({
         x: x(i),
-        title: i === count - 1 ? `Hoje, ${formatDayMonth(date)}` : formatDayMonth(date),
+        title: i === count - 1 ? t('Hoje, {date}', { date: formatDayMonth(date) }) : formatDayMonth(date),
         total: totals[i],
         // de cima pra baixo, na mesma ordem em que as camadas aparecem
         rows: series

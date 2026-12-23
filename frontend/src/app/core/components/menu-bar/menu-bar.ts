@@ -22,13 +22,15 @@ import { ProjectService } from '../../../shared/services/project.service';
 import { CollabCodeModal } from '../collab-code-modal/collab-code-modal';
 import { CollaboratorsModal } from '../collaborators-modal/collaborators-modal';
 import { CollabPanel } from '../collab-panel/collab-panel';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 // distância entre a ponta do cursor e a dica que o acompanha
 const TIP_OFFSET_X = 16;
 const TIP_MARGIN = 8; // folga mínima até a borda da janela
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, CollabPanel, CollabCodeModal, CollaboratorsModal],
+  imports: [RouterLink, RouterLinkActive, CollabPanel, CollabCodeModal, CollaboratorsModal, TranslatePipe],
   selector: 'app-menu-bar',
   styleUrl: './menu-bar.scss',
   templateUrl: './menu-bar.html',
@@ -77,13 +79,13 @@ export class MenuBar {
 
     const open = this.projects.active();
     if (open) {
-      sections.push({ id: 'open', title: 'Aberto', items: [open] });
+      sections.push({ id: 'open', title: t('Aberto'), items: [open] });
     }
     if (showFavorites) {
-      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
+      sections.push({ id: 'favorites', title: t('Favoritos'), items: this.projects.favorites() });
     }
     if (showRecent) {
-      sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
+      sections.push({ id: 'recent', title: t('Recentes'), items: this.projects.recent() });
     }
 
     const visible = sections

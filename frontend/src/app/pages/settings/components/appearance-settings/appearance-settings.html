@@ -6,10 +6,10 @@
     <section class="card" aria-labelledby="theme-title">
       <div class="card-head">
         <div>
-          <h2 id="theme-title">
+          <h2 id="theme-title" i18n>
             Tema
           </h2>
-          <p>Veja na prévia como fica antes de salvar.</p>
+          <p i18n>Veja na prévia como fica antes de salvar.</p>
         </div>
       </div>
 
@@ -68,10 +68,10 @@
     <section class="card" aria-labelledby="accent-title">
       <div class="card-head">
         <div>
-          <h2 id="accent-title">
+          <h2 id="accent-title" i18n>
             Cor de destaque
           </h2>
-          <p>Usada nos botões, no item ativo do menu e no foco dos campos.</p>
+          <p i18n>Usada nos botões, no item ativo do menu e no foco dos campos.</p>
         </div>
       </div>
 
@@ -103,11 +103,44 @@
       </div>
     </section>
 
+    <!-- idioma -->
+    <section class="card" aria-labelledby="language-title">
+      <div class="card-head">
+        <div>
+          <h2 id="language-title" i18n>Idioma</h2>
+          <p i18n>No automático, o Kanbular usa o idioma do seu sistema. Trocar recarrega a página ao salvar.</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="languages" role="radiogroup" aria-labelledby="language-title">
+          @for (option of languages; track option.value) {
+            <label class="language">
+              <input
+                type="radio"
+                name="language"
+                class="ui-sr-only"
+                [value]="option.value"
+                [checked]="appearance.language === option.value"
+                (change)="setLanguage(option.value)"
+              />
+              <span class="option-label" [attr.lang]="option.value === 'system' ? null : option.value">{{
+                option.label
+              }}</span>
+              @if (option.hint) {
+                <span class="language-hint">{{ option.hint }}</span>
+              }
+            </label>
+          }
+        </div>
+      </div>
+    </section>
+
     <!-- movimento -->
     <section class="card" aria-labelledby="motion-title">
       <div class="card-head">
         <div>
-          <h2 id="motion-title">
+          <h2 id="motion-title" i18n>
             Movimento
           </h2>
         </div>
@@ -116,8 +149,8 @@
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="motion-label">Reduzir animações</span>
-            <span class="row-hint" id="motion-hint">
+            <span class="row-title" id="motion-label" i18n>Reduzir animações</span>
+            <span class="row-hint" id="motion-hint" i18n>
               Tira as transições do menu, dos modais e a bolha ao trocar de tema.
             </span>
           </span>
@@ -137,10 +170,10 @@
     </section>
   </div>
 
-  <aside class="aside" aria-label="Prévia">
+  <aside class="aside" i18n-aria-label aria-label="Prévia">
     <p class="aside-label">
       <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-      Prévia
+      <ng-container i18n>Prévia</ng-container>
     </p>
     <app-preview
       [theme]="draft.previewTheme()"
@@ -150,10 +183,10 @@
     ></app-preview>
     <p class="aside-hint">
       @if (appearance.theme === 'system') {
-        No modo Sistema o Kanbular troca sozinho quando o seu computador muda de tema. Agora ele
-        está no {{ draft.previewTheme() === 'dark' ? 'escuro' : 'claro' }}.
+        <ng-container i18n>No modo Sistema o Kanbular troca sozinho quando o seu computador muda de tema. Agora ele
+        está no {{ (draft.previewTheme() === 'dark' ? 'escuro' : 'claro') | t }}.</ng-container>
       } @else {
-        A prévia usa os seus projetos de verdade no menu.
+        <ng-container i18n>A prévia usa os seus projetos de verdade no menu.</ng-container>
       }
     </p>
   </aside>

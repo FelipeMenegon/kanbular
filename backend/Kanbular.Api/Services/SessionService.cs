@@ -86,10 +86,10 @@ public class SessionService
     public async Task EndAsync(int userId, Guid sessionId, Guid currentSessionId)
     {
         if (sessionId == currentSessionId)
-            throw new BadRequestException("Pra encerrar esta sessão, use Sair");
+            throw new BadRequestException(T("Pra encerrar esta sessão, use Sair"));
 
         var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId)
-            ?? throw new NotFoundException("Sessão não encontrada");
+            ?? throw new NotFoundException(T("Sessão não encontrada"));
 
         _db.Sessions.Remove(session);
         await _db.SaveChangesAsync();

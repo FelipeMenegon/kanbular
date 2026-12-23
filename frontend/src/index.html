@@ -28,11 +28,12 @@
       // animações" antes do app carregar, pra não piscar branco no modo escuro
       // nem o roxo padrão. As chaves são as mesmas do ThemeService.
       (function () {
-        var theme, accent, reduceMotion;
+        var theme, accent, reduceMotion, language;
         try {
           theme = localStorage.getItem('kanbular-theme');
           accent = localStorage.getItem('kanbular-accent');
           reduceMotion = localStorage.getItem('kanbular-reduce-motion') === 'true';
+          language = localStorage.getItem('kanbular-language');
         } catch (e) {}
         if (theme !== 'light' && theme !== 'dark') {
           theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -41,6 +42,19 @@
         root.dataset.theme = theme;
         root.dataset.accent = accent || 'purple';
         if (reduceMotion) root.dataset.reduceMotion = '';
+
+        // o idioma da página já certo pro leitor de tela e pro tradutor do navegador
+        // (a mesma conta do shared/i18n/language.ts)
+        var languages = { pt: 'pt-BR', en: 'en', es: 'es' };
+        var wanted = [language].concat(navigator.languages || navigator.language || []);
+        root.lang = 'en';
+        for (var i = 0; i < wanted.length; i++) {
+          var match = languages[String(wanted[i]).toLowerCase().split('-')[0]];
+          if (match) {
+            root.lang = match;
+            break;
+          }
+        }
       })();
     </script>
   </head>

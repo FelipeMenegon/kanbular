@@ -15,7 +15,7 @@ namespace Kanbular.Api.Services;
 // mudança recebe na resposta o mesmo BoardEvent que os outros recebem.
 public class TaskService
 {
-    private const string TaskNotFound = "Task não encontrada.";
+    private static string TaskNotFound => T("Task não encontrada.");
 
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
@@ -103,17 +103,17 @@ public class TaskService
         write.Access.EnsureCanCreateTasks();
         EnsureInProject(write.Access, request.AssigneeId);
         if (await _db.Tasks.CountAsync(t => t.ProjectId == request.ProjectId) >= TaskRules.MaxTasksPerProject)
-            throw new BadRequestException($"Um projeto pode ter até {TaskRules.MaxTasksPerProject} tarefas.");
+            throw new BadRequestException(T($"Um projeto pode ter até {TaskRules.MaxTasksPerProject} tarefas."));
 
         var columns = await _db.Columns
             .Where(c => c.ProjectId == request.ProjectId)
             .OrderBy(c => c.Position)
             .Select(c => c.Key)
             .ToListAsync();
-        if (columns.Count == 0) throw new BadRequestException("O projeto não tem colunas.");
+        if (columns.Count == 0) throw new BadRequestException(T("O projeto não tem colunas."));
 
         var column = columns.Find(write.Access.CanEdit)
-            ?? throw new ForbiddenException("Você só pode visualizar este projeto.");
+            ?? throw new ForbiddenException(T("Você só pode visualizar este projeto."));
 
         var task = new TaskItem
         {
@@ -220,7 +220,7 @@ public class TaskService
             .Where(c => c.ProjectId == task.ProjectId)
             .OrderBy(c => c.Position)
             .ToListAsync();
-        var column = columns.Find(c => c.Key == request.Status) ?? throw new BadRequestException("Coluna inválida.");
+        var column = columns.Find(c => c.Key == request.Status) ?? throw new BadRequestException(T("Coluna inválida."));
 
         // tirar de uma coluna também é mexer nela
         write.Access.EnsureCanEdit(task.Status);
@@ -379,7 +379,7 @@ public class TaskService
     private static void EnsureInProject(ProjectAccess access, int? personId)
     {
         if (personId is { } id && !access.PeopleIds.Contains(id))
-            throw new BadRequestException("Essa pessoa não está no projeto.");
+            throw new BadRequestException(T("Essa pessoa não está no projeto."));
     }
 
     // dar a tarefa pra alguém vira notificação; pegar pra si, ou deixar sem ninguém, não

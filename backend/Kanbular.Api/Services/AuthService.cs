@@ -17,10 +17,10 @@ public class AuthService
 {
     // a mesma mensagem pra e-mail inexistente e senha errada, pra ninguém
     // descobrir quais e-mails têm conta
-    private const string InvalidCredentials = "E-mail ou senha incorretos";
+    private static string InvalidCredentials => T("E-mail ou senha incorretos");
 
-    private const string Blocked = "Esta conta está bloqueada";
-    private const string EmailTaken = "Esse email já está cadastrado";
+    private static string Blocked => T("Esta conta está bloqueada");
+    private static string EmailTaken => T("Esse email já está cadastrado");
 
     // Usado quando não há senha pra conferir (e-mail não existe, ou conta do
     // Google sem senha): o hasher ignora os dados do usuário, só precisa de um
@@ -140,7 +140,7 @@ public class AuthService
     public async Task<UserResponse> AcceptTermsAsync(int userId, string? version)
     {
         if (version != LegalRules.TermsVersion)
-            throw new ConflictException("Os termos mudaram de novo. Atualize a página para ver a versão nova.");
+            throw new ConflictException(T("Os termos mudaram de novo. Atualize a página para ver a versão nova."));
 
         var user = await FindUserAsync(userId);
         if (user.TermsVersion != version)
@@ -210,7 +210,7 @@ public class AuthService
             .Where(u => u.PhotoId == photoId)
             .Select(u => new { u.Photo, u.PhotoType })
             .FirstOrDefaultAsync()
-            ?? throw new NotFoundException("Foto não encontrada.");
+            ?? throw new NotFoundException(T("Foto não encontrada."));
 
         return (photo.Photo!, photo.PhotoType!);
     }
@@ -223,7 +223,7 @@ public class AuthService
 
         // conta do Google sem senha ainda: pode criar a primeira sem a atual
         if (!string.IsNullOrEmpty(user.PasswordHash))
-            ConfirmPassword(user, request.CurrentPassword, "Senha atual incorreta");
+            ConfirmPassword(user, request.CurrentPassword, T("Senha atual incorreta"));
 
         if (AuthRules.ValidatePassword(request.NewPassword) is { } error)
             throw new BadRequestException(error);
@@ -242,7 +242,7 @@ public class AuthService
         var user = await FindUserAsync(userId);
 
         if (string.IsNullOrEmpty(user.PasswordHash))
-            throw new BadRequestException("Crie uma senha antes de trocar o e-mail");
+            throw new BadRequestException(T("Crie uma senha antes de trocar o e-mail"));
 
         ConfirmPassword(user, request.Password);
 
@@ -337,7 +337,7 @@ public class AuthService
         }
         else if (AuthRules.NormalizeEmail(request.Email ?? "") != user.Email)
         {
-            throw new BadRequestException("Digite o e-mail da conta para confirmar", code: "email");
+            throw new BadRequestException(T("Digite o e-mail da conta para confirmar"), code: "email");
         }
 
         await RemoveAccountAsync(user);
@@ -416,7 +416,7 @@ public class AuthService
     {
         var result = await _moderator.CheckTextAsync(names);
         if (ModerationRules.RefusesName(result))
-            throw new BadRequestException($"Esse nome não é permitido: {ModerationRules.Reason(result)}. Escolha outro.");
+            throw new BadRequestException(T($"Esse nome não é permitido: {ModerationRules.Reason(result)}. Escolha outro."));
     }
 
     // Dois cadastros iguais ao mesmo tempo passam os dois pela consulta; quem
@@ -434,11 +434,11 @@ public class AuthService
     }
 
     // a senha de quem já está logado, pra confirmar algo importante
-    private void ConfirmPassword(User user, string? password, string message = "Senha incorreta")
+    private void ConfirmPassword(User user, string? password, string? message = null)
     {
         var attempt = $"conta {user.Id}";
         _attempts.Start(attempt);
-        if (!PasswordMatches(user, password)) throw new BadRequestException(message, code: "password");
+        if (!PasswordMatches(user, password)) throw new BadRequestException(message ?? T("Senha incorreta"), code: "password");
         _attempts.Succeeded(attempt);
     }
 
@@ -474,7 +474,7 @@ public class AuthService
     // a pessoa está logada, mas a conta pode ter sido apagada nesse meio tempo
     private async Task<User> FindUserAsync(int userId) =>
         await _db.Users.FindAsync(userId)
-            ?? throw new UnauthorizedException("A conta não existe mais.");
+            ?? throw new UnauthorizedException(T("A conta não existe mais."));
 
     // conta sem senha (Google) nunca "acerta" a senha. Mesmo nesse caso a gente
     // confere contra o hash de mentira, pra gastar sempre o mesmo tempo e não

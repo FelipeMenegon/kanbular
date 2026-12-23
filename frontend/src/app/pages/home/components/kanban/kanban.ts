@@ -27,6 +27,8 @@ import {
   MAX_COLUMNS,
   canEditColumns,
 } from '../../../../shared/models/project';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 // quantos rostinhos de quem está online cabem no topo; o resto vira "+N"
 const FACE_LIMIT = 5;
@@ -42,13 +44,13 @@ const samePlace = (a: Place, b: Place | null) =>
 
 // opções do menu "⋯" de cada coluna
 const SORT_OPTIONS: { value: ColumnSort; label: string; hint: string }[] = [
-  { value: 'newest', label: 'Mais recentes', hint: 'As criadas por último no topo' },
-  { value: 'oldest', label: 'Mais antigas', hint: 'As criadas primeiro no topo' },
-  { value: 'manual', label: 'Manual', hint: 'Na ordem em que você arrastou' },
+  { value: 'newest', label: t('Mais recentes'), hint: t('As criadas por último no topo') },
+  { value: 'oldest', label: t('Mais antigas'), hint: t('As criadas primeiro no topo') },
+  { value: 'manual', label: t('Manual'), hint: t('Na ordem em que você arrastou') },
 ];
 
 @Component({
-  imports: [Avatar, TaskComponent, Modaltask, Taskdetail, DragDropModule],
+  imports: [Avatar, TaskComponent, Modaltask, Taskdetail, DragDropModule, TranslatePipe],
   selector: 'app-kanban',
   styleUrl: './kanban.scss',
   templateUrl: './kanban.html',
@@ -184,7 +186,7 @@ export class Kanban {
     };
     this.board
       .moveTask(task, target)
-      .catch((error) => this.showError(error, 'Não foi possível mover a tarefa'));
+      .catch((error) => this.showError(error, t('Não foi possível mover a tarefa')));
   }
 
   // o CDK pergunta antes de deixar a task entrar na coluna (this = nada, por
@@ -207,7 +209,7 @@ export class Kanban {
     if (sort === column.sort) return;
     this.board
       .sortColumn(column, sort)
-      .catch((error) => this.showError(error, 'Não foi possível mudar a ordenação'));
+      .catch((error) => this.showError(error, t('Não foi possível mudar a ordenação')));
   }
 
   // clique dentro de algum menu/botão de ordenar não conta como "fora"
@@ -280,7 +282,7 @@ export class Kanban {
     if (!name || name === column.name) return;
     this.board
       .renameColumn(column, name)
-      .catch((error) => this.showError(error, 'Não foi possível alterar a coluna'));
+      .catch((error) => this.showError(error, t('Não foi possível alterar a coluna')));
   }
 
   // troca a coluna de lugar com a vizinha
@@ -294,7 +296,7 @@ export class Kanban {
 
     this.board
       .reorderColumns(column.projectId, ids)
-      .catch((error) => this.showError(error, 'Não foi possível mover a coluna'));
+      .catch((error) => this.showError(error, t('Não foi possível mover a coluna')));
   }
 
   askDelete(column: BoardColumn) {
@@ -310,9 +312,9 @@ export class Kanban {
 
     try {
       await this.board.removeColumn(column, moveTo);
-      this.toast.success('Coluna excluída');
+      this.toast.success(t('Coluna excluída'));
     } catch (error) {
-      this.showError(error, 'Não foi possível excluir a coluna');
+      this.showError(error, t('Não foi possível excluir a coluna'));
     }
   }
 
@@ -328,7 +330,7 @@ export class Kanban {
     // as colunas não têm mais cor na tela, mas o backend ainda guarda uma
     this.board
       .addColumn(project.id, name, 'gray')
-      .catch((error) => this.showError(error, 'Não foi possível criar a coluna'));
+      .catch((error) => this.showError(error, t('Não foi possível criar a coluna')));
     input.value = '';
     if (this.columns().length + 1 >= MAX_COLUMNS) this.addingColumn.set(false);
   }

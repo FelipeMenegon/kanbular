@@ -14,7 +14,7 @@ namespace Kanbular.Api.Services;
 // AppException (Errors/) e o GlobalExceptionHandler monta a resposta.
 public class ProjectService
 {
-    private const string MainColumnsLocked = "As colunas do projeto principal não podem ser alteradas.";
+    private static string MainColumnsLocked => T("As colunas do projeto principal não podem ser alteradas.");
 
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
@@ -230,10 +230,10 @@ public class ProjectService
         // clique duplo: o primeiro já passou o projeto pra essa pessoa
         if (!access.IsOwner && access.OwnerId == newOwnerId) return;
         access.EnsureOwner();
-        if (access.IsMain) throw new BadRequestException("O projeto principal é pessoal e não pode ser passado.");
+        if (access.IsMain) throw new BadRequestException(T("O projeto principal é pessoal e não pode ser passado."));
 
         var heir = await _db.ProjectMembers.FirstOrDefaultAsync(m => m.ProjectId == id && m.UserId == newOwnerId)
-            ?? throw new NotFoundException("Essa pessoa não está no projeto.");
+            ?? throw new NotFoundException(T("Essa pessoa não está no projeto."));
         var project = await _db.Projects.FirstAsync(p => p.Id == id);
 
         _db.ProjectMembers.Add(new ProjectMember
@@ -267,7 +267,7 @@ public class ProjectService
     {
         var access = await _db.GetAccessAsync(userId, id);
         access.EnsureOwner();
-        if (access.IsMain) throw new BadRequestException("O projeto principal não pode ser excluído.");
+        if (access.IsMain) throw new BadRequestException(T("O projeto principal não pode ser excluído."));
 
         var invited = await _db.ProjectInvites.Where(i => i.ProjectId == id).Select(i => i.InviteeId).ToListAsync();
         await _db.Projects.Where(p => p.Id == id).ExecuteDeleteAsync();
@@ -288,7 +288,7 @@ public class ProjectService
 
         if (ColumnRules.Validate(request.Name, request.Color) is { } error) throw new BadRequestException(error);
         if (columns.Count >= ColumnRules.MaxColumns)
-            throw new BadRequestException($"Um projeto pode ter até {ColumnRules.MaxColumns} colunas.");
+            throw new BadRequestException(T($"Um projeto pode ter até {ColumnRules.MaxColumns} colunas."));
 
         var column = new BoardColumn
         {
@@ -315,7 +315,7 @@ public class ProjectService
 
         if (ColumnRules.Validate(request.Name, request.Color) is { } error) throw new BadRequestException(error);
 
-        column.Name = request.Name.Trim();
+        column.Name = ColumnRules.StoredName(column.Key, request.Name.Trim());
         column.Color = request.Color;
         await write.CommitAsync();
 
@@ -330,7 +330,7 @@ public class ProjectService
 
         // precisa ser exatamente as mesmas colunas: alguém pode ter criado ou excluído uma agora
         if (columnIds is null || !columnIds.Order().SequenceEqual(columns.Select(c => c.Id).Order()))
-            throw new ConflictException("As colunas mudaram nesse meio tempo. Tente de novo.");
+            throw new ConflictException(T("As colunas mudaram nesse meio tempo. Tente de novo."));
 
         columns = columnIds.Select(id => Find(columns, id)).ToList();
         for (var i = 0; i < columns.Count; i++) columns[i].Position = i;
@@ -343,7 +343,7 @@ public class ProjectService
     // trocar, inclusive no projeto principal: não muda a coluna em si
     public async Task<BoardEvent> SortColumnAsync(int userId, int projectId, int columnId, string sort)
     {
-        if (!ColumnRules.Sorts.Contains(sort)) throw new BadRequestException("Ordenação inválida.");
+        if (!ColumnRules.Sorts.Contains(sort)) throw new BadRequestException(T("Ordenação inválida."));
 
         await using var write = await _db.BeginBoardWriteAsync(userId, projectId);
         var columns = await ColumnsOfAsync(projectId);
@@ -366,7 +366,7 @@ public class ProjectService
         await using var write = await BeginColumnWriteAsync(userId, projectId);
         var columns = await ColumnsOfAsync(projectId);
         var column = Find(columns, columnId);
-        if (columns.Count == 1) throw new BadRequestException("O projeto precisa ter pelo menos uma coluna.");
+        if (columns.Count == 1) throw new BadRequestException(T("O projeto precisa ter pelo menos uma coluna."));
 
         var tasks = await _db.Tasks
             .Where(t => t.ProjectId == projectId && t.Status == column.Key)
@@ -376,7 +376,7 @@ public class ProjectService
         if (moveTo is not null)
         {
             if (moveTo == column.Key || columns.All(c => c.Key != moveTo))
-                throw new BadRequestException("Coluna de destino inválida.");
+                throw new BadRequestException(T("Coluna de destino inválida."));
 
             var last = await _db.Tasks
                 .Where(t => t.ProjectId == projectId && t.Status == moveTo)
@@ -431,7 +431,7 @@ public class ProjectService
         _db.Columns.Where(c => c.ProjectId == projectId).OrderBy(c => c.Position).ToListAsync();
 
     private static BoardColumn Find(List<BoardColumn> columns, int columnId) =>
-        columns.Find(c => c.Id == columnId) ?? throw new NotFoundException("Coluna não encontrada.");
+        columns.Find(c => c.Id == columnId) ?? throw new NotFoundException(T("Coluna não encontrada."));
 
     // avisa quem está no quadro e também a lista de projetos dos outros (o menu
     // e a janela de permissões mostram as colunas)
@@ -465,7 +465,7 @@ public class ProjectService
         await _db.LockProjectAsync(projectId);
         var (project, member) = await FindManagedMemberAsync(userId, projectId, memberId);
         if (request.IsAdmin && project.OwnerId != userId)
-            throw new BadRequestException("Só o dono do projeto pode dar admin.");
+            throw new BadRequestException(T("Só o dono do projeto pode dar admin."));
 
         member.IsAdmin = request.IsAdmin;
         member.CanInvite = request.IsAdmin && request.CanInvite;
@@ -473,7 +473,7 @@ public class ProjectService
         // admin mexe em todas as colunas
         var blocked = request.IsAdmin ? [] : (request.BlockedColumnIds ?? []).Distinct().ToList();
         if (blocked.Any(id => project.Columns.All(c => c.Id != id)))
-            throw new BadRequestException("Coluna inválida.");
+            throw new BadRequestException(T("Coluna inválida."));
 
         var current = await _db.MemberBlockedColumns.Where(b => b.ProjectMemberId == member.Id).ToListAsync();
         _db.MemberBlockedColumns.RemoveRange(current.Where(b => !blocked.Contains(b.ColumnId)));
@@ -512,7 +512,7 @@ public class ProjectService
         await using var transaction = await _db.Database.BeginTransactionAsync();
         await _db.LockProjectAsync(projectId);
         var access = await _db.GetAccessAsync(userId, projectId);
-        if (access.IsOwner) throw new BadRequestException("O dono não pode sair do próprio projeto.");
+        if (access.IsOwner) throw new BadRequestException(T("O dono não pode sair do próprio projeto."));
 
         var project = await _db.Projects.FirstAsync(p => p.Id == projectId);
         var member = await _db.ProjectMembers.FirstAsync(m => m.ProjectId == projectId && m.UserId == userId);
@@ -564,7 +564,7 @@ public class ProjectService
     {
         await _db.LockPersonAsync(userId);
         if (await _db.ProjectsOf(userId).CountAsync() >= ProjectRules.MaxPerPerson)
-            throw new BadRequestException($"Você pode ter até {ProjectRules.MaxPerPerson} projetos.");
+            throw new BadRequestException(T($"Você pode ter até {ProjectRules.MaxPerPerson} projetos."));
     }
 
     // o projeto e a pessoa, se o usuário puder cuidar dela
@@ -576,14 +576,14 @@ public class ProjectService
             .FirstOrDefaultAsync(p => p.Id == projectId
                 && (p.OwnerId == userId
                     || _db.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId && m.IsAdmin)))
-            ?? throw new NotFoundException("Projeto não encontrado.");
+            ?? throw new NotFoundException(T("Projeto não encontrado."));
 
         var member = await _db.ProjectMembers
             .FirstOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == memberId)
-            ?? throw new NotFoundException("Essa pessoa não está no projeto.");
+            ?? throw new NotFoundException(T("Essa pessoa não está no projeto."));
 
         if (member.IsAdmin && project.OwnerId != userId)
-            throw new BadRequestException("Só o dono do projeto pode mudar ou remover um admin.");
+            throw new BadRequestException(T("Só o dono do projeto pode mudar ou remover um admin."));
 
         return (project, member);
     }
@@ -596,7 +596,7 @@ public class ProjectService
         _db.Projects.Add(new Project
         {
             OwnerId = userId,
-            Name = "Principal",
+            Name = ProjectRules.MainName,
             Color = "purple",
             Style = "gradient",
             IsMain = true,

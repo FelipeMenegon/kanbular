@@ -2,13 +2,13 @@
   <div class="page-heading">
     <span class="page-icon material-symbols-outlined" aria-hidden="true">settings</span>
     <div>
-      <h1>Configurações</h1>
+      <h1 i18n>Configurações</h1>
       <p>{{ current().description }}</p>
     </div>
   </div>
 
   <!-- seções: cada uma tem a própria URL (/settings/appearance, ...) -->
-  <nav class="tabs" aria-label="Seções das configurações">
+  <nav class="tabs" i18n-aria-label aria-label="Seções das configurações">
     @for (item of sections; track item.id) {
       <a
         class="tab"
@@ -53,6 +53,7 @@
     <div
       class="save-bar"
       role="region"
+      i18n-aria-label
       aria-label="Alterações não salvas"
       [class.alert]="nudged"
       [class.shake-a]="nudged && draft.nudge() % 2 === 1"
@@ -63,15 +64,15 @@
       }}</span>
       <p class="save-text" aria-live="polite">
         @if (nudged) {
-          <strong>Salve ou descarte antes de sair</strong>
+          <strong i18n>Salve ou descarte antes de sair</strong>
         } @else {
-          <strong>Alterações não salvas</strong>
+          <strong i18n>Alterações não salvas</strong>
         }
         <span>
-          {{ changedCount() === 1 ? '1 seção alterada' : changedCount() + ' seções alteradas' }}
+          {{ changedCount() === 1 ? ('1 seção alterada' | t) : ('{count} seções alteradas' | t: { count: changedCount() }) }}
         </span>
       </p>
-      <button type="button" class="ui-button ghost" (click)="draft.discard()">Descartar</button>
+      <button type="button" class="ui-button ghost" (click)="draft.discard()" i18n>Descartar</button>
       <button
         #saveButton
         type="button"
@@ -80,7 +81,7 @@
         (click)="save(saveButton)"
       >
         <span class="material-symbols-outlined" aria-hidden="true">check</span>
-        Salvar alterações
+        <ng-container i18n>Salvar alterações</ng-container>
       </button>
     </div>
   </div>

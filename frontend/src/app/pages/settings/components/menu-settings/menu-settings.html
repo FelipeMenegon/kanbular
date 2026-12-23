@@ -6,18 +6,18 @@
     <section class="card" aria-labelledby="menu-behavior-title">
       <div class="card-head">
         <div>
-          <h2 id="menu-behavior-title">
+          <h2 id="menu-behavior-title" i18n>
             Comportamento
           </h2>
-          <p>No celular o menu vira a barra do rodapé e não recolhe.</p>
+          <p i18n>No celular o menu vira a barra do rodapé e não recolhe.</p>
         </div>
       </div>
 
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="menu-state-label">Estado do menu</span>
-            <span class="row-hint">Recolhido mostra só os ícones. Também dá pra trocar com a tecla [.</span>
+            <span class="row-title" id="menu-state-label" i18n>Estado do menu</span>
+            <span class="row-hint" i18n>Recolhido mostra só os ícones. Também dá pra trocar com a tecla [.</span>
           </span>
           <div class="ui-segmented" role="group" aria-labelledby="menu-state-label">
             <button
@@ -27,7 +27,7 @@
               (click)="setCollapsed(false)"
             >
               <span class="material-symbols-outlined" aria-hidden="true">left_panel_open</span>
-              Aberto
+              <ng-container i18n>Aberto</ng-container>
             </button>
             <button
               type="button"
@@ -36,15 +36,15 @@
               (click)="setCollapsed(true)"
             >
               <span class="material-symbols-outlined" aria-hidden="true">left_panel_close</span>
-              Recolhido
+              <ng-container i18n>Recolhido</ng-container>
             </button>
           </div>
         </li>
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="hint-label">Mostrar dica do atalho</span>
-            <span class="row-hint" id="hint-hint">"Atalho M" embaixo do botão de recolher o menu.</span>
+            <span class="row-title" id="hint-label" i18n>Mostrar dica do atalho</span>
+            <span class="row-hint" id="hint-hint" i18n>"Atalho M" embaixo do botão de recolher o menu.</span>
           </span>
           <label class="ui-switch">
             <input
@@ -65,10 +65,10 @@
     <section class="card" aria-labelledby="menu-items-title">
       <div class="card-head">
         <div>
-          <h2 id="menu-items-title">
+          <h2 id="menu-items-title" i18n>
             Itens do menu
           </h2>
-          <p>Arraste pela alça ou use as setas pra mudar a ordem. Desligue o que não usa.</p>
+          <p i18n>Arraste pela alça ou use as setas pra mudar a ordem. Desligue o que não usa.</p>
         </div>
       </div>
 
@@ -86,7 +86,7 @@
             <span class="item-label">
               {{ item.label }}
               @if (item.locked) {
-                <span class="badge" title="Sempre aparece, pra você conseguir voltar aqui">Fixo</span>
+                <span class="badge" i18n-title title="Sempre aparece, pra você conseguir voltar aqui" i18n>Fixo</span>
               }
             </span>
 
@@ -95,7 +95,7 @@
                 type="button"
                 class="arrow"
                 [disabled]="first"
-                [attr.aria-label]="'Subir ' + item.label"
+                [attr.aria-label]="'Subir {label}' | t: { label: item.label }"
                 (click)="step(i, i - 1)"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
@@ -104,17 +104,17 @@
                 type="button"
                 class="arrow"
                 [disabled]="last"
-                [attr.aria-label]="'Descer ' + item.label"
+                [attr.aria-label]="'Descer {label}' | t: { label: item.label }"
                 (click)="step(i, i + 1)"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
               </button>
 
-              <label class="ui-switch" [title]="item.locked ? 'Sempre visível' : ''">
+              <label class="ui-switch" [title]="(item.locked ? 'Sempre visível' : '') | t">
                 <input
                   type="checkbox"
                   role="switch"
-                  [attr.aria-label]="'Mostrar ' + item.label"
+                  [attr.aria-label]="'Mostrar {label}' | t: { label: item.label }"
                   [checked]="item.visible"
                   [disabled]="item.locked"
                   (change)="setVisible(item.id, $any($event.target).checked)"
@@ -134,18 +134,18 @@
     <section class="card" aria-labelledby="menu-projects-title">
       <div class="card-head">
         <div>
-          <h2 id="menu-projects-title">
+          <h2 id="menu-projects-title" i18n>
             Atalhos de projetos
           </h2>
-          <p>Grupos de projetos embaixo das páginas, pra abrir um quadro com um clique.</p>
+          <p i18n>Grupos de projetos embaixo das páginas, pra abrir um quadro com um clique.</p>
         </div>
       </div>
 
       <ul class="rows">
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="fav-label">Favoritos</span>
-            <span class="row-hint">Projetos marcados com estrela.</span>
+            <span class="row-title" id="fav-label" i18n>Favoritos</span>
+            <span class="row-hint" i18n>Projetos marcados com estrela.</span>
           </span>
           <label class="ui-switch">
             <input
@@ -161,8 +161,8 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="recent-label">Recentes</span>
-            <span class="row-hint">Os últimos projetos criados.</span>
+            <span class="row-title" id="recent-label" i18n>Recentes</span>
+            <span class="row-hint" i18n>Os últimos projetos criados.</span>
           </span>
           <label class="ui-switch">
             <input
@@ -178,8 +178,8 @@
 
         <li class="row">
           <span class="row-text">
-            <span class="row-title" id="count-label">Projetos por grupo</span>
-            <span class="row-hint">Quantos aparecem em cada grupo.</span>
+            <span class="row-title" id="count-label" i18n>Projetos por grupo</span>
+            <span class="row-hint" i18n>Quantos aparecem em cada grupo.</span>
           </span>
           <div class="ui-segmented" role="group" aria-labelledby="count-label">
             @for (count of shortcutOptions; track count) {
@@ -199,10 +199,10 @@
     </section>
   </div>
 
-  <aside class="aside" aria-label="Prévia">
+  <aside class="aside" i18n-aria-label aria-label="Prévia">
     <p class="aside-label">
       <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-      Prévia
+      <ng-container i18n>Prévia</ng-container>
     </p>
     <app-preview
       [theme]="draft.previewTheme()"
@@ -210,6 +210,6 @@
       [menu]="menu"
       [account]="draft.account()"
     ></app-preview>
-    <p class="aside-hint">O menu da prévia já segue a ordem, os itens e os atalhos que você escolher.</p>
+    <p class="aside-hint" i18n>O menu da prévia já segue a ordem, os itens e os atalhos que você escolher.</p>
   </aside>
 </div>

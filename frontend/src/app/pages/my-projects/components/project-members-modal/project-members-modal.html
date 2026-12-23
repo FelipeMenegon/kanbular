@@ -16,7 +16,7 @@
         <!-- recebe o foco ao abrir: o leitor de tela já lê o título, e nenhum botão fica marcado -->
         <h2 id="project-members-title" #heading tabindex="-1" cdkFocusInitial>
           @if (editing()) {
-            <span class="ui-sr-only">Permissões de </span>
+            <span class="ui-sr-only" i18n>Permissões de </span>
           }
           {{ title() }}
         </h2>
@@ -24,12 +24,12 @@
           <p>{{ summary() }}</p>
         }
         @if (!panel()) {
-          <span class="count">{{ people().length }} {{ people().length === 1 ? 'Pessoa' : 'Pessoas' }}</span>
+          <span class="count">{{ (people().length === 1 ? '{count} Pessoa' : '{count} Pessoas') | t: { count: people().length } }}</span>
         }
       </div>
 
       <div class="header-actions">
-        <button type="button" class="icon-button" aria-label="Fechar" (click)="closed.emit()">
+        <button type="button" class="icon-button" i18n-aria-label aria-label="Fechar" (click)="closed.emit()">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
@@ -39,10 +39,10 @@
       @if (open.kind === 'permissions') {
         <div class="panel">
           <div class="columns-title">
-            <h3>Colunas</h3>
+            <h3 i18n>Colunas</h3>
             @if (!admin()) {
               <button type="button" class="text-button" (click)="toggleAll()">
-                {{ allBlocked() ? 'Liberar todas' : 'Bloquear todas' }}
+                {{ (allBlocked() ? 'Liberar todas' : 'Bloquear todas') | t }}
               </button>
             }
           </div>
@@ -52,7 +52,7 @@
                 <span class="column-name">
                   <span [id]="'column-' + column.id">{{ column.name }}</span>
                   @if (!admin() && blocked().has(column.id)) {
-                    <span class="view-only" [id]="'view-only-' + column.id">Só visualiza</span>
+                    <span class="view-only" [id]="'view-only-' + column.id" i18n>Só visualiza</span>
                   }
                 </span>
                 <label class="ui-switch">
@@ -76,14 +76,18 @@
           <!-- só o dono dá admin, e só admin pode receber a permissão de convidar -->
           @if (isOwner()) {
             <app-permission-toggle
+              i18n-label
               label="Tornar admin"
+              i18n-help
               help="Mexe em tudo, edita permissões e remove pessoas."
               [checked]="admin()"
               (checkedChange)="setAdmin($event)"
             />
             @if (admin()) {
               <app-permission-toggle
+                i18n-label
                 label="Pode convidar pessoas"
+                i18n-help
                 help="Chama os colaboradores dele para este projeto."
                 [(checked)]="mayInvite"
               />
@@ -93,7 +97,7 @@
       } @else if (open.kind === 'invite') {
         <div class="panel">
           @if (candidates().length) {
-            <p>A pessoa recebe o convite no sino e entra quando aceitar.</p>
+            <p i18n>A pessoa recebe o convite no sino e entra quando aceitar.</p>
             <ul class="candidates">
               @for (person of candidates(); track person.userId) {
                 <li class="person">
@@ -104,19 +108,19 @@
                   <button
                     type="button"
                     class="ui-button"
-                    [attr.aria-label]="'Convidar ' + person.name"
+                    [attr.aria-label]="'Convidar {name}' | t: { name: person.name }"
                     [disabled]="busyId() !== null"
                     (click)="invite(person)"
                   >
-                    {{ busyId() === person.userId ? 'Enviando…' : 'Convidar' }}
+                    {{ (busyId() === person.userId ? 'Enviando…' : 'Convidar') | t }}
                   </button>
                 </li>
               }
             </ul>
           } @else if (hasCollaborators()) {
-            <p>Todos os seus colaboradores já estão no projeto ou foram convidados.</p>
+            <p i18n>Todos os seus colaboradores já estão no projeto ou foram convidados.</p>
           } @else {
-            <p>
+            <p i18n>
               Você ainda não tem colaboradores. Mande o seu código para alguém e, quando a pessoa
               aceitar, convide ela aqui.
             </p>
@@ -124,18 +128,18 @@
         </div>
       } @else if (open.kind === 'leave') {
         <div class="panel">
-          <p>Você deixa de ver o quadro. Para voltar, alguém do projeto precisa te convidar de novo.</p>
+          <p i18n>Você deixa de ver o quadro. Para voltar, alguém do projeto precisa te convidar de novo.</p>
         </div>
       } @else if (open.kind === 'owner') {
         <div class="panel">
-          <p>
+          <p i18n>
             {{ open.person.name }} passa a cuidar de <strong>{{ project().name }}</strong
             >. Você continua no projeto como admin, mas só o novo dono pode excluir ou passar o projeto de novo.
           </p>
         </div>
       } @else {
         <div class="panel">
-          <p>
+          <p i18n>
             {{ open.person.name }} sai de <strong>{{ project().name }}</strong
             >, mas vocês continuam colaboradores.
           </p>
@@ -144,17 +148,17 @@
 
       <div class="modal-footer">
         <button type="button" class="ui-button ghost" [disabled]="saving()" (click)="back()">
-          {{ open.kind === 'invite' && !alone() ? 'Voltar' : 'Cancelar' }}
+          {{ (open.kind === 'invite' && !alone() ? 'Voltar' : 'Cancelar') | t }}
         </button>
         @if (open.kind === 'invite') {
           @if (!hasCollaborators()) {
             <button type="button" class="ui-button primary" (click)="showCode()">
               <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
-              Meu código
+              <ng-container i18n>Meu código</ng-container>
             </button>
           }
         } @else if (open.kind === 'leave') {
-          <button type="button" class="ui-button danger" (click)="leave()">Sair do projeto</button>
+          <button type="button" class="ui-button danger" (click)="leave()" i18n>Sair do projeto</button>
         } @else if (open.kind === 'permissions') {
           <button
             type="button"
@@ -162,15 +166,15 @@
             [disabled]="saving() || !changed()"
             (click)="savePermissions(open.person)"
           >
-            {{ saving() ? 'Salvando…' : 'Salvar' }}
+            {{ (saving() ? 'Salvando…' : 'Salvar') | t }}
           </button>
         } @else if (open.kind === 'owner') {
           <button type="button" class="ui-button primary" [disabled]="saving()" (click)="makeOwner(open.person)">
-            {{ saving() ? 'Passando…' : 'Passar projeto' }}
+            {{ (saving() ? 'Passando…' : 'Passar projeto') | t }}
           </button>
         } @else {
           <button type="button" class="ui-button danger" [disabled]="saving()" (click)="remove(open.person)">
-            {{ saving() ? 'Removendo…' : 'Remover' }}
+            {{ (saving() ? 'Removendo…' : 'Remover') | t }}
           </button>
         }
       </div>
@@ -184,7 +188,7 @@
                 <h3>
                   {{ item.name }}
                   @if (item.me) {
-                    <span class="you">(Você)</span>
+                    <span class="you" i18n>(Você)</span>
                   }
                 </h3>
                 @if (item.role) {
@@ -200,8 +204,9 @@
               <button
                 type="button"
                 class="icon-button person-menu"
+                i18n-title
                 title="Opções"
-                [attr.aria-label]="'Opções de ' + item.person.name"
+                [attr.aria-label]="'Opções de {name}' | t: { name: item.person.name }"
                 [cdkMenuTriggerFor]="menu"
                 [cdkMenuPosition]="menuPosition"
               >
@@ -209,7 +214,7 @@
               </button>
 
               <ng-template #menu>
-                <div class="menu" cdkMenu [attr.aria-label]="'Opções de ' + item.person.name">
+                <div class="menu" cdkMenu [attr.aria-label]="'Opções de {name}' | t: { name: item.person.name }">
                   <button
                     type="button"
                     class="menu-item"
@@ -217,7 +222,7 @@
                     (cdkMenuItemTriggered)="openPermissions(item.person)"
                   >
                     <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-                    Editar permissões
+                    <ng-container i18n>Editar permissões</ng-container>
                   </button>
                   @if (isOwner()) {
                     <button
@@ -227,7 +232,7 @@
                       (cdkMenuItemTriggered)="show({ kind: 'owner', person: item.person })"
                     >
                       <span class="material-symbols-outlined" aria-hidden="true">key</span>
-                      Tornar dono
+                      <ng-container i18n>Tornar dono</ng-container>
                     </button>
                   }
                   <button
@@ -237,7 +242,7 @@
                     (cdkMenuItemTriggered)="show({ kind: 'remove', person: item.person })"
                   >
                     <span class="material-symbols-outlined" aria-hidden="true">person_remove</span>
-                    Remover do projeto
+                    <ng-container i18n>Remover do projeto</ng-container>
                   </button>
                 </div>
               </ng-template>
@@ -252,16 +257,17 @@
             <div class="person-text">
               <div class="person-name">
                 <h3>{{ item.invite.name }}</h3>
-                <span class="view-only">Aguardando</span>
+                <span class="view-only" i18n>Aguardando</span>
               </div>
               <p>{{ item.since }}</p>
             </div>
             <button
               type="button"
               class="ui-button ghost"
-              [attr.aria-label]="'Cancelar convite de ' + item.invite.name"
+              [attr.aria-label]="'Cancelar convite de {name}' | t: { name: item.invite.name }"
               [disabled]="busyId() !== null"
               (click)="cancelInvite(item.invite)"
+              i18n
             >
               Cancelar
             </button>
@@ -274,13 +280,13 @@
           @if (!isOwner()) {
             <button type="button" class="ui-button ghost" (click)="show({ kind: 'leave' })">
               <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-              Sair do projeto
+              <ng-container i18n>Sair do projeto</ng-container>
             </button>
           }
           @if (project().canInvite) {
             <button type="button" class="ui-button primary" (click)="show({ kind: 'invite' })">
               <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
-              Convidar
+              <ng-container i18n>Convidar</ng-container>
             </button>
           }
         </div>

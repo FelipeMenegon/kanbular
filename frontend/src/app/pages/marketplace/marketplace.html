@@ -4,8 +4,8 @@
   <div class="page-heading">
     <span class="page-icon material-symbols-outlined" aria-hidden="true">storefront</span>
     <div>
-      <h1>Marketplace</h1>
-      <p>Quadros prontos, do Kanbular e da comunidade</p>
+      <h1 i18n>Marketplace</h1>
+      <p i18n>Quadros prontos, do Kanbular e da comunidade</p>
     </div>
   </div>
 
@@ -17,7 +17,9 @@
           #field
           type="search"
           class="ui-input"
+          i18n-placeholder
           placeholder="Buscar templates"
+          i18n-aria-label
           aria-label="Buscar templates"
           maxlength="60"
           [value]="current.search"
@@ -25,12 +27,13 @@
         />
       </div>
 
-      <div class="ui-segmented" role="group" aria-label="De quem">
+      <div class="ui-segmented" role="group" i18n-aria-label aria-label="De quem">
         <button
           type="button"
           [class.selected]="!current.mine"
           [attr.aria-pressed]="!current.mine"
           (click)="setMine(false)"
+          i18n
         >
           Todos
         </button>
@@ -39,12 +42,14 @@
           [class.selected]="current.mine"
           [attr.aria-pressed]="current.mine"
           (click)="setMine(true)"
+          i18n
         >
           Meus templates
         </button>
       </div>
 
       <app-filter-select
+        i18n-label
         label="Ordenar por"
         icon="swap_vert"
         [options]="sorts"
@@ -53,12 +58,13 @@
       />
     </div>
 
-    <div class="categories" role="group" aria-label="Categoria">
+    <div class="categories" role="group" i18n-aria-label aria-label="Categoria">
       <button
         type="button"
         [class.selected]="!current.category"
         [attr.aria-pressed]="!current.category"
         (click)="setCategory('')"
+        i18n
       >
         Todas
       </button>
@@ -90,10 +96,10 @@
     <div class="state" role="alert">
       <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
       <div>
-        <h2>Não foi possível carregar os templates</h2>
-        <p>Confira sua internet e tente de novo</p>
+        <h2 i18n>Não foi possível carregar os templates</h2>
+        <p i18n>Confira sua internet e tente de novo</p>
       </div>
-      <button type="button" class="ui-button" (click)="retry()">Tentar de novo</button>
+      <button type="button" class="ui-button" (click)="retry()" i18n>Tentar de novo</button>
     </div>
   } @else if (items().length) {
     @if (items().length < total()) {
@@ -103,11 +109,11 @@
         [disabled]="state() === 'loading'"
         (click)="loadMore()"
       >
-        {{ state() === 'loading' ? 'Carregando…' : 'Ver mais templates' }}
+        {{ (state() === 'loading' ? 'Carregando…' : 'Ver mais templates') | t }}
       </button>
     }
   } @else if (state() === 'loading') {
-    <div class="grid skeleton" role="status" aria-label="Carregando templates">
+    <div class="grid skeleton" role="status" i18n-aria-label aria-label="Carregando templates">
       @for (card of skeletons; track $index) {
         <app-template-card-skeleton />
       }
@@ -116,19 +122,19 @@
     <div class="state">
       <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
       <div>
-        <h2>Nenhum template encontrado</h2>
-        <p>Tente outra busca ou categoria</p>
+        <h2 i18n>Nenhum template encontrado</h2>
+        <p i18n>Tente outra busca ou categoria</p>
       </div>
-      <button type="button" class="ui-button" (click)="clearFilters()">Limpar filtros</button>
+      <button type="button" class="ui-button" (click)="clearFilters()" i18n>Limpar filtros</button>
     </div>
   } @else {
     <div class="state">
       <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
       <div>
-        <h2>Ainda não há templates</h2>
-        <p>Publique o primeiro e ajude alguém a começar</p>
+        <h2 i18n>Ainda não há templates</h2>
+        <p i18n>Publique o primeiro e ajude alguém a começar</p>
       </div>
-      <a class="ui-button primary" routerLink="/marketplace/new">Criar template</a>
+      <a class="ui-button primary" routerLink="/marketplace/new" i18n>Criar template</a>
     </div>
   }
 </div>

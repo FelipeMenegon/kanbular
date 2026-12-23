@@ -23,8 +23,8 @@ public static partial class SpamRules
     // devolve a mensagem de erro, ou null se estiver tudo certo. "where": "no título"
     public static string? ValidateNoAds(string? text, string where)
     {
-        if (HasLink(text)) return $"Links e e-mails não são permitidos {where}.";
-        if (HasContact(text)) return $"Telefone e pedidos de contato não são permitidos {where}.";
+        if (HasLink(text)) return T($"Links e e-mails não são permitidos {where}.");
+        if (HasContact(text)) return T($"Telefone e pedidos de contato não são permitidos {where}.");
         return null;
     }
 

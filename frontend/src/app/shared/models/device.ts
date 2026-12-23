@@ -1,3 +1,5 @@
+import { t } from '../i18n/translate';
+
 // Transforma o User-Agent (o texto que o navegador manda em toda requisição)
 // em algo legível pra lista de sessões conectadas: "Chrome no Windows".
 // Não precisa ser perfeito: é só pra pessoa reconhecer onde está logada.
@@ -34,8 +36,8 @@ export function describeDevice(userAgent: string): Device {
 
   const label =
     browser && system
-      ? `${browser} no ${system}`
-      : (browser ?? system ?? 'Navegador desconhecido');
+      ? t('{browser} no {system}', { browser, system })
+      : (browser ?? system ?? t('Navegador desconhecido'));
 
   return { label, mobile };
 }

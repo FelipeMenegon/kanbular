@@ -8,13 +8,14 @@ import {
   KnownAccount,
   KnownAccountsService,
 } from '../../../shared/services/known-accounts.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 // Menu que desce ao clicar no avatar do header. "Trocar conta" abre, logo
 // abaixo, as contas que já entraram neste navegador (KnownAccountsService);
 // "Gerenciar conta" leva pra aba de mesmo nome em Configurações.
 @Component({
   selector: 'app-account-menu',
-  imports: [Avatar, RouterLink],
+  imports: [Avatar, RouterLink, TranslatePipe],
   styleUrl: './account-menu.scss',
   templateUrl: './account-menu.html',
   host: {

@@ -7,6 +7,7 @@ import {
   observeWidth,
   visibleLabelIndexes,
 } from '../chart-utils';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 const MARGIN = { top: 16, right: 8, bottom: 28, left: 34 };
 const AVERAGE_GUTTER = 50;
@@ -18,6 +19,7 @@ const MAX_BAR = 24;
 // as séries daquele período num tooltip.
 @Component({
   selector: 'app-column-chart',
+  imports: [TranslatePipe],
   templateUrl: './column-chart.html',
   styleUrl: './column-chart.scss',
 })

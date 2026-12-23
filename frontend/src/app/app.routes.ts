@@ -1,6 +1,8 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
 import { panelGuard } from './pages/panel/panel.guard';
+import { termsText } from './pages/terms/terms-text.resolver';
 import { authGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
+import { t } from './shared/i18n/translate';
 
 // Configurações guarda as alterações como rascunho até salvar. Trocar de aba
 // lá dentro não perde nada; sair da página com algo pendente é bloqueado e a
@@ -29,21 +31,21 @@ export const routes: Routes = [
     path: 'login',
     loadComponent: () => import('./pages/auth/auth').then((m) => m.Auth),
     canActivate: [guestGuard],
-    title: 'Entrar | Kanbular',
+    title: t('Entrar | Kanbular'),
   },
   {
     path: 'my-projects',
     loadComponent: () => import('./pages/my-projects/my-projects').then((m) => m.MyProjects),
     canActivate: [authGuard],
     data: PRELOAD,
-    title: 'Meus Projetos | Kanbular',
+    title: t('Meus Projetos | Kanbular'),
   },
   {
     path: 'marketplace',
     loadComponent: () => import('./pages/marketplace/marketplace').then((m) => m.Marketplace),
     canActivate: [authGuard],
     data: PRELOAD,
-    title: 'Marketplace | Kanbular',
+    title: t('Marketplace | Kanbular'),
   },
   {
     path: 'marketplace/new',
@@ -51,7 +53,7 @@ export const routes: Routes = [
       import('./pages/marketplace/template-editor/template-editor').then((m) => m.TemplateEditor),
     canActivate: [authGuard],
     canDeactivate: [leaveEditor],
-    title: 'Novo template | Kanbular',
+    title: t('Novo template | Kanbular'),
   },
   {
     path: 'marketplace/:id',
@@ -59,7 +61,7 @@ export const routes: Routes = [
       import('./pages/marketplace/template-detail/template-detail').then((m) => m.TemplateDetail),
     canActivate: [authGuard],
     data: PRELOAD,
-    title: 'Template | Kanbular',
+    title: t('Template | Kanbular'),
   },
   {
     path: 'marketplace/:id/edit',
@@ -67,14 +69,14 @@ export const routes: Routes = [
       import('./pages/marketplace/template-editor/template-editor').then((m) => m.TemplateEditor),
     canActivate: [authGuard],
     canDeactivate: [leaveEditor],
-    title: 'Editar template | Kanbular',
+    title: t('Editar template | Kanbular'),
   },
   {
     path: 'statistics',
     loadComponent: () => import('./pages/statistics/statistics').then((m) => m.Statistics),
     canActivate: [authGuard],
     data: PRELOAD,
-    title: 'Estatísticas | Kanbular',
+    title: t('Estatísticas | Kanbular'),
   },
   { path: 'settings', redirectTo: 'settings/account', pathMatch: 'full' },
   {
@@ -83,20 +85,21 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canDeactivate: [leaveSettings],
     data: PRELOAD,
-    title: 'Configurações | Kanbular',
+    title: t('Configurações | Kanbular'),
   },
   // o QR code do "Gere um código" abre aqui (ver pages/invite)
   {
     path: 'invite/:code',
     loadComponent: () => import('./pages/invite/invite').then((m) => m.Invite),
     canActivate: [inviteGuard],
-    title: 'Convite | Kanbular',
+    title: t('Convite | Kanbular'),
   },
   // termos de uso e privacidade: abre com ou sem login (o cadastro linka pra cá)
   {
     path: 'terms',
     loadComponent: () => import('./pages/terms/terms').then((m) => m.Terms),
-    title: 'Termos de Uso e Privacidade | Kanbular',
+    resolve: { text: termsText },
+    title: t('Termos de Uso e Privacidade | Kanbular'),
   },
   // painel de administração: o endereço é secreto, quem reconhece é a API
   {

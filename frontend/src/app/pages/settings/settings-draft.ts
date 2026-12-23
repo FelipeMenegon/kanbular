@@ -2,6 +2,7 @@ import { Injectable, computed, inject, linkedSignal, signal } from '@angular/cor
 import { ACTIVITY_TYPES, ActivityType } from '../../shared/models/activity';
 import { DEFAULT_MENU_LAYOUT, MenuLayout, normalizeMenuLayout } from '../../shared/models/menu';
 import { Account, AccountService } from '../../shared/services/account.service';
+import { LanguageService } from '../../shared/services/language.service';
 import { MenuService } from '../../shared/services/menu.service';
 import { NotificationService } from '../../shared/services/notification.service';
 import {
@@ -13,6 +14,8 @@ import {
 } from '../../shared/services/theme.service';
 import { KnownAccountsService } from '../../shared/services/known-accounts.service';
 import { ToastService } from '../../shared/services/toast.service';
+import { LANGUAGES, LanguagePreference } from '../../shared/i18n/language';
+import { t } from '../../shared/i18n/translate';
 
 export type SettingsSection =
   | 'account'
@@ -34,6 +37,7 @@ export interface AppearanceDraft {
   theme: ThemePreference;
   accent: AccentColor;
   reducedMotion: boolean;
+  language: LanguagePreference;
 }
 
 export interface MenuDraft {
@@ -60,6 +64,7 @@ const DEFAULT_APPEARANCE: AppearanceDraft = {
   theme: 'system',
   accent: 'purple',
   reducedMotion: false,
+  language: 'system',
 };
 
 // O que a pessoa mexe na página fica aqui como rascunho, e só vai pros
@@ -73,6 +78,7 @@ const DEFAULT_APPEARANCE: AppearanceDraft = {
 @Injectable()
 export class SettingsDraft {
   private themeService = inject(ThemeService);
+  private languageService = inject(LanguageService);
   private menuService = inject(MenuService);
   private notificationService = inject(NotificationService);
   private accountService = inject(AccountService);
@@ -87,6 +93,7 @@ export class SettingsDraft {
     theme: this.themeService.preference(),
     accent: this.themeService.accent(),
     reducedMotion: this.themeService.reducedMotion(),
+    language: this.languageService.preference(),
   }));
 
   private savedMenu = computed<MenuDraft>(() => ({
@@ -147,12 +154,12 @@ export class SettingsDraft {
   readonly accountErrors = computed(() => {
     const account = this.account();
     const tooLong = (value: string, max: number) =>
-      value.trim().length > max ? `Use no máximo ${max} caracteres.` : null;
+      value.trim().length > max ? t('Use no máximo {max} caracteres.', { max }) : null;
 
     return {
       // o nome é salvo na API, que exige um nome
       name: !account.name.trim()
-        ? 'Como podemos te chamar?'
+        ? t('Como podemos te chamar?')
         : tooLong(account.name, PROFILE_LIMITS.name),
       displayName: tooLong(account.displayName, PROFILE_LIMITS.displayName),
       pronouns: tooLong(account.pronouns, PROFILE_LIMITS.pronouns),
@@ -169,7 +176,7 @@ export class SettingsDraft {
   // origin: botão "Salvar", de onde nasce a bolha da troca de tema
   save(origin?: Element | null) {
     if (!this.valid()) {
-      this.toast.error('Corrija os campos destacados em Gerenciar conta antes de salvar.');
+      this.toast.error(t('Corrija os campos destacados em Gerenciar conta antes de salvar.'));
       return false;
     }
 
@@ -208,8 +215,16 @@ export class SettingsDraft {
       }
     }
 
-    // o perfil pode ser recusado (ex.: palavrão no nome): só comemora depois da resposta
-    accountSaved.then((saved) => saved && this.toast.success('Configurações salvas.'));
+    // o perfil pode ser recusado (ex.: palavrão no nome): só comemora depois da
+    // resposta. O idioma também espera: ele recarrega a página, e o que a pessoa
+    // escreveu no perfil se perderia
+    accountSaved.then((saved) => {
+      if (!saved) return;
+      const reloading =
+        appearance.language !== this.languageService.preference() &&
+        this.languageService.setPreference(appearance.language);
+      if (!reloading) this.toast.success(t('Configurações salvas.'));
+    });
     return true;
   }
 
@@ -257,6 +272,7 @@ export class SettingsDraft {
         theme: themes.find((t) => t === appearance.theme) ?? DEFAULT_APPEARANCE.theme,
         accent: ACCENT_COLORS.find((c) => c === appearance.accent) ?? DEFAULT_APPEARANCE.accent,
         reducedMotion: appearance.reducedMotion === true,
+        language: LANGUAGES.find((l) => l === appearance.language) ?? DEFAULT_APPEARANCE.language,
       });
     }
 

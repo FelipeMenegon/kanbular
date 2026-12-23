@@ -13,7 +13,7 @@ namespace Kanbular.Api.Errors;
 // O front lê a mensagem no campo "detail".
 public class GlobalExceptionHandler : IExceptionHandler
 {
-    private const string UnexpectedMessage = "Algo deu errado no servidor. Tente de novo.";
+    private static string UnexpectedMessage => T("Algo deu errado no servidor. Tente de novo.");
 
     private readonly IProblemDetailsService _problemDetails;
     private readonly ILogger<GlobalExceptionHandler> _logger;
@@ -49,14 +49,14 @@ public class GlobalExceptionHandler : IExceptionHandler
             // o ASP.NET recusou antes de chegar no controller (corpo grande demais...)
             status = badRequest.StatusCode;
             detail = status == StatusCodes.Status413PayloadTooLarge
-                ? "O que você enviou é grande demais."
-                : "Pedido inválido.";
+                ? T("O que você enviou é grande demais.")
+                : T("Pedido inválido.");
         }
         else if (exception is DbUpdateConcurrencyException)
         {
             // a linha sumiu entre ler e gravar: outra pessoa (ou outro clique) chegou antes
             status = StatusCodes.Status409Conflict;
-            detail = "Isso acabou de mudar em outro lugar. Atualize a página e tente de novo.";
+            detail = T("Isso acabou de mudar em outro lugar. Atualize a página e tente de novo.");
         }
         else
         {

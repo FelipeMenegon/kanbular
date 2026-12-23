@@ -1,5 +1,5 @@
 <h2>
-  Comentários
+  <ng-container i18n>Comentários</ng-container>
   @if (count()) {
     <span class="count">{{ count() }}</span>
   }
@@ -12,7 +12,9 @@
     <textarea
       #field
       rows="1"
+      i18n-placeholder
       placeholder="Conte o que achou ou como você usa"
+      i18n-aria-label
       aria-label="Escreva um comentário"
       [maxLength]="maxLength"
       [value]="text()"
@@ -26,7 +28,7 @@
           <span class="hint">{{ text().length }}/{{ maxLength }}</span>
         }
         <button type="submit" class="ui-button primary" [disabled]="sending()">
-          {{ sending() ? 'Enviando…' : 'Comentar' }}
+          {{ (sending() ? 'Enviando…' : 'Comentar') | t }}
         </button>
       </div>
     }
@@ -44,10 +46,10 @@
         </div>
         <p>{{ comment.text }}</p>
         @if (confirming() === comment.id) {
-          <div class="confirm" role="group" aria-label="Confirmar exclusão">
-            Excluir este comentário?
-            <button type="button" class="ui-button" (click)="confirming.set(null)">Cancelar</button>
-            <button type="button" class="ui-button danger" (click)="remove(comment)">Excluir</button>
+          <div class="confirm" role="group" i18n-aria-label aria-label="Confirmar exclusão">
+            <ng-container i18n>Excluir este comentário?</ng-container>
+            <button type="button" class="ui-button" (click)="confirming.set(null)" i18n>Cancelar</button>
+            <button type="button" class="ui-button danger" (click)="remove(comment)" i18n>Excluir</button>
           </div>
         }
       </div>
@@ -55,8 +57,9 @@
         <button
           type="button"
           class="ui-button ghost"
+          i18n-title
           title="Excluir comentário"
-          [attr.aria-label]="'Excluir comentário de ' + comment.author.name"
+          [attr.aria-label]="'Excluir comentário de {name}' | t: { name: comment.author.name }"
           (click)="confirming.set(comment.id)"
         >
           <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -65,8 +68,9 @@
         <button
           type="button"
           class="ui-button ghost"
+          i18n-title
           title="Denunciar comentário"
-          [attr.aria-label]="'Denunciar comentário de ' + comment.author.name"
+          [attr.aria-label]="'Denunciar comentário de {name}' | t: { name: comment.author.name }"
           (click)="reporting.set(comment)"
         >
           <span class="material-symbols-outlined" aria-hidden="true">flag</span>
@@ -80,14 +84,14 @@
   <app-report-dialog
     [templateId]="templateId()"
     [commentId]="comment.id"
-    [subject]="'De ' + comment.author.name"
+    [subject]="'De {name}' | t: { name: comment.author.name }"
     (closed)="reporting.set(null)"
   />
 }
 
 @switch (state()) {
   @case ('loading') {
-    <div class="loading skeleton" role="status" aria-label="Carregando comentários">
+    <div class="loading skeleton" role="status" i18n-aria-label aria-label="Carregando comentários">
       @for (row of skeletons(); track $index) {
         <div class="row">
           <span class="bone round photo"></span>
@@ -103,15 +107,15 @@
   }
   @case ('error') {
     <p class="note" role="alert">
-      Não foi possível carregar os comentários.
-      <button type="button" class="ui-button" (click)="load()">Tentar de novo</button>
+      <ng-container i18n>Não foi possível carregar os comentários.</ng-container>
+      <button type="button" class="ui-button" (click)="load()" i18n>Tentar de novo</button>
     </p>
   }
   @default {
     @if (!comments().length) {
-      <p class="note">Ninguém comentou ainda</p>
+      <p class="note" i18n>Ninguém comentou ainda</p>
     } @else if (hasMore()) {
-      <button type="button" class="ui-button more" (click)="load()">Ver mais comentários</button>
+      <button type="button" class="ui-button more" (click)="load()" i18n>Ver mais comentários</button>
     }
   }
 }

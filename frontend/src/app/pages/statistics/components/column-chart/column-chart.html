@@ -6,7 +6,7 @@
     [attr.viewBox]="'0 0 ' + c.width + ' ' + c.height"
     role="img"
     tabindex="0"
-    [attr.aria-label]="ariaLabel() + '. Use as setas para percorrer os períodos.'"
+    [attr.aria-label]="'{label}. Use as setas para percorrer os períodos.' | t: { label: ariaLabel() }"
     (pointerleave)="hovered.set(null)"
     (keydown)="onKeydown($event)"
     (focus)="onFocus()"
@@ -61,7 +61,7 @@
         [attr.y2]="avg.y"
       />
       <text class="average-label" [attr.x]="c.plotRight + 6" [attr.y]="avg.y" text-anchor="start">
-        <tspan [attr.x]="c.plotRight + 6" dy="-0.25em">Média</tspan>
+        <tspan [attr.x]="c.plotRight + 6" dy="-0.25em" i18n>Média</tspan>
         <tspan class="average-value" [attr.x]="c.plotRight + 6" dy="1.15em">
           {{ format(avg.value) }}
         </tspan>
@@ -98,7 +98,7 @@
         </p>
       }
       @if (group.partial) {
-        <p class="tooltip-note">Ainda em andamento</p>
+        <p class="tooltip-note" i18n>Ainda em andamento</p>
       }
     </div>
   }

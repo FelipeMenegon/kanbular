@@ -1,3 +1,4 @@
+using System.Globalization;
 using Kanbular.Api.Dtos;
 
 namespace Kanbular.Api.Services;
@@ -10,6 +11,9 @@ public record OfficialTemplate(string Key, SaveTemplateRequest Content);
 // criar, mudar ou tirar um, mexa aqui: a API acerta o banco quando sobe (ver
 // OfficialTemplatesSync). Nada de exemplo inventado: cada tarefa é um passo que
 // serve pra qualquer pessoa.
+//
+// O banco guarda a versão em português. Quem usa o site em inglês ou espanhol vê a do
+// OfficialTemplatesEn e a do OfficialTemplatesEs: mudou um texto aqui, mude lá também.
 public static class OfficialTemplates
 {
     public static readonly IReadOnlyList<OfficialTemplate> All =
@@ -529,9 +533,28 @@ public static class OfficialTemplates
             ])),
     ];
 
-    private static TemplateColumnRequest Done(string name = "Concluído") => new("done", name, []);
+    // o conteúdo no idioma do pedido. null = em português, que já está no banco
+    public static SaveTemplateRequest? Translated(string? key) =>
+        key is null ? null : Catalog?.FirstOrDefault(t => t.Key == key)?.Content;
 
-    private static TemplateTaskRequest High(string title, string description) => new(title, description, "high");
-    private static TemplateTaskRequest Medium(string title, string description) => new(title, description, "medium");
-    private static TemplateTaskRequest Low(string title, string description) => new(title, description, "low");
+    public static string TitleOf(string? key, string title) => Translated(key)?.Title ?? title;
+
+    // título e resumo em todos os idiomas: a busca acha pelo que a pessoa está vendo
+    public static string SearchTextOf(string key, SaveTemplateRequest content) =>
+        string.Join(' ', new[] { content }
+            .Concat(new[] { OfficialTemplatesEn.All, OfficialTemplatesEs.All }.SelectMany(all => all.Where(t => t.Key == key)).Select(t => t.Content))
+            .Select(c => $"{c.Title} {c.Summary}"));
+
+    private static IReadOnlyList<OfficialTemplate>? Catalog => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+    {
+        "en" => OfficialTemplatesEn.All,
+        "es" => OfficialTemplatesEs.All,
+        _ => null,
+    };
+
+    internal static TemplateColumnRequest Done(string name = "Concluído") => new("done", name, []);
+
+    internal static TemplateTaskRequest High(string title, string description) => new(title, description, "high");
+    internal static TemplateTaskRequest Medium(string title, string description) => new(title, description, "medium");
+    internal static TemplateTaskRequest Low(string title, string description) => new(title, description, "low");
 }

@@ -2,13 +2,23 @@ import { Component, Input, input } from '@angular/core';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { ProjectPerson } from '../../../../shared/models/project';
 import { Task } from '../../../../shared/models/task';
-import { DatePipe } from '@angular/common';
 import { TaskBusy } from '../../../../shared/services/board.service';
 import { plainDescription } from '../../../../shared/utils/description';
 import { labelColor } from '../../../../shared/utils/task-details';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { language, locale, t } from '../../../../shared/i18n/translate';
+
+const SHORT_DATE = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' });
+const FULL_DATE = new Intl.DateTimeFormat(locale, {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: language === 'pt-BR' ? '2-digit' : 'numeric',
+  minute: '2-digit',
+});
 
 @Component({
-  imports: [Avatar, DatePipe],
+  imports: [Avatar, TranslatePipe],
   selector: 'app-task',
   styleUrl: './task.scss',
   templateUrl: './task.html',
@@ -31,15 +41,21 @@ export class TaskComponent {
     return this.task.checklist.filter((item) => item.done).length;
   }
 
+  // "23/12", e com o ano e a hora ao passar o mouse
+  get createdAt() {
+    const date = this.task.createdAt;
+    return { short: SHORT_DATE.format(date), full: FULL_DATE.format(date) };
+  }
+
   // sem as imagens coladas ([[img:ID]]): no card só aparece o texto
   get description() {
     return plainDescription(this.task.description);
   }
 
   priorityLabels: Record<string, string> = {
-    low: 'Baixa',
-    medium: 'Média',
-    high: 'Alta'
+    low: t('Baixa'),
+    medium: t('Média'),
+    high: t('Alta')
   };
 }
 

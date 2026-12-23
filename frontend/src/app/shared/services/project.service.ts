@@ -8,11 +8,15 @@ import {
   Project,
   ProjectColor,
   ProjectStyle,
+  localColumn,
+  localProject,
+  savedProjectName,
 } from '../models/project';
 import { AuthService } from './auth.service';
 import { RealtimeService } from './realtime.service';
 import { ThemeService } from './theme.service';
 import { ToastService } from './toast.service';
+import { t } from '../i18n/translate';
 
 // projeto aberto no quadro: só a escolha fica no navegador, os projetos vêm da API
 const ACTIVE_KEY = 'kanbular-active-project';
@@ -131,12 +135,12 @@ export class ProjectService {
     try {
       const projects = await firstValueFrom(this.http.get<Project[]>(this.apiUrl));
       if (id !== this.loadId) return;
-      this.saved.set(projects);
+      this.saved.set(projects.map(localProject));
       this.forgetLegacyProjects();
     } catch {
       if (id !== this.loadId) return;
       // já tem a lista na tela: não incomoda (a próxima mudança busca de novo)
-      if (!this.loaded()) this.toast.error('Não foi possível carregar os projetos');
+      if (!this.loaded()) this.toast.error(t('Não foi possível carregar os projetos'));
     }
     this.loaded.set(true);
   }
@@ -147,7 +151,7 @@ export class ProjectService {
     const project = this.saved().find((p) => p.id === id);
     if (!project) return;
     this.forget(id);
-    if (project.role !== 'owner') this.toast.error(`Você não faz mais parte de ${project.name}`);
+    if (project.role !== 'owner') this.toast.error(t('Você não faz mais parte de {project}', { project: project.name }));
   }
 
   // tira o projeto da tela, sem falar com a API
@@ -171,30 +175,32 @@ export class ProjectService {
     try {
       const project = await firstValueFrom(this.http.post<Project>(this.apiUrl, body));
       this.replace(project);
-      this.toast.success('Projeto criado');
+      this.toast.success(t('Projeto criado'));
       return true;
     } catch (error) {
-      this.toast.error(this.apiMessage(error, 'Não foi possível criar o projeto'));
+      this.toast.error(this.apiMessage(error, t('Não foi possível criar o projeto')));
       return false;
     }
   }
 
   // PUT /api/projects/{id}: nome, cor e estilo (só o dono)
   async update(id: number, name: string, color: ProjectColor, style: ProjectStyle): Promise<boolean> {
-    const favorite = this.saved().find((p) => p.id === id)?.favorite ?? false;
-    const body = { name: name.trim(), color, style, favorite };
+    const project = this.saved().find((p) => p.id === id);
+    const favorite = project?.favorite ?? false;
+    const body = { name: savedProjectName(name.trim(), project), color, style, favorite };
     try {
       this.replace(await firstValueFrom(this.http.put<Project>(`${this.apiUrl}/${id}`, body)));
-      this.toast.success('Projeto atualizado');
+      this.toast.success(t('Projeto atualizado'));
       return true;
     } catch (error) {
-      this.toast.error(this.apiMessage(error, 'Não foi possível salvar o projeto'));
+      this.toast.error(this.apiMessage(error, t('Não foi possível salvar o projeto')));
       return false;
     }
   }
 
   // entra na lista ou toma o lugar da versão antiga
-  private replace(project: Project) {
+  private replace(received: Project) {
+    const project = localProject(received);
     this.saved.update((projects) =>
       projects.some((p) => p.id === project.id)
         ? projects.map((p) => (p.id === project.id ? project : p))
@@ -204,7 +210,8 @@ export class ProjectService {
 
   // um projeto que acabou de nascer em outro lugar (usar um template): entra na
   // lista e vira o aberto
-  open(project: Project) {
+  open(received: Project) {
+    const project = localProject(received);
     this.saved.update((projects) => [...projects.filter((p) => p.id !== project.id), project]);
     this.setActive(project.id);
   }
@@ -220,7 +227,7 @@ export class ProjectService {
     this.http.put<void>(`${this.apiUrl}/${id}/favorite`, { favorite }).subscribe({
       error: () => {
         this.setFavorite(id, !favorite);
-        this.toast.error('Não foi possível atualizar o projeto');
+        this.toast.error(t('Não foi possível atualizar o projeto'));
       },
     });
   }
@@ -234,9 +241,9 @@ export class ProjectService {
     this.forget(id);
 
     this.http.delete(`${this.apiUrl}/${id}`).subscribe({
-      next: () => this.toast.success('Projeto excluído'),
+      next: () => this.toast.success(t('Projeto excluído')),
       error: () => {
-        this.toast.error('Não foi possível excluir o projeto');
+        this.toast.error(t('Não foi possível excluir o projeto'));
         this.load();
       },
     });
@@ -257,7 +264,8 @@ export class ProjectService {
   }
 
   // o BoardService avisa quando as colunas do quadro mudam
-  setColumns(projectId: number, columns: BoardColumn[]) {
+  setColumns(projectId: number, received: BoardColumn[]) {
+    const columns = received.map(localColumn);
     this.saved.update((projects) => projects.map((p) => (p.id === projectId ? { ...p, columns } : p)));
   }
 

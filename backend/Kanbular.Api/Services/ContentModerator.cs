@@ -60,9 +60,9 @@ public class ContentModerator
 
         throw new BadRequestException(result.Verdict switch
         {
-            Verdict.Unavailable => "Não deu para conferir a imagem agora. Tente de novo em alguns minutos.",
-            Verdict.Unreadable => "Não deu para abrir essa imagem. Escolha outra.",
-            _ => $"Essa imagem não é permitida: {ModerationRules.Reason(result)}. Escolha outra.",
+            Verdict.Unavailable => T("Não deu para conferir a imagem agora. Tente de novo em alguns minutos."),
+            Verdict.Unreadable => T("Não deu para abrir essa imagem. Escolha outra."),
+            _ => T($"Essa imagem não é permitida: {ModerationRules.Reason(result)}. Escolha outra."),
         });
     }
 

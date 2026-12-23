@@ -3,11 +3,13 @@
     #search
     type="search"
     class="ui-input"
+    i18n-placeholder
     placeholder="Buscar por nome, e-mail ou número"
+    i18n-aria-label
     aria-label="Buscar contas"
     (input)="list.search(search.value)"
   />
-  <span class="count" aria-live="polite">{{ plural(list.total(), 'conta') }}</span>
+  <span class="count" aria-live="polite">{{ (list.total() === 1 ? '{count} conta' : '{count} contas') | t: { count: list.total() } }}</span>
 </div>
 
 <ul class="list" [attr.aria-busy]="list.loading()">
@@ -18,10 +20,10 @@
         <strong>
           {{ user.name }}
           @if (user.isOwner) {
-            <span class="tag">Você</span>
+            <span class="tag" i18n>Você</span>
           }
           @if (user.blocked) {
-            <span class="tag blocked">Bloqueada</span>
+            <span class="tag blocked" i18n>Bloqueada</span>
           }
           @if (!user.hasPassword) {
             <span class="tag">Google</span>
@@ -31,16 +33,17 @@
       </div>
 
       <div class="meta">
-        <div>Criada em {{ date(user.createdAt) }}</div>
-        <div>{{ user.lastSeenAt ? 'Vista em ' + date(user.lastSeenAt) : 'Sem sessão aberta' }}</div>
+        <div i18n>Criada em {{ date(user.createdAt) }}</div>
+        <div>{{ user.lastSeenAt ? ('Vista em {date}' | t: { date: date(user.lastSeenAt) }) : ('Sem sessão aberta' | t) }}</div>
       </div>
 
       <div class="actions">
         <button
           type="button"
           class="ui-button ghost"
+          i18n-title
           title="Editar nome e e-mail"
-          [attr.aria-label]="'Editar ' + user.name"
+          [attr.aria-label]="'Editar {name}' | t: { name: user.name }"
           [disabled]="user.isOwner"
           (click)="ask('edit', user)"
         >
@@ -49,8 +52,9 @@
         <button
           type="button"
           class="ui-button ghost"
+          i18n-title
           title="Trocar a senha"
-          [attr.aria-label]="'Trocar a senha de ' + user.name"
+          [attr.aria-label]="'Trocar a senha de {name}' | t: { name: user.name }"
           [disabled]="user.isOwner"
           (click)="ask('password', user)"
         >
@@ -59,8 +63,9 @@
         <button
           type="button"
           class="ui-button ghost"
+          i18n-title
           title="Desconectar de todos os aparelhos"
-          [attr.aria-label]="'Desconectar ' + user.name"
+          [attr.aria-label]="'Desconectar {name}' | t: { name: user.name }"
           [disabled]="!user.sessions || user.isOwner"
           (click)="ask('sessions', user)"
         >
@@ -69,8 +74,9 @@
         <button
           type="button"
           class="ui-button ghost"
+          i18n-title
           title="Remover a foto"
-          [attr.aria-label]="'Remover a foto de ' + user.name"
+          [attr.aria-label]="'Remover a foto de {name}' | t: { name: user.name }"
           [disabled]="!user.avatar.photo || user.isOwner"
           (click)="ask('photo', user)"
         >
@@ -79,8 +85,8 @@
         <button
           type="button"
           class="ui-button ghost"
-          [title]="user.blocked ? 'Desbloquear' : 'Bloquear'"
-          [attr.aria-label]="(user.blocked ? 'Desbloquear ' : 'Bloquear ') + user.name"
+          [title]="(user.blocked ? 'Desbloquear' : 'Bloquear') | t"
+          [attr.aria-label]="(user.blocked ? 'Desbloquear {name}' : 'Bloquear {name}') | t: { name: user.name }"
           [disabled]="user.isOwner"
           (click)="ask('block', user)"
         >
@@ -91,8 +97,9 @@
         <button
           type="button"
           class="ui-button ghost danger"
+          i18n-title
           title="Excluir a conta"
-          [attr.aria-label]="'Excluir ' + user.name"
+          [attr.aria-label]="'Excluir {name}' | t: { name: user.name }"
           [disabled]="user.isOwner"
           (click)="ask('delete', user)"
         >
@@ -102,27 +109,29 @@
     </li>
   } @empty {
     <li class="empty" [class.error-text]="list.error()">
-      {{ list.loading() ? 'Carregando…' : list.error() || 'Nenhuma conta encontrada.' }}
+      {{ list.loading() ? ('Carregando…' | t) : list.error() || ('Nenhuma conta encontrada.' | t) }}
     </li>
   }
 </ul>
 
 @if (list.lastPage() > 0) {
-  <nav class="pages" aria-label="Páginas">
+  <nav class="pages" i18n-aria-label aria-label="Páginas">
     <button
       type="button"
       class="ui-button"
       [disabled]="list.page() === 0"
       (click)="list.goTo(list.page() - 1)"
+      i18n
     >
       Anterior
     </button>
-    Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}
+    <ng-container i18n>Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}</ng-container>
     <button
       type="button"
       class="ui-button"
       [disabled]="list.page() === list.lastPage()"
       (click)="list.goTo(list.page() + 1)"
+      i18n
     >
       Próxima
     </button>
@@ -134,8 +143,10 @@
   @switch (open.kind) {
     @case ('edit') {
       <app-dialog
+        i18n-heading
         heading="Editar conta"
         [subtitle]="'#' + user.id + ' · ' + user.email"
+        i18n-action
         action="Salvar"
         [busy]="busy()"
         [error]="error()"
@@ -144,7 +155,7 @@
         (closed)="close()"
       >
         <label>
-          Nome
+          <ng-container i18n>Nome</ng-container>
           <input
             #nameInput
             class="ui-input"
@@ -154,7 +165,7 @@
           />
         </label>
         <label>
-          E-mail
+          <ng-container i18n>E-mail</ng-container>
           <input
             #emailInput
             class="ui-input"
@@ -164,52 +175,58 @@
             (input)="email.set(emailInput.value)"
           />
         </label>
-        <p>Trocar o e-mail desconecta a pessoa. Ela entra de novo com o e-mail novo.</p>
+        <p i18n>Trocar o e-mail desconecta a pessoa. Ela entra de novo com o e-mail novo.</p>
       </app-dialog>
     }
     @case ('password') {
       @if (newPassword()) {
-        <app-dialog heading="Senha trocada" [subtitle]="user.email" (closed)="close()">
+        <app-dialog i18n-heading heading="Senha trocada" [subtitle]="user.email" (closed)="close()">
           <div class="new-password">
             <code>{{ newPassword() }}</code>
             <button type="button" class="ui-button" (click)="copy()">
               <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-              Copiar
+              <ng-container i18n>Copiar</ng-container>
             </button>
           </div>
-          <p>Ela não aparece de novo. Passe para a pessoa e peça para trocar em Configurações.</p>
+          <p i18n>Ela não aparece de novo. Passe para a pessoa e peça para trocar em Configurações.</p>
         </app-dialog>
       } @else {
         <app-dialog
+          i18n-heading
           heading="Trocar a senha"
           [subtitle]="user.email"
+          i18n-action
           action="Gerar senha nova"
           [busy]="busy()"
           [error]="error()"
           (confirmed)="resetPassword(user)"
           (closed)="close()"
         >
-          <p>A senha atual para de funcionar e a pessoa sai de todos os aparelhos.</p>
+          <p i18n>A senha atual para de funcionar e a pessoa sai de todos os aparelhos.</p>
         </app-dialog>
       }
     }
     @case ('sessions') {
       <app-dialog
+        i18n-heading
         heading="Desconectar"
         [subtitle]="user.email"
+        i18n-action
         action="Desconectar"
         [busy]="busy()"
         [error]="error()"
         (confirmed)="endSessions(user)"
         (closed)="close()"
       >
-        <p>A pessoa sai de todos os aparelhos, mas pode entrar de novo.</p>
+        <p i18n>A pessoa sai de todos os aparelhos, mas pode entrar de novo.</p>
       </app-dialog>
     }
     @case ('photo') {
       <app-dialog
+        i18n-heading
         heading="Remover foto"
         [subtitle]="user.email"
+        i18n-action
         action="Remover"
         [danger]="true"
         [busy]="busy()"
@@ -218,7 +235,7 @@
         (closed)="close()"
       >
         <app-avatar class="photo" [account]="user.avatar" [size]="160" />
-        <p>
+        <p i18n>
           A foto é apagada de vez e as iniciais voltam no lugar. A pessoa pode colocar outra: para
           impedir, bloqueie a conta.
         </p>
@@ -226,9 +243,9 @@
     }
     @case ('block') {
       <app-dialog
-        [heading]="user.blocked ? 'Desbloquear conta' : 'Bloquear conta'"
+        [heading]="(user.blocked ? 'Desbloquear conta' : 'Bloquear conta') | t"
         [subtitle]="user.email"
-        [action]="user.blocked ? 'Desbloquear' : 'Bloquear'"
+        [action]="(user.blocked ? 'Desbloquear' : 'Bloquear') | t"
         [danger]="!user.blocked"
         [busy]="busy()"
         [error]="error()"
@@ -237,17 +254,19 @@
       >
         <p>
           {{
-            user.blocked
+            (user.blocked
               ? 'A pessoa volta a poder entrar.'
-              : 'A pessoa sai na hora e não consegue mais entrar. Nada dela é apagado.'
+              : 'A pessoa sai na hora e não consegue mais entrar. Nada dela é apagado.') | t
           }}
         </p>
       </app-dialog>
     }
     @case ('delete') {
       <app-dialog
+        i18n-heading
         heading="Excluir conta"
         [subtitle]="user.email"
+        i18n-action
         action="Excluir para sempre"
         [danger]="true"
         [busy]="busy()"
@@ -256,12 +275,12 @@
         (confirmed)="remove(user)"
         (closed)="close()"
       >
-        <p>
-          Apaga a conta e tudo que é dela ({{ plural(user.projects, 'projeto') }}), inclusive para
+        <p i18n>
+          Apaga a conta e tudo que é dela ({{ (user.projects === 1 ? '{count} projeto' : '{count} projetos') | t: { count: user.projects } }}), inclusive para
           quem participa. Não dá para desfazer.
         </p>
         <label>
-          Digite o e-mail da conta para confirmar
+          <ng-container i18n>Digite o e-mail da conta para confirmar</ng-container>
           <input
             #confirmInput
             class="ui-input"

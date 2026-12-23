@@ -3,16 +3,18 @@ import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { REPORT_REASONS, ReportReason, TEMPLATE_LIMITS } from '../../../../shared/models/template';
 import { TemplateService } from '../../../../shared/services/template.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 // Denunciar um template ou um comentário. Quem administra vê no painel.
 @Component({
   selector: 'app-report-dialog',
-  imports: [Dialog],
+  imports: [Dialog, TranslatePipe],
   template: `
     <app-dialog
-      [heading]="commentId() === null ? 'Denunciar template' : 'Denunciar comentário'"
+      [heading]="(commentId() === null ? 'Denunciar template' : 'Denunciar comentário') | t"
       [subtitle]="subject()"
-      [action]="sending() ? 'Enviando…' : 'Denunciar'"
+      [action]="(sending() ? 'Enviando…' : 'Denunciar') | t"
       [disabled]="!valid()"
       [busy]="sending()"
       [error]="error()"
@@ -20,7 +22,7 @@ import { ToastService } from '../../../../shared/services/toast.service';
       (closed)="closed.emit()"
     >
       <fieldset>
-        <legend>Qual é o problema?</legend>
+        <legend i18n>Qual é o problema?</legend>
         @for (option of reasons; track option.value) {
           <label class="reason">
             <input
@@ -35,9 +37,9 @@ import { ToastService } from '../../../../shared/services/toast.service';
       </fieldset>
 
       <label class="details">
-        <span>
+        <span i18n>
           Detalhes
-          <small>{{ reason() === 'other' ? '(Conte o que aconteceu)' : '(Opcional)' }}</small>
+          <small>{{ (reason() === 'other' ? '(Conte o que aconteceu)' : '(Opcional)') | t }}</small>
         </span>
         <textarea
           #field
@@ -49,7 +51,7 @@ import { ToastService } from '../../../../shared/services/toast.service';
         ></textarea>
       </label>
 
-      <p class="note">Quem publicou não fica sabendo que foi você.</p>
+      <p class="note" i18n>Quem publicou não fica sabendo que foi você.</p>
     </app-dialog>
   `,
   styles: `
@@ -144,9 +146,9 @@ export class ReportDialog {
     try {
       await this.templates.report(this.templateId(), this.commentId(), reason, this.details().trim());
       this.closed.emit();
-      this.toast.success('Denúncia enviada. Vamos analisar');
+      this.toast.success(t('Denúncia enviada. Vamos analisar'));
     } catch (error) {
-      this.error.set(this.templates.errorMessage(error, 'Não foi possível enviar a denúncia'));
+      this.error.set(this.templates.errorMessage(error, t('Não foi possível enviar a denúncia')));
     } finally {
       this.sending.set(false);
     }

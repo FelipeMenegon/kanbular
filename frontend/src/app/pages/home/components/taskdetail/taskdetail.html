@@ -1,27 +1,31 @@
 @switch (asking()) {
   @case ('discard') {
     <app-dialog
+      i18n-heading
       heading="Descartar alterações?"
       [subtitle]="task().title"
+      i18n-action
       action="Descartar"
       [danger]="true"
       (confirmed)="discardAndClose()"
       (closed)="asking.set(null)"
     >
-      <p>O que você mudou nesta tarefa ainda não foi salvo.</p>
+      <p i18n>O que você mudou nesta tarefa ainda não foi salvo.</p>
     </app-dialog>
   }
   @case ('delete') {
     <app-dialog
+      i18n-heading
       heading="Excluir tarefa?"
       [subtitle]="task().title"
+      i18n-action
       action="Excluir"
       [danger]="true"
       [busy]="deleting()"
       (confirmed)="remove()"
       (closed)="asking.set(null)"
     >
-      <p>Os anexos e os comentários vão junto. Não dá para desfazer.</p>
+      <p i18n>Os anexos e os comentários vão junto. Não dá para desfazer.</p>
     </app-dialog>
   }
 }
@@ -36,11 +40,11 @@
     <!-- Barra superior: onde a task está -->
     <div class="detail-topbar">
       <div class="breadcrumb">
-        <span class="breadcrumb-id">Tarefa #{{ task().id }}</span>
+        <span class="breadcrumb-id" i18n>Tarefa #{{ task().id }}</span>
         @if (busy(); as person) {
           <span class="breadcrumb-busy" [attr.data-color]="person.color">
             <span class="busy-dot" aria-hidden="true"></span>
-            {{ person.name }} também está aqui
+            <ng-container i18n>{{ person.name }} também está aqui</ng-container>
           </span>
         }
       </div>
@@ -50,13 +54,15 @@
           <button
             type="button"
             class="icon-button"
+            i18n-title
             title="Excluir tarefa"
+            i18n-aria-label
             aria-label="Excluir tarefa"
             (click)="asking.set('delete')">
             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
           </button>
         }
-        <button type="button" class="icon-button" (click)="close()" aria-label="Fechar">
+        <button type="button" class="icon-button" (click)="close()" i18n-aria-label aria-label="Fechar">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
@@ -65,8 +71,8 @@
     @if (conflicts().size) {
       <div class="notice" role="status">
         <span class="material-symbols-outlined" aria-hidden="true">sync_problem</span>
-        <p>Outra pessoa mudou {{ conflictText() }} enquanto você editava. Se salvar, fica o seu.</p>
-        <button type="button" class="ui-button ghost" (click)="useTheirs()">Usar o dela</button>
+        <p i18n>Outra pessoa mudou {{ conflictText() }} enquanto você editava. Se salvar, fica o seu.</p>
+        <button type="button" class="ui-button ghost" (click)="useTheirs()" i18n>Usar o dela</button>
       </div>
     }
 
@@ -81,7 +87,9 @@
             name="title"
             rows="1"
             maxlength="100"
+            i18n-placeholder
             placeholder="Título da tarefa"
+            i18n-aria-label
             aria-label="Título"
             [readonly]="readOnly()"
             [(ngModel)]="title"
@@ -91,14 +99,14 @@
         </div>
 
         @if (!title().trim()) {
-          <p class="field-error">O título não pode ficar vazio.</p>
+          <p class="field-error" i18n>O título não pode ficar vazio.</p>
         }
 
         <!-- pela descrição salva, e não pela digitada: se mudasse na primeira letra,
              o texto pularia de lugar com a pessoa escrevendo -->
         <section>
           @if (task().description) {
-            <h3 class="section-label">Descrição</h3>
+            <h3 class="section-label" i18n>Descrição</h3>
           }
 
           <div class="editable editable-description" [class.empty]="!task().description">
@@ -106,8 +114,9 @@
             <app-description-editor
               class="description-input"
               name="description"
+              i18n-aria-label
               aria-label="Descrição"
-              [placeholder]="readOnly() ? 'Sem descrição' : 'Adicionar descrição'"
+              [placeholder]="(readOnly() ? 'Sem descrição' : 'Adicionar descrição') | t"
               [disabled]="readOnly()"
               [(ngModel)]="description"
               (ngModelChange)="sync()"
@@ -120,13 +129,13 @@
         @if (attachments().length || uploadingCount()) {
           <section>
             <div class="section-head">
-              <h3 class="section-label">
+              <h3 class="section-label" i18n>
                 Anexos <span class="section-count">{{ attachments().length }}/{{ maxFiles }}</span>
               </h3>
               @if (!readOnly()) {
                 <button type="button" class="ui-button ghost" [disabled]="!canAttach" (click)="fileInput.click()">
                   <span class="material-symbols-outlined" aria-hidden="true">add</span>
-                  Anexar
+                  <ng-container i18n>Anexar</ng-container>
                 </button>
               }
             </div>
@@ -143,7 +152,7 @@
               @if (uploadingCount()) {
                 <div class="attachment-uploading">
                   <span class="spinner"></span>
-                  Enviando {{ uploadingCount() }} {{ uploadingCount() === 1 ? 'arquivo' : 'arquivos' }}...
+                  {{ (uploadingCount() === 1 ? 'Enviando {count} arquivo...' : 'Enviando {count} arquivos...') | t: { count: uploadingCount() } }}
                 </div>
               }
             </div>
@@ -152,7 +161,7 @@
 
         @if (showChecklist()) {
           <section>
-            <h3 class="section-label">Checklist</h3>
+            <h3 class="section-label" i18n>Checklist</h3>
             <app-checklist-editor
               [items]="checklist()"
               [disabled]="readOnly()"
@@ -169,20 +178,21 @@
                 <button
                   type="button"
                   class="ui-button"
+                  i18n-title
                   title="PDF, Word, Excel, imagens..."
                   (click)="fileInput.click()">
                   <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
-                  Anexar arquivo
+                  <ng-container i18n>Anexar arquivo</ng-container>
                 </button>
               }
               @if (!showChecklist()) {
                 <button type="button" class="ui-button" (click)="createChecklist()">
                   <span class="material-symbols-outlined" aria-hidden="true">checklist</span>
-                  Criar checklist
+                  <ng-container i18n>Criar checklist</ng-container>
                 </button>
               }
               @if (noFiles) {
-                <span class="add-hint">Até {{ maxFiles }} arquivos de {{ maxFileSizeLabel }}</span>
+                <span class="add-hint" i18n>Até {{ maxFiles }} arquivos de {{ maxFileSizeLabel }}</span>
               }
             </div>
           }
@@ -196,7 +206,7 @@
           (change)="onFileSelected(fileInput)">
 
         <section>
-          <h3 class="section-label">Comentários</h3>
+          <h3 class="section-label" i18n>Comentários</h3>
           <app-task-comments [taskId]="task().id" [canWrite]="!readOnly()" [canModerate]="isAdmin()" />
         </section>
       </main>
@@ -204,11 +214,12 @@
       <!-- Propriedades -->
       <aside class="detail-side">
         <div class="property">
-          <span class="property-label" aria-hidden="true">Status</span>
+          <span class="property-label" aria-hidden="true" i18n>Status</span>
           <!-- placeholder: coluna que não existe mais (não deveria acontecer) mostra a Key -->
           <app-filter-select
             inline
             pill
+            i18n-label
             label="Status"
             [options]="statuses()"
             [placeholder]="status()"
@@ -218,10 +229,11 @@
         </div>
 
         <div class="property">
-          <span class="property-label" aria-hidden="true">Prioridade</span>
+          <span class="property-label" aria-hidden="true" i18n>Prioridade</span>
           <app-filter-select
             inline
             [class]="'priority-select ' + priority()"
+            i18n-label
             label="Prioridade"
             [options]="priorities"
             [disabled]="readOnly()"
@@ -230,7 +242,7 @@
         </div>
 
         <div class="property">
-          <span class="property-label" aria-hidden="true">Responsável</span>
+          <span class="property-label" aria-hidden="true" i18n>Responsável</span>
           <div class="assignee">
             @if (assignee(); as person) {
               <app-avatar [account]="person.avatar" [size]="22" aria-hidden="true" />
@@ -238,6 +250,7 @@
             <app-filter-select
               inline
               [class.unset]="assigneeId() === null"
+              i18n-label
               label="Responsável"
               [options]="assignees()"
               [disabled]="readOnly()"
@@ -247,7 +260,7 @@
         </div>
 
         <div class="property">
-          <span class="property-label">Etiquetas</span>
+          <span class="property-label" i18n>Etiquetas</span>
           <app-label-editor
             inline
             [labels]="labels()"
@@ -256,7 +269,7 @@
             (labelsChange)="labels.set($event); sync()" />
         </div>
 
-        <p class="created">Criada em {{ createdAtLabel }}</p>
+        <p class="created" i18n>Criada em {{ createdAtLabel }}</p>
       </aside>
     </div>
 
@@ -265,19 +278,19 @@
       <div class="detail-footer">
         <span class="footer-hint">
           <span class="material-symbols-outlined">lock</span>
-          Você só pode visualizar as tarefas desta coluna
+          <ng-container i18n>Você só pode visualizar as tarefas desta coluna</ng-container>
         </span>
       </div>
     } @else if (isDirty()) {
       <div class="detail-footer dirty">
         <span class="footer-status">
           <span class="unsaved-dot"></span>
-          Alterações não salvas
+          <ng-container i18n>Alterações não salvas</ng-container>
         </span>
         <div class="footer-actions">
-          <button type="button" class="button-secondary" [disabled]="saving()" (click)="reset()">Descartar</button>
+          <button type="button" class="button-secondary" [disabled]="saving()" (click)="reset()" i18n>Descartar</button>
           <button type="button" class="button-primary" [disabled]="!canSave()" (click)="save()">
-            {{ saving() ? 'Salvando…' : 'Salvar' }}
+            {{ (saving() ? 'Salvando…' : 'Salvar') | t }}
             <kbd>Ctrl S</kbd>
           </button>
         </div>

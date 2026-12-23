@@ -28,7 +28,7 @@
       </span>
       <span class="p-search">
         <span class="material-symbols-outlined">search</span>
-        Buscar
+        <ng-container i18n>Buscar</ng-container>
       </span>
       <span class="p-spacer"></span>
       <app-theme-icon class="p-icon" [icon]="theme() === 'dark' ? 'sun' : 'moon'" />
@@ -36,14 +36,14 @@
       <app-avatar [account]="account()" [size]="16"></app-avatar>
       <span class="p-new">
         <span class="material-symbols-outlined">add</span>
-        <span class="p-new-text">Nova Tarefa</span>
+        <span class="p-new-text" i18n>Nova Tarefa</span>
       </span>
     </div>
 
     <div class="p-body">
       <div class="p-menu">
         <div class="p-scroll">
-          <p class="p-label"><span>Menu</span></p>
+          <p class="p-label"><span i18n>Menu</span></p>
           @for (item of items(); track item.id) {
             <span class="p-item">
               <span class="material-symbols-outlined">{{ item.icon }}</span>
@@ -75,9 +75,9 @@
             <span class="material-symbols-outlined">keyboard_double_arrow_left</span>
           </span>
           <span class="p-toggle-text">
-            Recolher menu
+            <ng-container i18n>Recolher menu</ng-container>
             @if (menu().layout.showShortcutHint) {
-              <small>Atalho <kbd>M</kbd></small>
+              <small i18n>Atalho <kbd>M</kbd></small>
             }
           </span>
         </span>

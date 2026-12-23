@@ -43,6 +43,8 @@ import {
   isImage,
   validateFile,
 } from '../../../../shared/utils/attachments';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { language, locale, t } from '../../../../shared/i18n/translate';
 
 // os campos que a pessoa edita aqui
 type Draft = TaskFields & Pick<Task, 'status'>;
@@ -59,13 +61,13 @@ const FIELDS: readonly Field[] = [
 ];
 
 const FIELD_NAMES: Record<Field, string> = {
-  title: 'o título',
-  description: 'a descrição',
-  priority: 'a prioridade',
-  status: 'a coluna',
-  assigneeId: 'o responsável',
-  labels: 'as etiquetas',
-  checklist: 'a checklist',
+  title: t('o título'),
+  description: t('a descrição'),
+  priority: t('a prioridade'),
+  status: t('a coluna'),
+  assigneeId: t('o responsável'),
+  labels: t('as etiquetas'),
+  checklist: t('a checklist'),
 };
 
 const draftOf = (from: Draft): Draft =>
@@ -94,6 +96,7 @@ const EMPTY: Draft = {
     FilterSelect,
     LabelEditor,
     TaskComments,
+    TranslatePipe,
   ],
   templateUrl: './taskdetail.html',
   styleUrl: './taskdetail.scss',
@@ -159,7 +162,7 @@ export class Taskdetail implements OnInit {
   readonly conflicts = signal<ReadonlySet<Field>>(new Set());
   readonly conflictText = computed(() => {
     const names = FIELDS.filter((field) => this.conflicts().has(field)).map((field) => FIELD_NAMES[field]);
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : (names[0] ?? '');
+    return new Intl.ListFormat(locale).format(names); // "o título, a coluna e a descrição"
   });
 
   private readonly project = computed(
@@ -170,7 +173,7 @@ export class Taskdetail implements OnInit {
   readonly people = computed(() => this.project()?.people ?? []);
   readonly assignee = computed(() => this.people().find((p) => p.userId === this.assigneeId()) ?? null);
   readonly assignees = computed<FilterOption<number | null>[]>(() => [
-    { value: null, label: 'Ninguém' },
+    { value: null, label: t('Ninguém') },
     ...this.people().map((p) => ({ value: p.userId, label: p.name })),
   ]);
 
@@ -181,7 +184,7 @@ export class Taskdetail implements OnInit {
 
   // as etiquetas que o quadro já usa, em ordem alfabética
   readonly labelSuggestions = computed(() =>
-    [...new Set(this.board.tasks().flatMap((task) => task.labels))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [...new Set(this.board.tasks().flatMap((task) => task.labels))].sort((a, b) => a.localeCompare(b, locale)),
   );
 
   readonly isAdmin = computed(() => this.project()?.role !== 'member');
@@ -210,9 +213,9 @@ export class Taskdetail implements OnInit {
   );
 
   readonly priorities: FilterOption<Task['priority']>[] = [
-    { value: 'low', label: 'Baixa', color: 'low' },
-    { value: 'medium', label: 'Média', color: 'medium' },
-    { value: 'high', label: 'Alta', color: 'high' },
+    { value: 'low', label: t('Baixa'), color: 'low' },
+    { value: 'medium', label: t('Média'), color: 'medium' },
+    { value: 'high', label: t('Alta'), color: 'high' },
   ];
 
   constructor() {
@@ -296,7 +299,7 @@ export class Taskdetail implements OnInit {
   private loadAttachments() {
     this.attachmentService.list(this.task().id).subscribe({
       next: (attachments) => this.attachments.set(attachments),
-      error: () => this.toast.error('Não foi possível carregar os anexos'),
+      error: () => this.toast.error(t('Não foi possível carregar os anexos')),
     });
   }
 
@@ -328,7 +331,7 @@ export class Taskdetail implements OnInit {
         continue;
       }
       if (room <= 0) {
-        errors.push(`Limite de ${MAX_FILES_PER_TASK} anexos por tarefa`);
+        errors.push(t('Limite de {max} anexos por tarefa', { max: MAX_FILES_PER_TASK }));
         break;
       }
       room--;
@@ -353,24 +356,24 @@ export class Taskdetail implements OnInit {
   }
 
   removeAttachment(attachment: Attachment) {
-    if (!confirm(`Remover o anexo "${attachment.fileName}"?`)) return;
+    if (!confirm(t('Remover o anexo "{name}"?', { name: attachment.fileName }))) return;
 
     this.attachments.update((list) => list.filter((a) => a.id !== attachment.id));
     this.attachmentService.delete(attachment.id).subscribe({
-      next: () => this.toast.success('Anexo removido'),
+      next: () => this.toast.success(t('Anexo removido')),
       error: (error) => {
-        this.toast.error(this.projects.apiMessage(error, 'Não foi possível remover o anexo'));
+        this.toast.error(this.projects.apiMessage(error, t('Não foi possível remover o anexo')));
         this.loadAttachments();
       },
     });
   }
 
   get createdAtLabel() {
-    return new Date(this.task().createdAt).toLocaleString('pt-BR', {
+    return new Date(this.task().createdAt).toLocaleString(locale, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
-      hour: '2-digit',
+      hour: language === 'pt-BR' ? '2-digit' : 'numeric',
       minute: '2-digit',
     });
   }

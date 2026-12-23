@@ -1,8 +1,8 @@
 @if (!panel.signedIn()) {
   <main class="login">
     <form class="login-card" (submit)="login($event)">
-      <h1>Área restrita</h1>
-      <p class="subtitle">Digite a senha para continuar</p>
+      <h1 i18n>Área restrita</h1>
+      <p class="subtitle" i18n>Digite a senha para continuar</p>
 
       <!-- o gerenciador de senhas do navegador só salva com um "usuário" -->
       <input
@@ -14,7 +14,7 @@
         aria-hidden="true"
         readonly
       />
-      <label class="ui-sr-only" for="panel-password">Senha</label>
+      <label class="ui-sr-only" for="panel-password" i18n>Senha</label>
       <input
         #password
         id="panel-password"
@@ -22,6 +22,7 @@
         type="password"
         autocomplete="current-password"
         maxlength="128"
+        i18n-placeholder
         placeholder="Senha"
         [attr.aria-invalid]="!!error()"
         aria-describedby="panel-error"
@@ -29,7 +30,7 @@
       <p id="panel-error" class="error" role="alert">{{ error() }}</p>
 
       <button type="submit" class="ui-button primary" [disabled]="busy()">
-        {{ busy() ? 'Entrando…' : 'Entrar' }}
+        {{ (busy() ? 'Entrando…' : 'Entrar') | t }}
       </button>
     </form>
   </main>
@@ -37,45 +38,45 @@
   <main class="content">
     <header>
       <div>
-        <h1>Administração</h1>
-        <p class="subtitle">Contas, projetos e Marketplace do Kanbular</p>
+        <h1 i18n>Administração</h1>
+        <p class="subtitle" i18n>Contas, projetos e Marketplace do Kanbular</p>
       </div>
       <button type="button" class="ui-button" (click)="logout()">
         <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-        Sair
+        <ng-container i18n>Sair</ng-container>
       </button>
     </header>
 
     @if (summary(); as totals) {
       <dl class="summary">
         <div>
-          <dt>Contas</dt>
+          <dt i18n>Contas</dt>
           <dd>{{ totals.users }}</dd>
         </div>
         <div>
-          <dt>Novas em 7 dias</dt>
+          <dt i18n>Novas em 7 dias</dt>
           <dd>{{ totals.newUsers }}</dd>
         </div>
         <div>
-          <dt>Ativas em 7 dias</dt>
+          <dt i18n>Ativas em 7 dias</dt>
           <dd>{{ totals.activeUsers }}</dd>
         </div>
         <div>
-          <dt>Bloqueadas</dt>
+          <dt i18n>Bloqueadas</dt>
           <dd>{{ totals.blockedUsers }}</dd>
         </div>
         <div>
-          <dt>Projetos</dt>
+          <dt i18n>Projetos</dt>
           <dd>{{ totals.projects }}</dd>
         </div>
         <div>
-          <dt>Tarefas</dt>
+          <dt i18n>Tarefas</dt>
           <dd>{{ totals.tasks }}</dd>
         </div>
       </dl>
     }
 
-    <div class="ui-segmented" role="group" aria-label="Seções">
+    <div class="ui-segmented" role="group" i18n-aria-label aria-label="Seções">
       @for (option of tabs; track option.value) {
         <button
           type="button"

@@ -21,6 +21,7 @@ import { AuthService } from './auth.service';
 import { ProjectService } from './project.service';
 import { RealtimeService } from './realtime.service';
 import { ToastService } from './toast.service';
+import { t } from '../i18n/translate';
 
 // quanto um aviso adiantado espera pelo que falta antes de buscar o quadro todo
 const GAP_MS = 500;
@@ -213,7 +214,7 @@ export class BoardService {
     const startedAt = Date.now();
     await this.load(projectId);
     if (loader === this.loaderId && !this.boards().has(projectId)) {
-      this.toast.error('Não foi possível carregar as tarefas');
+      this.toast.error(t('Não foi possível carregar as tarefas'));
     }
     this.hideLoader(loader, Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt)));
   }

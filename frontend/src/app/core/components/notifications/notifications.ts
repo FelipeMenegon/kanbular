@@ -12,6 +12,8 @@ import { LEGAL } from '../../../shared/config/legal.config';
 import { Activity, ActivityType } from '../../../shared/models/activity';
 import { Task } from '../../../shared/models/task';
 import { timeAgo } from '../../../shared/utils/time';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { locale, t } from '../../../shared/i18n/translate';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -26,7 +28,7 @@ type RequestOrder = 'newest' | 'oldest';
 
 @Component({
   selector: 'app-notifications',
-  imports: [Avatar, FilterSelect, RouterLink],
+  imports: [Avatar, FilterSelect, RouterLink, TranslatePipe],
   styleUrl: './notifications.scss',
   templateUrl: './notifications.html',
   host: {
@@ -49,8 +51,8 @@ export class Notifications {
   // sino) mesmo com as notificações desligadas
   readonly requestOrder = signal<RequestOrder>('newest');
   readonly orderOptions: FilterOption<RequestOrder>[] = [
-    { value: 'newest', label: 'Mais recentes primeiro' },
-    { value: 'oldest', label: 'Mais antigas primeiro' },
+    { value: 'newest', label: t('Mais recentes primeiro') },
+    { value: 'oldest', label: t('Mais antigas primeiro') },
   ];
   readonly requests = computed(() => {
     const direction = this.requestOrder() === 'newest' ? -1 : 1;
@@ -58,7 +60,7 @@ export class Notifications {
       key: `person-${person.requestId}`,
       avatar: person.avatar,
       name: person.name,
-      text: 'quer colaborar com você',
+      text: t('quer colaborar com você'),
       project: null,
       since: person.since,
       accept: () => this.collab.accept(person),
@@ -68,7 +70,7 @@ export class Notifications {
       key: `project-${invite.id}`,
       avatar: invite.inviterAvatar,
       name: invite.inviter,
-      text: 'convidou você para',
+      text: t('convidou você para'),
       project: { name: invite.projectName, color: invite.color },
       since: invite.createdAt,
       accept: () => this.projectPeople.accept(invite),
@@ -90,9 +92,9 @@ export class Notifications {
   );
 
   readonly priorityLabels: Record<Task['priority'], string> = {
-    low: 'Baixa',
-    medium: 'Média',
-    high: 'Alta',
+    low: t('Baixa'),
+    medium: t('Média'),
+    high: t('Alta'),
   };
 
   readonly icons: Record<ActivityType, string> = {
@@ -107,23 +109,23 @@ export class Notifications {
   };
 
   readonly verbs: Record<ActivityType, string> = {
-    created: 'criou',
-    moved: 'moveu',
-    edited: 'editou',
-    priority: 'mudou a prioridade de',
-    attached: 'anexou um arquivo em',
-    assigned: 'escolheu o responsável de',
-    commented: 'comentou em',
-    deleted: 'excluiu',
+    created: t('criou'),
+    moved: t('moveu'),
+    edited: t('editou'),
+    priority: t('mudou a prioridade de'),
+    attached: t('anexou um arquivo em'),
+    assigned: t('escolheu o responsável de'),
+    commented: t('comentou em'),
+    deleted: t('excluiu'),
   };
 
   // "Todos" e os projetos que têm alguma notificação, em ordem alfabética
   readonly projectOptions = computed<FilterOption<number | null>[]>(() => {
     const projects = new Map(this.notifications.items().map((a) => [a.project.id, a.project]));
     return [
-      { value: null, label: 'Todos os projetos' },
+      { value: null, label: t('Todos os projetos') },
       ...[...projects.values()]
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .sort((a, b) => a.name.localeCompare(b.name, locale))
         .map((p) => ({ value: p.id, label: p.name, color: p.color })),
     ];
   });
@@ -150,9 +152,9 @@ export class Notifications {
     const startOfToday = today.getTime();
 
     const groups: Group[] = [
-      { label: 'Hoje', items: [] },
-      { label: 'Ontem', items: [] },
-      { label: 'Anteriores', items: [] },
+      { label: t('Hoje'), items: [] },
+      { label: t('Ontem'), items: [] },
+      { label: t('Anteriores'), items: [] },
     ];
 
     for (const item of this.items()) {
@@ -181,7 +183,7 @@ export class Notifications {
     this.accepting.set(true);
     try {
       await this.auth.acceptTerms(version);
-      this.toast.success('Obrigado! Você aceitou os novos Termos.');
+      this.toast.success(t('Obrigado! Você aceitou os novos Termos.'));
     } catch (error) {
       this.toast.error(accountErrorMessage(error));
     } finally {
@@ -197,7 +199,7 @@ export class Notifications {
   }
 
   refuse(person: CollabPerson) {
-    this.collab.remove(person, `Solicitação de ${person.name} recusada.`);
+    this.collab.remove(person, t('Solicitação de {name} recusada.', { name: person.name }));
   }
 
   close() {

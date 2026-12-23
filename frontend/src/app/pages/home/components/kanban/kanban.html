@@ -10,23 +10,24 @@
 <div class="header">
   <!-- nome do projeto -->
   <div class="page-heading">
-    <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
+    <h1>{{ projects.active()?.name ?? ((projects.loaded() ? 'Nenhum projeto' : '') | t) }}</h1>
   </div>
 
   <!-- cópia de um template que não deixa criar tarefas -->
   @if (projects.active()?.tasksLocked) {
     <span
       class="locked"
+      i18n-title
       title="Este template veio travado: dá para mover e editar as tarefas, mas não criar novas nem mudar as colunas"
     >
       <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-      Só modificar
+      <ng-container i18n>Só modificar</ng-container>
     </span>
   }
 
   <!-- quem mais está com o quadro aberto agora -->
   @if (faces().length) {
-    <div class="online" role="img" [title]="'Aqui agora: ' + onlineNames()" [attr.aria-label]="'Aqui agora: ' + onlineNames()">
+    <div class="online" role="img" [title]="'Aqui agora: {names}' | t: { names: onlineNames() }" [attr.aria-label]="'Aqui agora: {names}' | t: { names: onlineNames() }">
       @for (person of faces(); track person.userId) {
         <app-avatar [account]="person.avatar" [size]="30" animate.enter="face-in" />
       }
@@ -46,7 +47,7 @@
         (click)="addingColumn.set(!addingColumn())"
       >
         <span class="material-symbols-outlined">add</span>
-        Adicionar coluna
+        <ng-container i18n>Adicionar coluna</ng-container>
       </button>
 
       @if (addingColumn()) {
@@ -54,14 +55,16 @@
           <input
             #addInput
             class="ui-input"
+            i18n-placeholder
             placeholder="Nome da coluna"
+            i18n-aria-label
             aria-label="Nome da nova coluna"
             [maxLength]="maxColumnName"
             (keydown.enter)="submitNewColumn(addInput)"
           />
           <div class="add-buttons">
-            <button class="ui-button ghost" (click)="addingColumn.set(false)">Cancelar</button>
-            <button class="ui-button primary" (click)="submitNewColumn(addInput)">Adicionar</button>
+            <button class="ui-button ghost" (click)="addingColumn.set(false)" i18n>Cancelar</button>
+            <button class="ui-button primary" (click)="submitNewColumn(addInput)" i18n>Adicionar</button>
           </div>
         </div>
       }
@@ -91,6 +94,7 @@
           <input
             #renameInput
             class="ui-input rename-input"
+            i18n-aria-label
             aria-label="Nome da coluna"
             [value]="column.name"
             [maxLength]="maxColumnName"
@@ -102,8 +106,9 @@
           @if (editable()) {
             <button
               class="column-label editable"
+              i18n-title
               title="Clique para renomear"
-              [attr.aria-label]="'Renomear coluna ' + column.name"
+              [attr.aria-label]="'Renomear coluna {name}' | t: { name: column.name }"
               (click)="startRename(column)"
             >
               {{ column.name }}
@@ -113,7 +118,7 @@
           }
           <span class="count">{{ columnCount(column.key, tasks.length) }}</span>
           @if (blocked) {
-            <span class="view-only" title="Você não pode mexer nas tarefas desta coluna">Só visualiza</span>
+            <span class="view-only" i18n-title title="Você não pode mexer nas tarefas desta coluna" i18n>Só visualiza</span>
           }
         }
 
@@ -123,6 +128,7 @@
             <button
               class="icon-button"
               [class.open]="showSortMenu() === column.key"
+              i18n-aria-label
               aria-label="Opções da coluna"
               (click)="toggleSortMenu(column.key)"
             >
@@ -131,7 +137,7 @@
 
             @if (showSortMenu() === column.key) {
               <div class="sort-menu" role="menu">
-                <p class="sort-title">Ordenar tarefas</p>
+                <p class="sort-title" i18n>Ordenar tarefas</p>
 
                 @for (option of sortOptions; track option.value) {
                   @let active = column.sort === option.value;
@@ -160,19 +166,19 @@
                     @if (!first) {
                       <button role="menuitem" (click)="moveColumn(column, -1)">
                         <span class="material-symbols-outlined menu-icon" aria-hidden="true">arrow_back</span>
-                        <span class="option-label">Mover para a esquerda</span>
+                        <span class="option-label" i18n>Mover para a esquerda</span>
                       </button>
                     }
                     @if (!last) {
                       <button role="menuitem" (click)="moveColumn(column, 1)">
                         <span class="material-symbols-outlined menu-icon" aria-hidden="true">arrow_forward</span>
-                        <span class="option-label">Mover para a direita</span>
+                        <span class="option-label" i18n>Mover para a direita</span>
                       </button>
                     }
 
                     <button role="menuitem" class="danger" (click)="askDelete(column)">
                       <span class="material-symbols-outlined menu-icon">delete</span>
-                      <span class="option-label">Excluir coluna</span>
+                      <span class="option-label" i18n>Excluir coluna</span>
                     </button>
                   }
                 } @else if (isMain()) {
@@ -180,7 +186,7 @@
 
                   <p class="menu-note">
                     <span class="material-symbols-outlined">lock</span>
-                    As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.
+                    <ng-container i18n>As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.</ng-container>
                   </p>
                 }
               </div>
@@ -191,16 +197,17 @@
 
       <!-- excluir a coluna: pergunta o que fazer com as tarefas dela -->
       @if (deletingKey() === column.key) {
-        <div class="column-confirm" role="alertdialog" aria-label="Excluir coluna">
-          <p>Excluir a coluna <strong>{{ column.name }}</strong>?</p>
+        <div class="column-confirm" role="alertdialog" i18n-aria-label aria-label="Excluir coluna">
+          <p i18n>Excluir a coluna <strong>{{ column.name }}</strong>?</p>
 
           @if (tasks.length) {
-            <div class="ui-segmented" role="radiogroup" aria-label="O que fazer com as tarefas">
+            <div class="ui-segmented" role="radiogroup" i18n-aria-label aria-label="O que fazer com as tarefas">
               <button
                 role="radio"
                 [class.selected]="deleteMode() === 'move'"
                 [attr.aria-checked]="deleteMode() === 'move'"
                 (click)="deleteMode.set('move')"
+                i18n
               >
                 Mover tarefas
               </button>
@@ -209,6 +216,7 @@
                 [class.selected]="deleteMode() === 'delete'"
                 [attr.aria-checked]="deleteMode() === 'delete'"
                 (click)="deleteMode.set('delete')"
+                i18n
               >
                 Apagar tarefas
               </button>
@@ -216,7 +224,7 @@
 
             @if (deleteMode() === 'move') {
               <label class="confirm-field">
-                {{ tasks.length === 1 ? 'A tarefa vai para' : 'As ' + tasks.length + ' tarefas vão para' }}
+                {{ tasks.length === 1 ? ('A tarefa vai para' | t) : ('As {count} tarefas vão para' | t: { count: tasks.length }) }}
                 <select class="ui-input" (change)="moveTarget.set($any($event.target).value)">
                   @for (other of columns(); track other.key) {
                     @if (other.key !== column.key) {
@@ -229,15 +237,16 @@
               </label>
             } @else {
               <p class="confirm-warning">
-                {{ tasks.length === 1 ? 'A tarefa será apagada' : 'As ' + tasks.length + ' tarefas serão apagadas' }}
-                junto, com os anexos. Não dá pra desfazer.
+                {{
+                  tasks.length === 1 ? ('A tarefa será apagada junto, com os anexos. Não dá pra desfazer.' | t) : ('As {count} tarefas serão apagadas junto, com os anexos. Não dá pra desfazer.' | t: { count: tasks.length })
+                }}
               </p>
             }
           }
 
           <div class="confirm-buttons">
-            <button class="ui-button" (click)="deletingKey.set(null)">Cancelar</button>
-            <button class="ui-button danger" (click)="confirmDelete(column, tasks.length)">Excluir</button>
+            <button class="ui-button" (click)="deletingKey.set(null)" i18n>Cancelar</button>
+            <button class="ui-button danger" (click)="confirmDelete(column, tasks.length)" i18n>Excluir</button>
           </div>
         </div>
       }

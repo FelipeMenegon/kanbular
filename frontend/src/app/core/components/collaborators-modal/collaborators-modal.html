@@ -9,12 +9,12 @@
     <div class="modal-header">
       <h2 id="collaborators-modal-title">
         <span class="material-symbols-outlined" aria-hidden="true">group</span>
-        Colaboradores
+        <ng-container i18n>Colaboradores</ng-container>
         @if (collaborators().length) {
           <span class="count">{{ collaborators().length }}</span>
         }
       </h2>
-      <button type="button" class="close-button" aria-label="Fechar" (click)="close()">
+      <button type="button" class="close-button" i18n-aria-label aria-label="Fechar" (click)="close()">
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
     </div>
@@ -30,13 +30,13 @@
                 <div class="person-text">
                   <span class="person-name" [title]="person.name">{{ person.name }}</span>
                   <span class="person-hint">
-                    {{ small() ? 'Desde' : 'Colaborador desde' }} {{ formatDate(person.since) }}
+                    {{ (small() ? 'Desde' : 'Colaborador desde') | t }} {{ formatDate(person.since) }}
                   </span>
                 </div>
 
                 <!-- projetos em comum, do lado direito: a linha fica igual com ou sem eles -->
                 @if (person.projects.length) {
-                  <ul class="chips" [attr.aria-label]="'Projetos em comum com ' + person.name">
+                  <ul class="chips" [attr.aria-label]="'Projetos em comum com {name}' | t: { name: person.name }">
                     @for (project of visibleProjects(person); track project.id) {
                       <li class="chip" [title]="project.name + ' · ' + ownerText(project)">
                         <ng-container [ngTemplateOutlet]="chip" [ngTemplateOutletContext]="{ $implicit: project }" />
@@ -69,8 +69,9 @@
                 <button
                   type="button"
                   class="person-menu"
+                  i18n-title
                   title="Opções"
-                  [attr.aria-label]="'Opções de ' + person.name"
+                  [attr.aria-label]="'Opções de {name}' | t: { name: person.name }"
                   [disabled]="removing() !== null"
                   [cdkMenuTriggerFor]="menu"
                   [cdkMenuPosition]="menuPosition"
@@ -79,7 +80,7 @@
                 </button>
 
                 <ng-template #menu>
-                  <div class="menu" cdkMenu [attr.aria-label]="'Opções de ' + person.name">
+                  <div class="menu" cdkMenu [attr.aria-label]="'Opções de {name}' | t: { name: person.name }">
                     <button
                       type="button"
                       class="menu-item"
@@ -87,7 +88,7 @@
                       (cdkMenuItemTriggered)="confirming.set(person.requestId)"
                     >
                       <span class="material-symbols-outlined" aria-hidden="true">person_remove</span>
-                      Remover
+                      <ng-container i18n>Remover</ng-container>
                     </button>
                   </div>
                 </ng-template>
@@ -98,7 +99,7 @@
                 <ul
                   class="chips open"
                   [id]="'projects-' + person.requestId"
-                  [attr.aria-label]="'Outros projetos em comum com ' + person.name"
+                  [attr.aria-label]="'Outros projetos em comum com {name}' | t: { name: person.name }"
                 >
                   @for (project of hiddenProjects(person); track project.id) {
                     <li class="chip" [title]="project.name + ' · ' + ownerText(project)">
@@ -110,8 +111,8 @@
 
               <!-- confirmação na própria linha, pra ninguém remover sem querer -->
               @if (confirming() === person.requestId) {
-                <div class="confirm" role="group" [attr.aria-label]="'Remover ' + person.name">
-                  <p>
+                <div class="confirm" role="group" [attr.aria-label]="'Remover {name}' | t: { name: person.name }">
+                  <p i18n>
                     Remover <strong>{{ person.name }}</strong> dos seus colaboradores? Vocês também
                     saem dos projetos um do outro.
                   </p>
@@ -121,6 +122,7 @@
                       type="button"
                       class="ui-button ghost"
                       (click)="confirming.set(null)"
+                      i18n
                     >
                       Cancelar
                     </button>
@@ -128,9 +130,9 @@
                       type="button"
                       class="ui-button danger"
                       [disabled]="removing() !== null"
-                      (click)="remove(person, person.name + ' não é mais seu colaborador.')"
+                      (click)="removeCollaborator(person)"
                     >
-                      {{ removing() === person.requestId ? 'Removendo…' : 'Remover' }}
+                      {{ (removing() === person.requestId ? 'Removendo…' : 'Remover') | t }}
                     </button>
                   </div>
                 </div>
@@ -141,7 +143,7 @@
       } @else {
         <div class="empty">
           <span class="material-symbols-outlined" aria-hidden="true">group_add</span>
-          <p>
+          <p i18n>
             Você ainda não tem colaboradores. Mande o seu código pra alguém, ou digite o código da
             pessoa em "Adicione um colaborador", no menu lateral.
           </p>
@@ -151,22 +153,23 @@
       <!-- pedidos esperando resposta: só aparece quando tem algum -->
       @if (received().length || sent().length) {
         <section class="pending" aria-labelledby="collaborators-pending-title">
-          <p class="section-label" id="collaborators-pending-title">Solicitações pendentes</p>
+          <p class="section-label" id="collaborators-pending-title" i18n>Solicitações pendentes</p>
           <ul class="people" aria-live="polite">
             @for (person of received(); track person.requestId) {
               <li class="person">
                 <app-avatar [account]="person.avatar" [size]="38" />
                 <span class="person-text">
                   <span class="person-name">{{ person.name }}</span>
-                  <span class="badge">Quer colaborar</span>
-                  <span class="person-hint">Pediu em {{ formatDate(person.since) }}</span>
+                  <span class="badge" i18n>Quer colaborar</span>
+                  <span class="person-hint" i18n>Pediu em {{ formatDate(person.since) }}</span>
                 </span>
                 <span class="actions">
                   <button
                     type="button"
                     class="ui-button primary"
-                    [attr.aria-label]="'Aceitar ' + person.name"
+                    [attr.aria-label]="'Aceitar {name}' | t: { name: person.name }"
                     (click)="collab.accept(person)"
+                    i18n
                   >
                     Aceitar
                   </button>
@@ -174,8 +177,9 @@
                     type="button"
                     class="ui-button ghost"
                     [disabled]="removing() !== null"
-                    [attr.aria-label]="'Recusar ' + person.name"
-                    (click)="remove(person, 'Solicitação de ' + person.name + ' recusada.')"
+                    [attr.aria-label]="'Recusar {name}' | t: { name: person.name }"
+                    (click)="refuse(person)"
+                    i18n
                   >
                     Recusar
                   </button>
@@ -188,17 +192,17 @@
                 <app-avatar [account]="person.avatar" [size]="38" />
                 <span class="person-text">
                   <span class="person-name">{{ person.name }}</span>
-                  <span class="badge muted">Aguardando</span>
-                  <span class="person-hint">Você pediu em {{ formatDate(person.since) }}</span>
+                  <span class="badge muted" i18n>Aguardando</span>
+                  <span class="person-hint" i18n>Você pediu em {{ formatDate(person.since) }}</span>
                 </span>
                 <button
                   type="button"
                   class="ui-button ghost"
                   [disabled]="removing() !== null"
-                  [attr.aria-label]="'Cancelar solicitação para ' + person.name"
-                  (click)="remove(person, 'Solicitação para ' + person.name + ' cancelada.')"
+                  [attr.aria-label]="'Cancelar solicitação para {name}' | t: { name: person.name }"
+                  (click)="cancelRequest(person)"
                 >
-                  {{ removing() === person.requestId ? 'Cancelando…' : 'Cancelar' }}
+                  {{ (removing() === person.requestId ? 'Cancelando…' : 'Cancelar') | t }}
                 </button>
               </li>
             }
@@ -210,7 +214,7 @@
     <div class="modal-footer">
       <button type="button" class="ui-button primary" (click)="showCode()">
         <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
-        Convidar com meu código
+        <ng-container i18n>Convidar com meu código</ng-container>
       </button>
     </div>
   </div>

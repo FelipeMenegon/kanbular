@@ -13,6 +13,7 @@ import {
 import { TemplatePage, TemplateService } from '../../shared/services/template.service';
 import { TemplateCardSkeleton } from './components/template-card-skeleton/template-card-skeleton';
 import { TemplateCardComponent } from './components/template-card/template-card';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 const SEARCH_DELAY = 300;
 
@@ -36,7 +37,7 @@ function filtersOf(params: ParamMap): TemplateFilters {
 // O Marketplace: os templates do Kanbular e os que a comunidade publicou
 @Component({
   selector: 'app-marketplace',
-  imports: [FilterSelect, RouterLink, TemplateCardComponent, TemplateCardSkeleton],
+  imports: [FilterSelect, RouterLink, TemplateCardComponent, TemplateCardSkeleton, TranslatePipe],
   templateUrl: './marketplace.html',
   styleUrl: './marketplace.scss',
 })

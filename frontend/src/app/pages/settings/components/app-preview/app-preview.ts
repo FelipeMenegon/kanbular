@@ -6,21 +6,22 @@ import { Account } from '../../../../shared/services/account.service';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { AccentColor, Theme, logoSrc } from '../../../../shared/services/theme.service';
 import { MenuDraft } from '../../settings-draft';
+import { t } from '../../../../shared/i18n/translate';
 
 const ACCENT_NAMES: Record<AccentColor, string> = {
-  purple: 'roxo',
-  blue: 'azul',
-  teal: 'turquesa',
-  green: 'verde',
-  orange: 'laranja',
-  pink: 'rosa',
-  red: 'vermelho',
+  purple: t('roxo'),
+  blue: t('azul'),
+  teal: t('turquesa'),
+  green: t('verde'),
+  orange: t('laranja'),
+  pink: t('rosa'),
+  red: t('vermelho'),
 };
 
 // cartões de mentira do quadro: só a largura do título e a prioridade
 const COLUMNS = [
   {
-    title: 'A fazer',
+    title: t('A fazer'),
     cards: [
       { width: 78, priority: 'high' },
       { width: 56, priority: 'low' },
@@ -28,14 +29,14 @@ const COLUMNS = [
     ],
   },
   {
-    title: 'Fazendo',
+    title: t('Fazendo'),
     cards: [
       { width: 70, priority: 'medium' },
       { width: 48, priority: 'high' },
     ],
   },
   {
-    title: 'Concluído',
+    title: t('Concluído'),
     cards: [
       { width: 60, priority: 'low' },
       { width: 74, priority: 'low' },
@@ -81,13 +82,13 @@ export class AppPreview {
 
     const open = this.projects.active();
     if (open) {
-      sections.push({ id: 'open', title: 'Aberto', items: [open] });
+      sections.push({ id: 'open', title: t('Aberto'), items: [open] });
     }
     if (showFavorites) {
-      sections.push({ id: 'favorites', title: 'Favoritos', items: this.projects.favorites() });
+      sections.push({ id: 'favorites', title: t('Favoritos'), items: this.projects.favorites() });
     }
     if (showRecent) {
-      sections.push({ id: 'recent', title: 'Recentes', items: this.projects.recent() });
+      sections.push({ id: 'recent', title: t('Recentes'), items: this.projects.recent() });
     }
 
     const seen = new Set<number>();
@@ -102,11 +103,13 @@ export class AppPreview {
       .filter((section) => section.items.length > 0);
   });
 
-  readonly boardTitle = computed(() => this.projects.active()?.name ?? 'Meu quadro');
+  readonly boardTitle = computed(() => this.projects.active()?.name ?? t('Meu quadro'));
 
-  readonly description = computed(
-    () =>
-      `Prévia do Kanbular no tema ${this.theme() === 'dark' ? 'escuro' : 'claro'}, ` +
-      `destaque ${ACCENT_NAMES[this.accent()]}, menu ${this.collapsed() ? 'recolhido' : 'aberto'}.`,
+  readonly description = computed(() =>
+    t('Prévia do Kanbular no tema {theme}, destaque {accent}, menu {menu}.', {
+      theme: this.theme() === 'dark' ? t('escuro') : t('claro'),
+      accent: ACCENT_NAMES[this.accent()],
+      menu: this.collapsed() ? t('recolhido') : t('aberto'),
+    }),
   );
 }

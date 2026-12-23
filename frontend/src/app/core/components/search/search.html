@@ -1,6 +1,6 @@
 <div class="search" [class.expanded]="expanded()" [class.has-value]="query()">
   <!-- só aparece em telas pequenas -->
-  <button class="search-toggle" type="button" aria-label="Abrir busca" (click)="focus()">
+  <button class="search-toggle" type="button" i18n-aria-label aria-label="Abrir busca" (click)="focus()">
     <span class="material-symbols-outlined">search</span>
     @if (query()) {
       <span class="toggle-dot" aria-hidden="true"></span>
@@ -8,7 +8,7 @@
   </button>
 
   <div class="search-field">
-    <button class="back" type="button" aria-label="Fechar busca" (click)="collapse()">
+    <button class="back" type="button" i18n-aria-label aria-label="Fechar busca" (click)="collapse()">
       <span class="material-symbols-outlined">arrow_back</span>
     </button>
 
@@ -20,8 +20,8 @@
       role="combobox"
       autocomplete="off"
       spellcheck="false"
-      [placeholder]="allProjects() ? 'Procurar em todos os projetos...' : 'Procurar tarefas e projetos...'"
-      [attr.aria-label]="allProjects() ? 'Procurar projetos e tarefas de todos os projetos' : 'Procurar tarefas e projetos'"
+      [placeholder]="(allProjects() ? 'Procurar em todos os projetos...' : 'Procurar tarefas e projetos...') | t"
+      [attr.aria-label]="(allProjects() ? 'Procurar projetos e tarefas de todos os projetos' : 'Procurar tarefas e projetos') | t"
       aria-controls="search-results"
       aria-autocomplete="list"
       [attr.aria-expanded]="showDropdown()"
@@ -33,7 +33,7 @@
     />
 
     @if (query()) {
-      <button class="clear" type="button" aria-label="Limpar busca" (click)="clear()">
+      <button class="clear" type="button" i18n-aria-label aria-label="Limpar busca" (click)="clear()">
         <span class="material-symbols-outlined">close</span>
       </button>
     } @else {
@@ -42,11 +42,11 @@
   </div>
 
   @if (showDropdown()) {
-    <div class="dropdown" id="search-results" role="listbox" aria-label="Resultados da busca">
+    <div class="dropdown" id="search-results" role="listbox" i18n-aria-label aria-label="Resultados da busca">
       @if (projectResults().length || results().length) {
         @if (projectResults().length) {
           <div class="dropdown-header">
-            {{ projectTotal() }} {{ projectTotal() === 1 ? 'projeto encontrado' : 'projetos encontrados' }}
+            {{ (projectTotal() === 1 ? '{count} projeto encontrado' : '{count} projetos encontrados') | t: { count: projectTotal() } }}
           </div>
 
           @for (item of projectResults(); track item.project.id; let i = $index) {
@@ -78,16 +78,17 @@
                 </span>
               </span>
 
-              <span class="status-badge">{{ item.project.isMain ? 'Principal' : 'Projeto' }}</span>
+              <span class="status-badge">{{ (item.project.isMain ? 'Principal' : 'Projeto') | t }}</span>
             </button>
           }
         }
 
         @if (results().length) {
           <div class="dropdown-header">
-            {{ total() }} {{ total() === 1 ? 'tarefa encontrada' : 'tarefas encontradas' }}
             @if (allProjects()) {
-              em todos os projetos
+              {{ (total() === 1 ? '{count} tarefa encontrada em todos os projetos' : '{count} tarefas encontradas em todos os projetos') | t: { count: total() } }}
+            } @else {
+              {{ (total() === 1 ? '{count} tarefa encontrada' : '{count} tarefas encontradas') | t: { count: total() } }}
             }
           </div>
         }
@@ -135,31 +136,34 @@
         }
 
         <div class="dropdown-footer">
-          @if (total() > results().length) {
+          @let hidden = total() - results().length;
+          @if (hidden > 0) {
             <span>
-              +{{ total() - results().length }}
-              {{ total() - results().length === 1 ? 'tarefa' : 'tarefas' }}
-              {{ allProjects() ? 'nos projetos' : 'no quadro' }}
+              @if (allProjects()) {
+                {{ (hidden === 1 ? '+{count} tarefa nos projetos' : '+{count} tarefas nos projetos') | t: { count: hidden } }}
+              } @else {
+                {{ (hidden === 1 ? '+{count} tarefa no quadro' : '+{count} tarefas no quadro') | t: { count: hidden } }}
+              }
             </span>
           }
-          <span class="hints">
+          <span class="hints" i18n>
             <kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> abrir <kbd>esc</kbd> fechar
           </span>
         </div>
       } @else if (state() === 'searching') {
         <div class="empty" role="status">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          <p>Procurando…</p>
+          <p i18n>Procurando…</p>
         </div>
       } @else if (state() === 'failed') {
         <div class="empty" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
-          <p>Não foi possível procurar as tarefas</p>
+          <p i18n>Não foi possível procurar as tarefas</p>
         </div>
       } @else {
         <div class="empty">
           <span class="material-symbols-outlined">search_off</span>
-          <p>Nenhuma tarefa ou projeto encontrado para <strong>"{{ query() }}"</strong></p>
+          <p i18n>Nenhuma tarefa ou projeto encontrado para <strong>"{{ query() }}"</strong></p>
         </div>
       }
     </div>

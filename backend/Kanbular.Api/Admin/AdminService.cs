@@ -92,7 +92,7 @@ public class AdminService
         var emailChanged = email != user.Email;
 
         if (emailChanged && await _db.Users.AnyAsync(u => u.Email == email))
-            throw new ConflictException("Esse email já está cadastrado");
+            throw new ConflictException(T("Esse email já está cadastrado"));
 
         user.Name = request.Name!.Trim();
         user.Email = email;
@@ -134,7 +134,7 @@ public class AdminService
     public async Task RemovePhotoAsync(int id)
     {
         var user = await FindUserAsync(id);
-        if (user.PhotoId is null) throw new NotFoundException("Esta conta não tem foto.");
+        if (user.PhotoId is null) throw new NotFoundException(T("Esta conta não tem foto."));
 
         await _auth.RemovePhotoAsync(user);
         await LogAsync($"Removeu a foto da conta #{id}");
@@ -175,7 +175,7 @@ public class AdminService
     public async Task DeleteProjectAsync(int id)
     {
         var ownerId = await _db.Projects.Where(p => p.Id == id).Select(p => (int?)p.OwnerId).FirstOrDefaultAsync()
-            ?? throw new NotFoundException("Projeto não encontrado.");
+            ?? throw new NotFoundException(T("Projeto não encontrado."));
 
         await _projects.DeleteAsync(ownerId, id);
         await LogAsync($"Excluiu o projeto #{id} (da conta #{ownerId})");
@@ -212,7 +212,7 @@ public class AdminService
     {
         // oficial, não: ele voltaria sozinho quando a API subisse de novo
         var template = await _db.Templates.FirstOrDefaultAsync(t => t.Id == id && t.OwnerId != null)
-            ?? throw new NotFoundException("Template não encontrado.");
+            ?? throw new NotFoundException(T("Template não encontrado."));
         _db.Templates.Remove(template);
         await SaveAsync($"Excluiu o template #{id} (da conta #{template.OwnerId})");
     }
@@ -240,7 +240,7 @@ public class AdminService
     public async Task DeleteCommentAsync(int id)
     {
         var comment = await _db.TemplateComments.FindAsync(id)
-            ?? throw new NotFoundException("Comentário não encontrado.");
+            ?? throw new NotFoundException(T("Comentário não encontrado."));
         _db.TemplateComments.Remove(comment);
         await SaveAsync($"Excluiu o comentário #{id} (da conta #{comment.AuthorId}, no template #{comment.TemplateId})");
     }
@@ -269,26 +269,30 @@ public class AdminService
                 report.CommentId, comment == null ? null : comment.Text,
                 author.Name, author.Email);
 
+        var reports = await matches.Skip(Offset(page)).Take(PageSize).ToListAsync();
         return new PanelPage<PanelReport>(
-            await matches.Skip(Offset(page)).Take(PageSize).ToListAsync(),
+            // o que o filtro escreveu está em português; o que uma pessoa escreveu fica como está
+            reports.Select(r => r.Reason == TemplateRules.AutomaticReason
+                ? r with { Details = ModerationRules.TranslateExplanation(r.Details) }
+                : r).ToList(),
             await matches.CountAsync());
     }
 
     public async Task DismissReportAsync(int id)
     {
-        var report = await _db.TemplateReports.FindAsync(id) ?? throw new NotFoundException("Denúncia não encontrada.");
+        var report = await _db.TemplateReports.FindAsync(id) ?? throw new NotFoundException(T("Denúncia não encontrada."));
         _db.TemplateReports.Remove(report);
         await SaveAsync($"Ignorou a denúncia #{id} (do template #{report.TemplateId})");
     }
 
     // ---------- registro ----------
 
-    public Task<List<PanelLogEntry>> LogEntriesAsync() =>
-        _db.AdminLogs
-            .OrderByDescending(l => l.Id)
-            .Take(LogSize)
-            .Select(l => new PanelLogEntry(l.Id, l.At, l.Action, l.Ip))
-            .ToListAsync();
+    // gravado em português e traduzido só aqui: quem lê pode trocar de idioma depois
+    public async Task<List<PanelLogEntry>> LogEntriesAsync()
+    {
+        var logs = await _db.AdminLogs.OrderByDescending(l => l.Id).Take(LogSize).ToListAsync();
+        return logs.Select(l => new PanelLogEntry(l.Id, l.At, TranslateStored(l.Action), l.Ip)).ToList();
+    }
 
     public Task LogAsync(string action) => SaveAsync(action);
 
@@ -306,9 +310,9 @@ public class AdminService
     private async Task<User> FindUserAsync(int id)
     {
         if (id == AdminPanel.OwnerId)
-            throw new BadRequestException("Esta é a sua conta: mude ela em Configurações.");
+            throw new BadRequestException(T("Esta é a sua conta: mude ela em Configurações."));
 
-        return await _db.Users.FindAsync(id) ?? throw new NotFoundException("Conta não encontrada.");
+        return await _db.Users.FindAsync(id) ?? throw new NotFoundException(T("Conta não encontrada."));
     }
 
     // "#12" ou "12" também acha pelo número

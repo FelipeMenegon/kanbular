@@ -12,11 +12,11 @@ public static partial class ProfanityRules
 {
     // devolve a mensagem de erro, ou null se estiver tudo certo. "where": "no título"
     public static string? Validate(string? text, string where) =>
-        HasProfanity(text) ? $"Palavrões não são permitidos {where}." : null;
+        HasProfanity(text) ? T($"Palavrões não são permitidos {where}.") : null;
 
     // Só em nome: "Estuprador" não é palavrão, e um template sobre prevenção pode usar
     public static string? ValidateName(string? name, string where) =>
-        Validate(name, where) ?? (Matches(OffensiveNamesRegex(), name) ? $"Palavras ofensivas não são permitidas {where}." : null);
+        Validate(name, where) ?? (Matches(OffensiveNamesRegex(), name) ? T($"Palavras ofensivas não são permitidas {where}.") : null);
 
     public static bool HasProfanity(string? text) => Matches(WordsRegex(), text);
 

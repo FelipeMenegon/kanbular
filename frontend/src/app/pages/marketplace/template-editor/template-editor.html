@@ -1,31 +1,31 @@
 <div class="page">
   <a class="back" [routerLink]="id === null ? '/marketplace' : ['/marketplace', id]">
     <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-    {{ id === null ? 'Marketplace' : 'Voltar ao template' }}
+    {{ (id === null ? 'Marketplace' : 'Voltar ao template') | t }}
   </a>
 
   @if (state() === 'loading') {
-    <p class="state" role="status">Carregando template…</p>
+    <p class="state" role="status" i18n>Carregando template…</p>
   } @else if (state() === 'error') {
     <div class="state" role="alert">
       <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
       <div>
-        <h2>Não foi possível carregar o template</h2>
-        <p>Confira sua internet e tente de novo</p>
+        <h2 i18n>Não foi possível carregar o template</h2>
+        <p i18n>Confira sua internet e tente de novo</p>
       </div>
-      <button type="button" class="ui-button" (click)="load(id!)">Tentar de novo</button>
+      <button type="button" class="ui-button" (click)="load(id!)" i18n>Tentar de novo</button>
     </div>
   } @else {
     <header class="page-header">
       <div class="page-heading">
         <span class="page-icon material-symbols-outlined" aria-hidden="true">dashboard_customize</span>
         <div>
-          <h1>{{ id === null ? 'Novo template' : 'Editar template' }}</h1>
+          <h1>{{ (id === null ? 'Novo template' : 'Editar template') | t }}</h1>
           <p>
             {{
-              id === null
+              (id === null
                 ? 'Monte um quadro para a comunidade usar'
-                : 'Quem já usou continua com a cópia como estava'
+                : 'Quem já usou continua com a cópia como estava') | t
             }}
           </p>
         </div>
@@ -34,9 +34,9 @@
       <button type="button" class="ui-button primary publish" [disabled]="saving()" (click)="publish()">
         <span class="material-symbols-outlined" aria-hidden="true">publish</span>
         @if (saving()) {
-          Publicando…
+          <ng-container i18n>Publicando…</ng-container>
         } @else {
-          {{ id === null ? 'Publicar' : 'Salvar alterações' }}
+          {{ (id === null ? 'Publicar' : 'Salvar alterações') | t }}
         }
       </button>
     </header>
@@ -44,11 +44,12 @@
     <div class="form">
       <div class="stack">
         <label class="field">
-          <span class="label">Título</span>
+          <span class="label" i18n>Título</span>
           <input
             #titleField
             type="text"
             class="ui-input"
+            i18n-placeholder
             placeholder="Ex: Kanban para começar a mudar de vida"
             autocomplete="off"
             aria-describedby="title-error"
@@ -61,13 +62,14 @@
         </label>
 
         <label class="field">
-          <span class="label">
+          <span class="label" i18n>
             Resumo <small>{{ summary().length }}/{{ limits.summary }}</small>
           </span>
           <textarea
             #summaryField
             class="ui-input"
             rows="3"
+            i18n-placeholder
             placeholder="Para quem é e como ajuda"
             aria-describedby="summary-error"
             [attr.aria-invalid]="!!errors().summary"
@@ -80,11 +82,13 @@
 
         <!-- div, e não label: um clique na lista também contaria como clique no botão -->
         <div class="field">
-          <span class="label" aria-hidden="true">Categoria</span>
+          <span class="label" aria-hidden="true" i18n>Categoria</span>
           <app-filter-select
             field
+            i18n-label
             label="Categoria"
             icon="category"
+            i18n-placeholder
             placeholder="Escolha uma categoria"
             describedBy="category-error"
             [options]="categories"
@@ -95,7 +99,9 @@
         </div>
 
         <app-permission-toggle
+          i18n-label
           label="Permitir criar novas tarefas"
+          i18n-help
           help="Desligado, quem usa só move e edita as tarefas que vieram, e as colunas ficam fixas"
           [(checked)]="allowNewTasks"
         />
@@ -103,7 +109,7 @@
 
       <div class="stack">
         <app-cover-preview
-          [name]="title().trim() || 'Título do template'"
+          [name]="title().trim() || ('Título do template' | t)"
           [color]="color()"
           [coverStyle]="style()"
           [tasks]="taskCounts()"
@@ -115,19 +121,19 @@
     <section class="board-section" aria-labelledby="board-title">
       <div class="board-heading">
         <div>
-          <h2 id="board-title">Quadro</h2>
-          <p>Arraste as tarefas para mudar a ordem. Clique em uma para escrever os detalhes</p>
+          <h2 id="board-title" i18n>Quadro</h2>
+          <p i18n>Arraste as tarefas para mudar a ordem. Clique em uma para escrever os detalhes</p>
         </div>
         <!-- fora do quadro: no fim das colunas ele ficaria escondido pela rolagem -->
         <button
           type="button"
           class="ui-button add-column"
           [disabled]="!canAddColumn()"
-          [title]="canAddColumn() ? '' : 'O template já tem ' + maxColumns + ' colunas'"
+          [title]="canAddColumn() ? '' : ('O template já tem {count} colunas' | t: { count: maxColumns })"
           (click)="addColumn()"
         >
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          Adicionar coluna
+          <ng-container i18n>Adicionar coluna</ng-container>
         </button>
       </div>
       @if (errors().columns; as error) {
@@ -140,7 +146,7 @@
           <section
             class="column"
             cdkDropList
-            [attr.aria-label]="column.name || 'Coluna sem nome'"
+            [attr.aria-label]="column.name || ('Coluna sem nome' | t)"
             [cdkDropListData]="column.id"
             (cdkDropListDropped)="drop($event)"
           >
@@ -149,7 +155,9 @@
                 #nameField
                 type="text"
                 class="ui-input"
+                i18n-placeholder
                 placeholder="Nome da coluna"
+                i18n-aria-label
                 aria-label="Nome da coluna"
                 autocomplete="off"
                 [attr.data-name]="column.id"
@@ -162,8 +170,9 @@
                 <button
                   type="button"
                   class="ui-button ghost"
+                  i18n-title
                   title="Mover para a esquerda"
-                  [attr.aria-label]="'Mover coluna ' + column.name + ' para a esquerda'"
+                  [attr.aria-label]="'Mover coluna {name} para a esquerda' | t: { name: column.name }"
                   [attr.data-move]="column.id + ':-1'"
                   [disabled]="$first"
                   (click)="moveColumn(column.id, -1)"
@@ -173,8 +182,9 @@
                 <button
                   type="button"
                   class="ui-button ghost"
+                  i18n-title
                   title="Mover para a direita"
-                  [attr.aria-label]="'Mover coluna ' + column.name + ' para a direita'"
+                  [attr.aria-label]="'Mover coluna {name} para a direita' | t: { name: column.name }"
                   [attr.data-move]="column.id + ':1'"
                   [disabled]="$last"
                   (click)="moveColumn(column.id, 1)"
@@ -184,8 +194,8 @@
                 <button
                   type="button"
                   class="ui-button ghost"
-                  [title]="columns().length === 1 ? 'O template precisa ter uma coluna' : 'Excluir coluna'"
-                  [attr.aria-label]="'Excluir coluna ' + column.name"
+                  [title]="(columns().length === 1 ? 'O template precisa ter uma coluna' : 'Excluir coluna') | t"
+                  [attr.aria-label]="'Excluir coluna {name}' | t: { name: column.name }"
                   [disabled]="columns().length === 1"
                   (click)="askDeleteColumn(column)"
                 >
@@ -201,7 +211,7 @@
                 cdkDrag
                 [cdkDragData]="task"
                 [cdkDragStartDelay]="dragStartDelay"
-                [attr.aria-label]="'Editar tarefa ' + task.title"
+                [attr.aria-label]="'Editar tarefa {title}' | t: { title: task.title }"
                 (pointerdown)="onTaskPointerDown()"
                 (cdkDragStarted)="onDragStarted()"
                 (click)="openTask(task, column.id)"
@@ -215,7 +225,9 @@
                 #taskField
                 type="text"
                 class="ui-input"
+                i18n-placeholder
                 placeholder="Título da tarefa"
+                i18n-aria-label
                 aria-label="Título da nova tarefa. Enter adiciona"
                 autocomplete="off"
                 data-new-task
@@ -229,11 +241,11 @@
                 type="button"
                 class="ui-button ghost add-task"
                 [disabled]="!canAddTask()"
-                [title]="canAddTask() ? '' : 'O template já tem ' + limits.tasks + ' tarefas'"
+                [title]="canAddTask() ? '' : ('O template já tem {count} tarefas' | t: { count: limits.tasks })"
                 (click)="startAdding(column.id)"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">add</span>
-                Adicionar tarefa
+                <ng-container i18n>Adicionar tarefa</ng-container>
               </button>
             }
           </section>
@@ -256,24 +268,30 @@
 
 @if (deletingColumn(); as column) {
   <app-dialog
+    i18n-heading
     heading="Excluir coluna"
     [subtitle]="column.name"
+    i18n-action
     action="Excluir"
     [danger]="true"
     (confirmed)="deleteColumn(column)"
     (closed)="deletingColumn.set(null)"
   >
     <p>
-      {{ column.tasks.length === 1 ? 'A tarefa dela sai' : 'As ' + column.tasks.length + ' tarefas dela saem' }}
-      do template junto.
+      {{
+        column.tasks.length === 1 ? ('A tarefa dela sai do template junto.' | t) : ('As {count} tarefas dela saem do template junto.' | t: { count: column.tasks.length })
+      }}
     </p>
   </app-dialog>
 }
 
 @if (leaving()) {
   <app-dialog
+    i18n-heading
     heading="Sair sem publicar?"
+    i18n-subtitle
     subtitle="O que você mudou aqui será perdido"
+    i18n-action="editor|"
     action="Sair"
     [danger]="true"
     (confirmed)="answerLeave(true)"

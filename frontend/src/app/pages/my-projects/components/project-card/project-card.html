@@ -1,7 +1,7 @@
 <button
   type="button"
   class="board-open"
-  [attr.aria-label]="'Abrir projeto ' + project().name"
+  [attr.aria-label]="'Abrir projeto {name}' | t: { name: project().name }"
   (click)="opened.emit()"
 >
   <span class="board-name">{{ project().name }}</span>
@@ -9,7 +9,7 @@
   @if (active()) {
     <span class="board-badge">
       <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-      Aberto
+      <ng-container i18n>Aberto</ng-container>
     </span>
   }
 </button>
@@ -19,8 +19,9 @@
     <button
       type="button"
       class="board-action"
+      i18n-title
       title="Editar projeto"
-      [attr.aria-label]="'Editar projeto ' + project().name"
+      [attr.aria-label]="'Editar projeto {name}' | t: { name: project().name }"
       (click)="edited.emit()"
     >
       <span class="material-symbols-outlined" aria-hidden="true">edit</span>
@@ -31,8 +32,9 @@
     <button
       type="button"
       class="board-action"
+      i18n-title
       title="Excluir projeto"
-      [attr.aria-label]="'Excluir projeto ' + project().name"
+      [attr.aria-label]="'Excluir projeto {name}' | t: { name: project().name }"
       (click)="confirming.set(true)"
     >
       <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -44,9 +46,9 @@
     type="button"
     class="board-action star"
     [class.on]="project().favorite"
-    [title]="project().favorite ? 'Remover dos favoritos' : 'Favoritar'"
+    [title]="(project().favorite ? 'Remover dos favoritos' : 'Favoritar') | t"
     [attr.aria-pressed]="project().favorite"
-    [attr.aria-label]="'Favoritar ' + project().name"
+    [attr.aria-label]="'Favoritar {name}' | t: { name: project().name }"
     (click)="favoriteToggled.emit()"
   >
     <!-- estrela própria, com pontas arredondadas (a da fonte é muito pontuda) -->
@@ -63,8 +65,8 @@
     type="button"
     class="board-members"
     aria-haspopup="dialog"
-    [title]="'Compartilhado com ' + memberNames()"
-    [attr.aria-label]="'Ver colaboradores de ' + project().name + ': ' + memberNames()"
+    [title]="'Compartilhado com {names}' | t: { names: memberNames() }"
+    [attr.aria-label]="'Ver colaboradores de {name}: {names}' | t: { name: project().name, names: memberNames() }"
     (click)="membersOpened.emit()"
   >
     @for (person of faces(); track person.userId) {
@@ -88,8 +90,9 @@
     type="button"
     class="board-members"
     aria-haspopup="dialog"
+    i18n-title
     title="Convidar pessoas"
-    [attr.aria-label]="'Convidar pessoas para ' + project().name"
+    [attr.aria-label]="'Convidar pessoas para {name}' | t: { name: project().name }"
     (click)="membersOpened.emit()"
   >
     <span class="board-members-more invite material-symbols-outlined" aria-hidden="true">person_add</span>
@@ -97,12 +100,12 @@
 }
 
 @if (confirming()) {
-  <div class="board-confirm" role="alertdialog" aria-label="Confirmar exclusão">
-    <p>Excluir <strong>{{ project().name }}</strong>?</p>
+  <div class="board-confirm" role="alertdialog" i18n-aria-label aria-label="Confirmar exclusão">
+    <p i18n>Excluir <strong>{{ project().name }}</strong>?</p>
 
     <div class="confirm-buttons">
-      <button type="button" class="confirm-cancel" (click)="confirming.set(false)">Cancelar</button>
-      <button type="button" class="confirm-delete" (click)="removed.emit()">Excluir</button>
+      <button type="button" class="confirm-cancel" (click)="confirming.set(false)" i18n>Cancelar</button>
+      <button type="button" class="confirm-delete" (click)="removed.emit()" i18n>Excluir</button>
     </div>
   </div>
 }

@@ -22,8 +22,8 @@
         type="button"
         class="view-toggle"
         [attr.aria-pressed]="showTable()"
-        [attr.aria-label]="showTable() ? 'Ver gráfico' : 'Ver tabela'"
-        [title]="showTable() ? 'Ver gráfico' : 'Ver tabela'"
+        [attr.aria-label]="(showTable() ? 'Ver gráfico' : 'Ver tabela') | t"
+        [title]="(showTable() ? 'Ver gráfico' : 'Ver tabela') | t"
         (click)="showTable.set(!showTable())"
       >
         <span class="material-symbols-outlined" aria-hidden="true">{{

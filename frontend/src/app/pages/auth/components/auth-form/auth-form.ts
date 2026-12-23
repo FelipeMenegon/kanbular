@@ -13,6 +13,8 @@ import {
   HAS_SPECIAL,
   PASSWORD_MIN,
 } from '../../auth-form.model';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 // só o tempo de ver o último card chegar em Concluído no quadro ao lado
 const CELEBRATE_MS = 400;
@@ -20,21 +22,21 @@ const CELEBRATE_MS = 400;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const STATUS: Record<string, string> = {
-  send: 'Enviando seus dados…',
-  session: 'Abrindo seus quadros…',
-  done: 'Tudo certo. Entrando…',
+  send: t('Enviando seus dados…'),
+  session: t('Abrindo seus quadros…'),
+  done: t('Tudo certo. Entrando…'),
 };
 
 // a API devolve pra /login?google=... quando o login com Google não deu certo
 const GOOGLE_ERRORS: Record<string, string> = {
-  indisponivel: 'O login com Google ainda não foi configurado no servidor.',
-  erro: 'Não foi possível entrar com o Google. Tente de novo.',
-  bloqueada: `Esta conta está bloqueada. Fale com o suporte: ${CONTACT_EMAIL}`,
+  indisponivel: t('O login com Google ainda não foi configurado no servidor.'),
+  erro: t('Não foi possível entrar com o Google. Tente de novo.'),
+  bloqueada: t('Esta conta está bloqueada. Fale com o suporte: {email}', { email: CONTACT_EMAIL }),
 };
 
 @Component({
   selector: 'app-auth-form',
-  imports: [FormField, Captcha, RouterLink],
+  imports: [FormField, Captcha, RouterLink, TranslatePipe],
   templateUrl: './auth-form.html',
   styleUrl: './auth-form.scss',
 })
@@ -115,7 +117,7 @@ export class AuthForm {
 
       // o widget ainda não confirmou (ou a pessoa ainda não marcou a caixinha)
       if (this.captchaEnabled && !captchaToken) {
-        this.error.set('Confirme que você não é um robô e tente de novo.');
+        this.error.set(t('Confirme que você não é um robô e tente de novo.'));
         return undefined;
       }
 
@@ -132,7 +134,7 @@ export class AuthForm {
         await this.router.navigateByUrl('/my-projects');
       } catch (error) {
         this.error.set(
-          error instanceof AuthError ? error.message : 'Algo deu errado. Tente de novo.',
+          error instanceof AuthError ? error.message : t('Algo deu errado. Tente de novo.'),
         );
         // cada token do captcha vale uma tentativa só: pede outro
         this.captcha()?.reset();

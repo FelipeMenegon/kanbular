@@ -21,19 +21,19 @@ public static class AuthRules
     // devolve a mensagem de erro, ou null se estiver tudo certo
     public static string? ValidateName(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "Nome é obrigatório";
-        if (name.Trim().Length > NameMaxLength) return $"Nome pode ter no máximo {NameMaxLength} caracteres";
-        return SpamRules.ValidateNoAds(name, "no nome") ?? ProfanityRules.ValidateName(name, "no nome");
+        if (string.IsNullOrWhiteSpace(name)) return T("Nome é obrigatório");
+        if (name.Trim().Length > NameMaxLength) return T($"Nome pode ter no máximo {NameMaxLength} caracteres");
+        return SpamRules.ValidateNoAds(name, T("no nome")) ?? ProfanityRules.ValidateName(name, T("no nome"));
     }
 
     // devolve a mensagem de erro, ou null se estiver tudo certo
     public static string? ValidateEmail(string? email)
     {
-        if (string.IsNullOrWhiteSpace(email)) return "Email é obrigatório";
+        if (string.IsNullOrWhiteSpace(email)) return T("Email é obrigatório");
 
         var normalized = NormalizeEmail(email);
-        if (normalized.Length > EmailMaxLength) return $"Email pode ter no máximo {EmailMaxLength} caracteres";
-        if (!new EmailAddressAttribute().IsValid(normalized)) return "Email inválido";
+        if (normalized.Length > EmailMaxLength) return T($"Email pode ter no máximo {EmailMaxLength} caracteres");
+        if (!new EmailAddressAttribute().IsValid(normalized)) return T("Email inválido");
 
         return null;
     }
@@ -41,12 +41,12 @@ public static class AuthRules
     // devolve a mensagem de erro, ou null se estiver tudo certo
     public static string? ValidatePassword(string? password)
     {
-        if (string.IsNullOrWhiteSpace(password)) return "Senha é obrigatória";
-        if (password.Length < PasswordMinLength) return $"Senha deve ter pelo menos {PasswordMinLength} caracteres";
-        if (password.Length > PasswordMaxLength) return $"Senha pode ter no máximo {PasswordMaxLength} caracteres";
-        if (!password.Any(char.IsDigit)) return "Senha precisa ter pelo menos um número";
+        if (string.IsNullOrWhiteSpace(password)) return T("Senha é obrigatória");
+        if (password.Length < PasswordMinLength) return T($"Senha deve ter pelo menos {PasswordMinLength} caracteres");
+        if (password.Length > PasswordMaxLength) return T($"Senha pode ter no máximo {PasswordMaxLength} caracteres");
+        if (!password.Any(char.IsDigit)) return T("Senha precisa ter pelo menos um número");
         if (!password.Any(c => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c)))
-            return "Senha precisa ter pelo menos um caractere especial";
+            return T("Senha precisa ter pelo menos um caractere especial");
 
         return null;
     }
@@ -60,23 +60,23 @@ public static class AuthRules
     {
         if (ValidateName(name) is { } nameError) return nameError;
         if (displayName?.Trim().Length > DisplayNameMaxLength)
-            return $"Nome público pode ter no máximo {DisplayNameMaxLength} caracteres";
+            return T($"Nome público pode ter no máximo {DisplayNameMaxLength} caracteres");
         if (pronouns?.Trim().Length > PronounsMaxLength)
-            return $"Pronomes podem ter no máximo {PronounsMaxLength} caracteres";
+            return T($"Pronomes podem ter no máximo {PronounsMaxLength} caracteres");
         if (jobTitle?.Trim().Length > JobTitleMaxLength)
-            return $"Cargo pode ter no máximo {JobTitleMaxLength} caracteres";
+            return T($"Cargo pode ter no máximo {JobTitleMaxLength} caracteres");
 
-        return SpamRules.ValidateNoAds(displayName, "no nome público")
-            ?? ProfanityRules.ValidateName(displayName, "no nome público")
-            ?? ProfanityRules.Validate(pronouns, "nos pronomes")
-            ?? ProfanityRules.Validate(jobTitle, "no cargo");
+        return SpamRules.ValidateNoAds(displayName, T("no nome público"))
+            ?? ProfanityRules.ValidateName(displayName, T("no nome público"))
+            ?? ProfanityRules.Validate(pronouns, T("nos pronomes"))
+            ?? ProfanityRules.Validate(jobTitle, T("no cargo"));
     }
 
     // nome da conta nova criada pelo Google: o nome que o Google mandou ou,
     // se não veio ou não pode, a parte do e-mail antes do @ (cortado no tamanho máximo)
     public static string NameFromGoogle(string? googleName, string email)
     {
-        var name = new[] { googleName?.Trim(), email.Split('@')[0], "Usuário" }.First(n =>
+        var name = new[] { googleName?.Trim(), email.Split('@')[0], T("Usuário") }.First(n =>
             !string.IsNullOrEmpty(n) && SpamRules.ValidateNoAds(n, "") is null && ProfanityRules.ValidateName(n, "") is null)!;
         return TextRules.Cut(name, NameMaxLength);
     }

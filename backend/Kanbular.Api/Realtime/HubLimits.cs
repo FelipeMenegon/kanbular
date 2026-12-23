@@ -23,7 +23,7 @@ public sealed class HubLimits : IHubFilter, IDisposable
         HubInvocationContext context, Func<HubInvocationContext, ValueTask<object?>> next)
     {
         using var lease = _limiter.AttemptAcquire(context.Context.User!.GetUserId());
-        if (!lease.IsAcquired) throw new HubException("Muitos pedidos seguidos. Espere um minuto.");
+        if (!lease.IsAcquired) throw new HubException(T("Muitos pedidos seguidos. Espere um minuto."));
         return await next(context);
     }
 

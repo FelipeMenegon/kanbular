@@ -9,6 +9,7 @@ import { apiMessage } from './collaboration.service';
 import { ProjectService } from './project.service';
 import { RealtimeService } from './realtime.service';
 import { ToastService } from './toast.service';
+import { t } from '../i18n/translate';
 
 type Person = { userId: number; name: string };
 
@@ -48,8 +49,8 @@ export class ProjectPeopleService {
     return this.answer(
       invite,
       this.http.post(`${API_URL}/invites/${invite.id}/accept`, {}),
-      `Você entrou em ${invite.projectName}.`,
-      'Não foi possível aceitar o convite.',
+      t('Você entrou em {project}.', { project: invite.projectName }),
+      t('Não foi possível aceitar o convite.'),
     );
   }
 
@@ -57,8 +58,8 @@ export class ProjectPeopleService {
     return this.answer(
       invite,
       this.http.delete(`${API_URL}/invites/${invite.id}`),
-      `Convite para ${invite.projectName} recusado.`,
-      'Não foi possível recusar o convite.',
+      t('Convite para {project} recusado.', { project: invite.projectName }),
+      t('Não foi possível recusar o convite.'),
     );
   }
 
@@ -76,16 +77,16 @@ export class ProjectPeopleService {
   invite(project: Project, person: Person) {
     return this.change(
       this.http.post(`${API_URL}/projects/${project.id}/invites`, { userId: person.userId }),
-      `Convite enviado para ${person.name}.`,
-      'Não foi possível enviar o convite.',
+      t('Convite enviado para {name}.', { name: person.name }),
+      t('Não foi possível enviar o convite.'),
     );
   }
 
   cancelInvite(invite: PendingInvite) {
     return this.change(
       this.http.delete(`${API_URL}/invites/${invite.id}`),
-      `Convite para ${invite.name} cancelado.`,
-      'Não foi possível cancelar o convite.',
+      t('Convite para {name} cancelado.', { name: invite.name }),
+      t('Não foi possível cancelar o convite.'),
     );
   }
 
@@ -93,8 +94,8 @@ export class ProjectPeopleService {
   savePermissions(project: Project, person: Person, permissions: MemberPermissions) {
     return this.change(
       this.http.put(`${this.memberUrl(project, person.userId)}/permissions`, permissions),
-      `Permissões de ${person.name} atualizadas.`,
-      'Não foi possível salvar as permissões.',
+      t('Permissões de {name} atualizadas.', { name: person.name }),
+      t('Não foi possível salvar as permissões.'),
     );
   }
 
@@ -102,8 +103,8 @@ export class ProjectPeopleService {
   remove(project: Project, person: Person) {
     return this.change(
       this.http.delete(this.memberUrl(project, person.userId)),
-      `${person.name} saiu do projeto.`,
-      'Não foi possível remover do projeto.',
+      t('{name} saiu do projeto.', { name: person.name }),
+      t('Não foi possível remover do projeto.'),
     );
   }
 
@@ -111,8 +112,8 @@ export class ProjectPeopleService {
   makeOwner(project: Project, person: Person) {
     return this.change(
       this.http.put(`${API_URL}/projects/${project.id}/owner`, { userId: person.userId }),
-      `${person.name} agora é quem cuida de ${project.name}.`,
-      'Não foi possível passar o projeto.',
+      t('{name} agora é quem cuida de {project}.', { name: person.name, project: project.name }),
+      t('Não foi possível passar o projeto.'),
     );
   }
 
@@ -122,8 +123,8 @@ export class ProjectPeopleService {
     this.projects.forget(project.id);
     return this.change(
       this.http.delete(this.memberUrl(project, 'me')),
-      `Você saiu de ${project.name}.`,
-      'Não foi possível sair do projeto.',
+      t('Você saiu de {project}.', { project: project.name }),
+      t('Não foi possível sair do projeto.'),
     );
   }
 

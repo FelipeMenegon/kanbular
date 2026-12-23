@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Threading.RateLimiting;
 using Kanbular.Api.Admin;
 using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Localization;
 using Kanbular.Api.Realtime;
 using Kanbular.Api.Rules;
 using Kanbular.Api.Services;
@@ -11,6 +13,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
@@ -315,7 +318,24 @@ if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuratio
     app.Logger.LogWarning("{Setting} não configurada: o filtro de conteúdo está desligado.", ContentModerator.KeySetting);
 }
 
-// o primeiro da fila: assim ele pega o erro de qualquer etapa que vem depois
+// O idioma das mensagens (ver Localization/Texts.cs): o ?lang= da URL ou o cabeçalho
+// Accept-Language, que o front manda com o idioma do site. Só o idioma dos textos muda; os
+// números e as datas seguem o servidor. Antes do tratador de erros: é ele que escreve a
+// maioria das mensagens.
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(Texts.DefaultLanguage);
+app.UseRequestLocalization(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(CultureInfo.CurrentCulture, CultureInfo.GetCultureInfo(Texts.DefaultLanguage));
+    options.SupportedCultures = null;
+    options.AddSupportedUICultures(Texts.Languages);
+    options.RequestCultureProviders =
+    [
+        new QueryStringRequestCultureProvider { QueryStringKey = "lang", UIQueryStringKey = "lang" },
+        new AcceptLanguageHeaderRequestCultureProvider(),
+    ];
+});
+
+// logo no começo: assim ele pega o erro de qualquer etapa que vem depois
 app.UseExceptionHandler();
 
 // Cabeçalhos de segurança em TODA resposta. Um "middleware" é um passo no meio

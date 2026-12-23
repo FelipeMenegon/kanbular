@@ -9,6 +9,8 @@ import { MenuSettings } from './components/menu-settings/menu-settings';
 import { NotificationSettings } from './components/notification-settings/notification-settings';
 import { ShortcutSettings } from './components/shortcut-settings/shortcut-settings';
 import { SettingsDraft, SettingsSection } from './settings-draft';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { t } from '../../shared/i18n/translate';
 
 interface SectionLink {
   id: SettingsSection;
@@ -20,39 +22,39 @@ interface SectionLink {
 const SECTIONS: SectionLink[] = [
   {
     id: 'account',
-    label: 'Perfil',
+    label: t('Perfil'),
     icon: 'person',
-    description: 'Sua foto, a cor do avatar e as suas preferências',
+    description: t('Sua foto, a cor do avatar e as suas preferências'),
   },
   {
     id: 'appearance',
-    label: 'Aparência',
+    label: t('Aparência'),
     icon: 'palette',
-    description: 'Tema claro ou escuro, cor de destaque e animações',
+    description: t('Tema claro ou escuro, cor de destaque, idioma e animações'),
   },
   {
     id: 'menu',
-    label: 'Menu lateral',
+    label: t('Menu lateral'),
     icon: 'side_navigation',
-    description: 'Ordem dos itens e atalhos de projetos',
+    description: t('Ordem dos itens e atalhos de projetos'),
   },
   {
     id: 'manage',
-    label: 'Gerenciar conta',
+    label: t('Gerenciar conta'),
     icon: 'manage_accounts',
-    description: 'Seus dados, e-mail, senha, cookies e onde você está conectado',
+    description: t('Seus dados, e-mail, senha, cookies e onde você está conectado'),
   },
   {
     id: 'notifications',
-    label: 'Notificações',
+    label: t('Notificações'),
     icon: 'notifications',
-    description: 'O que te avisar sobre os quadros',
+    description: t('O que te avisar sobre os quadros'),
   },
   {
     id: 'shortcuts',
-    label: 'Atalhos',
+    label: t('Atalhos'),
     icon: 'keyboard',
-    description: 'Teclas pra fazer tudo mais rápido',
+    description: t('Teclas pra fazer tudo mais rápido'),
   },
 ];
 
@@ -66,6 +68,7 @@ const SECTIONS: SectionLink[] = [
     MenuSettings,
     NotificationSettings,
     ShortcutSettings,
+    TranslatePipe,
   ],
   providers: [SettingsDraft],
   templateUrl: './settings.html',

@@ -12,7 +12,7 @@ namespace Kanbular.Api.Services;
 // e a lista de quem colabora com quem.
 public class CollaborationService
 {
-    private const string CodeNotFound = "Nenhum usuário com esse código";
+    private static string CodeNotFound => T("Nenhum usuário com esse código");
 
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
@@ -94,10 +94,10 @@ public class CollaborationService
         if (existing is not null)
         {
             if (existing.AcceptedAt is not null)
-                throw new ConflictException($"Você e {name} já são colaboradores");
+                throw new ConflictException(T($"Você e {name} já são colaboradores"));
 
             if (existing.RequesterId == userId)
-                throw new ConflictException($"Você já enviou uma solicitação para {name}");
+                throw new ConflictException(T($"Você já enviou uma solicitação para {name}"));
 
             // a outra pessoa já tinha pedido: os dois querem, então aceita
             existing.AcceptedAt = DateTime.UtcNow;
@@ -131,7 +131,7 @@ public class CollaborationService
     {
         var request = await _db.Collaborations.FirstOrDefaultAsync(c =>
             c.Id == requestId && c.AddresseeId == userId && c.AcceptedAt == null)
-            ?? throw new NotFoundException("Solicitação não encontrada");
+            ?? throw new NotFoundException(T("Solicitação não encontrada"));
 
         request.AcceptedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
@@ -146,7 +146,7 @@ public class CollaborationService
     {
         var request = await _db.Collaborations.FirstOrDefaultAsync(c =>
             c.Id == requestId && (c.RequesterId == userId || c.AddresseeId == userId))
-            ?? throw new NotFoundException("Solicitação não encontrada");
+            ?? throw new NotFoundException(T("Solicitação não encontrada"));
 
         _db.Collaborations.Remove(request);
 
@@ -284,7 +284,7 @@ public class CollaborationService
     }
 
     private async Task<User> FindUserAsync(int userId) =>
-        await _db.Users.FindAsync(userId) ?? throw new UnauthorizedException("A conta não existe mais.");
+        await _db.Users.FindAsync(userId) ?? throw new UnauthorizedException(T("A conta não existe mais."));
 
     // o dono do código (que não pode ser a própria pessoa)
     private async Task<User> FindByCodeAsync(int userId, string? code)
@@ -295,7 +295,7 @@ public class CollaborationService
         var target = await _db.Users.FirstOrDefaultAsync(u => u.CollabCode == normalized)
             ?? throw new NotFoundException(CodeNotFound);
 
-        if (target.Id == userId) throw new BadRequestException("Esse é o seu próprio código");
+        if (target.Id == userId) throw new BadRequestException(T("Esse é o seu próprio código"));
 
         return target;
     }

@@ -49,13 +49,13 @@ public static class AttachmentRules
         fileName = TextRules.WithoutControls(Path.GetFileName(uploadedName));
         contentType = "";
 
-        if (size == 0) return "Arquivo vazio.";
-        if (size > MaxFileSize) return $"O arquivo passa de {MaxFileSize / 1024 / 1024} MB.";
+        if (size == 0) return T("Arquivo vazio.");
+        if (size > MaxFileSize) return T($"O arquivo passa de {MaxFileSize / 1024 / 1024} MB.");
         if (!AllowedTypes.TryGetValue(Path.GetExtension(fileName), out var type))
-            return "Tipo de arquivo não permitido.";
+            return T("Tipo de arquivo não permitido.");
 
         contentType = type;
-        return ProfanityRules.Validate(fileName, "no nome do arquivo");
+        return ProfanityRules.Validate(fileName, T("no nome do arquivo"));
     }
 
     // Confere o começo do arquivo (a "assinatura" de cada formato): trocar o nome

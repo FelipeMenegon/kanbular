@@ -1,3 +1,5 @@
+import { locale, t } from '../i18n/translate';
+
 // regras dos anexos: os mesmos valores ficam na API (Models/AttachmentRules.cs)
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB por arquivo
 export const MAX_FILES_PER_TASK = 5;
@@ -26,13 +28,13 @@ export function isImage(fileName: string) {
 // devolve a mensagem de erro, ou null se o arquivo pode ser anexado
 export function validateFile(file: File): string | null {
   if (!ALLOWED_EXTENSIONS.includes(extensionOf(file.name))) {
-    return `"${file.name}": tipo de arquivo não permitido`;
+    return t('"{name}": tipo de arquivo não permitido', { name: file.name });
   }
   if (file.size === 0) {
-    return `"${file.name}" está vazio`;
+    return t('"{name}" está vazio', { name: file.name });
   }
   if (file.size > MAX_FILE_SIZE) {
-    return `"${file.name}" passa de ${formatSize(MAX_FILE_SIZE)}`;
+    return t('"{name}" passa de {size}', { name: file.name, size: formatSize(MAX_FILE_SIZE) });
   }
   return null;
 }
@@ -42,7 +44,7 @@ export function validateFile(file: File): string | null {
 export function filesErrorMessage(errors: string[]) {
   return errors.length === 1
     ? errors[0]
-    : `${errors.length} arquivos não foram anexados. ${errors[0]}`;
+    : t('{count} arquivos não foram anexados. {reason}', { count: errors.length, reason: errors[0] });
 }
 
 // prints colados chegam todos como "image.png": dá um nome que dá pra distinguir
@@ -54,13 +56,15 @@ export function renamePastedImage(file: File, index: number) {
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
   const suffix = index > 0 ? `-${index + 1}` : '';
 
-  return new File([file], `imagem_${stamp}${suffix}.${extensionOf(file.name)}`, { type: file.type });
+  return new File([file], `${t('imagem')}_${stamp}${suffix}.${extensionOf(file.name)}`, { type: file.type });
 }
+
+const megabytes = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
 export function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace('.0', '')} MB`;
+  return `${megabytes.format(bytes / 1024 / 1024)} MB`;
 }
 
 // ícone (material symbols) e cor de cada tipo de arquivo

@@ -42,25 +42,25 @@ public static partial class TemplateRules
     // devolve a mensagem de erro, ou null se estiver tudo certo
     public static string? Validate(SaveTemplateRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Title)) return "Dê um título ao template.";
-        if (request.Title.Trim().Length > MaxTitleLength) return $"O título pode ter até {MaxTitleLength} caracteres.";
-        if (string.IsNullOrWhiteSpace(request.Summary)) return "Conte em poucas palavras para que serve o template.";
+        if (string.IsNullOrWhiteSpace(request.Title)) return T("Dê um título ao template.");
+        if (request.Title.Trim().Length > MaxTitleLength) return T($"O título pode ter até {MaxTitleLength} caracteres.");
+        if (string.IsNullOrWhiteSpace(request.Summary)) return T("Conte em poucas palavras para que serve o template.");
         if (request.Summary.Trim().Length > MaxSummaryLength)
-            return $"O resumo pode ter até {MaxSummaryLength} caracteres.";
-        if ((SpamRules.ValidateNoAds(request.Title, "no título")
-                ?? SpamRules.ValidateNoAds(request.Summary, "no resumo")
-                ?? ProfanityRules.Validate(request.Title, "no título")
-                ?? ProfanityRules.Validate(request.Summary, "no resumo")) is { } textError) return textError;
-        if (!Categories.Contains(request.Category)) return "Categoria inválida.";
-        if (!ProjectRules.Colors.Contains(request.Color)) return "Cor inválida.";
-        if (!ProjectRules.Styles.Contains(request.Style)) return "Estilo inválido.";
+            return T($"O resumo pode ter até {MaxSummaryLength} caracteres.");
+        if ((SpamRules.ValidateNoAds(request.Title, T("no título"))
+                ?? SpamRules.ValidateNoAds(request.Summary, T("no resumo"))
+                ?? ProfanityRules.Validate(request.Title, T("no título"))
+                ?? ProfanityRules.Validate(request.Summary, T("no resumo"))) is { } textError) return textError;
+        if (!Categories.Contains(request.Category)) return T("Categoria inválida.");
+        if (!ProjectRules.Colors.Contains(request.Color)) return T("Cor inválida.");
+        if (!ProjectRules.Styles.Contains(request.Style)) return T("Estilo inválido.");
 
         var columns = request.Columns;
-        if (columns.Count == 0) return "O template precisa ter pelo menos uma coluna.";
-        if (columns.Count > ColumnRules.MaxColumns) return $"Um template pode ter até {ColumnRules.MaxColumns} colunas.";
+        if (columns.Count == 0) return T("O template precisa ter pelo menos uma coluna.");
+        if (columns.Count > ColumnRules.MaxColumns) return T($"Um template pode ter até {ColumnRules.MaxColumns} colunas.");
         // o JSON pode trazer null no lugar de uma coluna ou tarefa
-        if (columns.Any(c => c?.Tasks is null || c.Tasks.Any(t => t is null))) return "Template inválido.";
-        if (columns.Sum(c => c.Tasks.Count) > MaxTasks) return $"Um template pode ter até {MaxTasks} tarefas.";
+        if (columns.Any(c => c?.Tasks is null || c.Tasks.Any(t => t is null))) return T("Template inválido.");
+        if (columns.Sum(c => c.Tasks.Count) > MaxTasks) return T($"Um template pode ter até {MaxTasks} tarefas.");
 
         foreach (var column in columns)
         {
@@ -71,8 +71,8 @@ public static partial class TemplateRules
                 // "" e não null: aqui os dois campos são obrigatórios
                 if (TaskRules.Validate(task.Title ?? "", task.Priority ?? "") is { } taskError) return taskError;
                 if ((task.Description ?? "").Length > MaxDescriptionLength)
-                    return $"A descrição da tarefa pode ter até {MaxDescriptionLength} caracteres.";
-                if (ProfanityRules.Validate(task.Description, "na descrição da tarefa") is { } wordError) return wordError;
+                    return T($"A descrição da tarefa pode ter até {MaxDescriptionLength} caracteres.");
+                if (ProfanityRules.Validate(task.Description, T("na descrição da tarefa")) is { } wordError) return wordError;
             }
         }
 
@@ -81,16 +81,16 @@ public static partial class TemplateRules
 
     public static string? ValidateComment(string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return "Escreva um comentário.";
-        if (text.Trim().Length > MaxCommentLength) return $"O comentário pode ter até {MaxCommentLength} caracteres.";
-        return SpamRules.ValidateNoAds(text, "nos comentários") ?? ProfanityRules.Validate(text, "nos comentários");
+        if (string.IsNullOrWhiteSpace(text)) return T("Escreva um comentário.");
+        if (text.Trim().Length > MaxCommentLength) return T($"O comentário pode ter até {MaxCommentLength} caracteres.");
+        return SpamRules.ValidateNoAds(text, T("nos comentários")) ?? ProfanityRules.Validate(text, T("nos comentários"));
     }
 
     public static string? ValidateReport(string? reason, string? details)
     {
-        if (!ReportReasons.Contains(reason)) return "Escolha o motivo da denúncia.";
-        if (reason == OtherReason && string.IsNullOrWhiteSpace(details)) return "Conte o que há de errado.";
-        if (details?.Trim().Length > MaxReportLength) return $"Os detalhes podem ter até {MaxReportLength} caracteres.";
+        if (!ReportReasons.Contains(reason)) return T("Escolha o motivo da denúncia.");
+        if (reason == OtherReason && string.IsNullOrWhiteSpace(details)) return T("Conte o que há de errado.");
+        if (details?.Trim().Length > MaxReportLength) return T($"Os detalhes podem ter até {MaxReportLength} caracteres.");
         return null;
     }
 

@@ -29,15 +29,20 @@ public static class ColumnRules
         Defaults.Select((c, i) => new BoardColumn { Key = c.Key, Name = c.Name, Color = c.Color, Position = i })
             .ToList();
 
+    // As colunas de fábrica ficam no banco em português, e o front traduz pro idioma de cada
+    // pessoa do projeto. Sem isto, trocar só a cor da "Done" gravaria o nome em inglês
+    public static string StoredName(string key, string name) =>
+        Defaults.FirstOrDefault(d => d.Key == key && T(d.Name) == name).Name ?? name;
+
     // código curto e único pra uma coluna nova
     public static string NewKey() => "c" + Guid.NewGuid().ToString("N")[..8];
 
     // devolve a mensagem de erro, ou null se estiver tudo certo
     public static string? Validate(string name, string color)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "O nome da coluna é obrigatório.";
-        if (name.Trim().Length > MaxNameLength) return $"O nome pode ter até {MaxNameLength} caracteres.";
-        if (!Colors.Contains(color)) return "Cor inválida.";
-        return ProfanityRules.Validate(name, "no nome da coluna");
+        if (string.IsNullOrWhiteSpace(name)) return T("O nome da coluna é obrigatório.");
+        if (name.Trim().Length > MaxNameLength) return T($"O nome pode ter até {MaxNameLength} caracteres.");
+        if (!Colors.Contains(color)) return T("Cor inválida.");
+        return ProfanityRules.Validate(name, T("no nome da coluna"));
     }
 }

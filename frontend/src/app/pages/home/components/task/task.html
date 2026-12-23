@@ -8,7 +8,7 @@
   @if (busy(); as person) {
     <span class="busy-tag">
       <span class="material-symbols-outlined" aria-hidden="true">{{ person.dragging ? 'drag_pan' : 'visibility' }}</span>
-      {{ person.name }} {{ person.dragging ? 'está movendo' : 'está vendo' }}
+      {{ (person.dragging ? '{name} está movendo' : '{name} está vendo') | t: { name: person.name } }}
     </span>
   }
 
@@ -18,9 +18,9 @@
       {{ priorityLabels[task.priority] }}
     </span>
 
-    <span class="date" [title]="task.createdAt | date: 'dd/MM/yyyy HH:mm'">
+    <span class="date" [title]="createdAt.full">
       <span class="material-symbols-outlined">schedule</span>
-      {{ task.createdAt | date: 'dd/MM' }}
+      {{ createdAt.short }}
     </span>
   </div>
 
@@ -31,7 +31,7 @@
   }
 
   @if (task.labels.length) {
-    <ul class="labels" aria-label="Etiquetas">
+    <ul class="labels" i18n-aria-label aria-label="Etiquetas">
       @for (label of task.labels; track label) {
         <li class="ui-label" [attr.data-color]="labelColor(label)">{{ label }}</li>
       }
@@ -41,9 +41,9 @@
   @if (task.checklist.length || assignee()) {
     <div class="task-bottom">
       @if (task.checklist.length) {
-        <span class="fact" [class.complete]="checked === task.checklist.length" title="Itens feitos da checklist">
+        <span class="fact" [class.complete]="checked === task.checklist.length" i18n-title title="Itens feitos da checklist">
           <span class="material-symbols-outlined" aria-hidden="true">checklist</span>
-          <span class="ui-sr-only">Checklist: </span>{{ checked }}/{{ task.checklist.length }}
+          <span class="ui-sr-only" i18n>Checklist: </span>{{ checked }}/{{ task.checklist.length }}
         </span>
       }
       @if (assignee(); as person) {
@@ -52,8 +52,8 @@
           role="img"
           [account]="person.avatar"
           [size]="24"
-          [title]="'Responsável: ' + person.name"
-          [attr.aria-label]="'Responsável: ' + person.name"
+          [title]="'Responsável: {name}' | t: { name: person.name }"
+          [attr.aria-label]="'Responsável: {name}' | t: { name: person.name }"
         />
       }
     </div>

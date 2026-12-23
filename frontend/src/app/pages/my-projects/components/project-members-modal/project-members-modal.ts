@@ -9,6 +9,8 @@ import { AuthService } from '../../../../shared/services/auth.service';
 import { CollaborationService } from '../../../../shared/services/collaboration.service';
 import { ProjectPeopleService } from '../../../../shared/services/project-people.service';
 import { PermissionToggle } from '../../../../shared/components/permission-toggle/permission-toggle';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { locale, t } from '../../../../shared/i18n/translate';
 
 // o que a janela mostra no lugar das pessoas: as permissões de alguém, quem dá
 // pra convidar, ou a pergunta antes de remover alguém, passar o projeto ou sair
@@ -20,8 +22,8 @@ type Panel =
   | { kind: 'leave' };
 
 const ROLE_NAMES: Record<ProjectRole, string | null> = {
-  owner: 'Dono',
-  admin: 'Admin',
+  owner: t('Dono'),
+  admin: t('Admin'),
   member: null, // sem etiqueta: é o comum
 };
 
@@ -43,7 +45,7 @@ const MENU_POSITION: ConnectedPosition[] = [
 // A API confere tudo de novo; aqui é só pra não mostrar botão que não funciona.
 @Component({
   selector: 'app-project-members-modal',
-  imports: [A11yModule, Avatar, CdkMenu, CdkMenuItem, CdkMenuTrigger, PermissionToggle],
+  imports: [A11yModule, Avatar, CdkMenu, CdkMenuItem, CdkMenuTrigger, PermissionToggle, TranslatePipe],
   templateUrl: './project-members-modal.html',
   styleUrl: './project-members-modal.scss',
   host: {
@@ -81,7 +83,7 @@ export class ProjectMembersModal {
   readonly mayInvite = signal(false);
   readonly blocked = signal<ReadonlySet<number>>(new Set());
 
-  private dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  private dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
   readonly isOwner = computed(() => this.project().role === 'owner');
 
@@ -91,15 +93,15 @@ export class ProjectMembersModal {
       case 'permissions':
         return panel.person.name;
       case 'remove':
-        return `Remover ${panel.person.name}?`;
+        return t('Remover {name}?', { name: panel.person.name });
       case 'owner':
-        return `Passar o projeto para ${panel.person.name}?`;
+        return t('Passar o projeto para {name}?', { name: panel.person.name });
       case 'invite':
-        return 'Convidar pessoas';
+        return t('Convidar pessoas');
       case 'leave':
-        return `Sair de ${this.project().name}?`;
+        return t('Sair de {project}?', { project: this.project().name });
       default:
-        return `Colaboradores de ${this.project().name}`;
+        return t('Colaboradores de {project}', { project: this.project().name });
     }
   });
 
@@ -111,10 +113,10 @@ export class ProjectMembersModal {
 
   // embaixo do nome: muda junto com as chaves
   readonly summary = computed(() => {
-    if (this.admin()) return this.mayInvite() ? 'Admin, pode convidar pessoas' : 'Admin';
+    if (this.admin()) return this.mayInvite() ? t('Admin, pode convidar pessoas') : t('Admin');
     const { columns } = this.project();
     const free = columns.filter((column) => !this.blocked().has(column.id)).length;
-    return this.accessText(free, columns.length) ?? 'Mexe em todas as colunas';
+    return this.accessText(free, columns.length) ?? t('Mexe em todas as colunas');
   });
 
   readonly allBlocked = computed(() => this.project().columns.every(({ id }) => this.blocked().has(id)));
@@ -144,7 +146,7 @@ export class ProjectMembersModal {
         name: me ? this.account.publicName() : person.name,
         avatar: me ? { name, color, photo } : person.avatar,
         role: ROLE_NAMES[person.role],
-        since: `No projeto desde ${this.formatDate(person.since)}`,
+        since: t('No projeto desde {date}', { date: this.formatDate(person.since) }),
         // só aparece quando tem alguma coluna bloqueada
         access: this.accessText(project.columns.length - blocked.length, project.columns.length),
         manageable: !me && (this.isOwner() || (project.role === 'admin' && person.role === 'member')),
@@ -155,7 +157,7 @@ export class ProjectMembersModal {
   readonly invites = computed(() =>
     this.project().invites.map((invite) => ({
       invite,
-      since: `Convite enviado em ${this.formatDate(invite.createdAt)}`,
+      since: t('Convite enviado em {date}', { date: this.formatDate(invite.createdAt) }),
     })),
   );
 
@@ -273,7 +275,7 @@ export class ProjectMembersModal {
   // nada quando a pessoa mexe em todas
   private accessText(free: number, total: number) {
     if (free === total) return null;
-    return free === 0 ? 'Só visualiza' : `Mexe em ${free} de ${total} colunas`;
+    return free === 0 ? t('Só visualiza') : t('Mexe em {free} de {total} colunas', { free, total });
   }
 
   private formatDate(iso: string) {

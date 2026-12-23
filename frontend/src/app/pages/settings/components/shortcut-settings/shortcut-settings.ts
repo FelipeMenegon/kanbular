@@ -1,4 +1,5 @@
 import { Component, DOCUMENT, inject } from '@angular/core';
+import { t } from '../../../../shared/i18n/translate';
 
 interface Shortcut {
   action: string;
@@ -21,37 +22,37 @@ export class ShortcutSettings {
   // quem faz cada uma funcionar é o ShortcutService
   readonly groups: { title: string; items: Shortcut[] }[] = [
     {
-      title: 'Geral',
+      title: t('Geral'),
       items: [
-        { action: 'Buscar tarefas e projetos', keys: [['B']] },
-        { action: 'Nova tarefa (em Meus Projetos, novo projeto; no Marketplace, novo template)', keys: [['N']] },
-        { action: 'Abrir ou recolher o menu lateral', keys: [['M']] },
-        { action: 'Fechar janela ou painel aberto', keys: [['Esc']] },
+        { action: t('Buscar tarefas e projetos'), keys: [['B']] },
+        { action: t('Nova tarefa (em Meus Projetos, novo projeto; no Marketplace, novo template)'), keys: [['N']] },
+        { action: t('Abrir ou recolher o menu lateral'), keys: [['M']] },
+        { action: t('Fechar janela ou painel aberto'), keys: [['Esc']] },
       ],
     },
     {
-      title: 'Ir para',
+      title: t('Ir para'),
       items: [
-        { action: 'Quadro', keys: [['Q']] },
-        { action: 'Meus Projetos', keys: [['P']] },
-        { action: 'Marketplace de templates', keys: [['T']] },
-        { action: 'Estatísticas', keys: [['E']] },
-        { action: 'Configurações', keys: [['C']] },
-        { action: 'Esta lista de atalhos', keys: [['A']] },
+        { action: t('Quadro'), keys: [['Q']] },
+        { action: t('Meus Projetos'), keys: [['P']] },
+        { action: t('Marketplace de templates'), keys: [['T']] },
+        { action: t('Estatísticas'), keys: [['E']] },
+        { action: t('Configurações'), keys: [['C']] },
+        { action: t('Esta lista de atalhos'), keys: [['A']] },
       ],
     },
     {
-      title: 'Tarefas',
+      title: t('Tarefas'),
       items: [
-        { action: 'Salvar ou criar a tarefa', keys: [[this.mod, 'S'], [this.mod, 'Enter']] },
-        { action: 'Sair do título sem quebrar linha', keys: [['Enter']] },
+        { action: t('Salvar ou criar a tarefa'), keys: [[this.mod, 'S'], [this.mod, 'Enter']] },
+        { action: t('Sair do título sem quebrar linha'), keys: [['Enter']] },
       ],
     },
     {
-      title: 'Busca',
+      title: t('Busca'),
       items: [
-        { action: 'Andar pelos resultados', keys: [['↑'], ['↓']] },
-        { action: 'Abrir o resultado escolhido', keys: [['Enter']] },
+        { action: t('Andar pelos resultados'), keys: [['↑'], ['↓']] },
+        { action: t('Abrir o resultado escolhido'), keys: [['Enter']] },
       ],
     },
   ];

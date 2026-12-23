@@ -1,9 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { PanelLogEntry, PanelService, formatDate, panelErrorMessage } from '../panel.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 // as últimas 200 coisas que aconteceram no painel, inclusive senhas erradas
 @Component({
   selector: 'app-panel-log',
+  imports: [TranslatePipe],
   styleUrl: './_panel-list.scss',
   template: `
     <ul class="list">
@@ -14,7 +17,7 @@ import { PanelLogEntry, PanelService, formatDate, panelErrorMessage } from '../p
           </div>
           <div class="meta">
             <div>{{ date(entry.at) }}</div>
-            <div>IP {{ entry.ip || 'desconhecido' }}</div>
+            <div i18n>IP {{ entry.ip || ('desconhecido' | t) }}</div>
           </div>
         </li>
       } @empty {
@@ -28,7 +31,7 @@ export class PanelLog {
 
   protected readonly date = formatDate;
   protected readonly entries = signal<PanelLogEntry[]>([]);
-  protected readonly status = signal('Carregando…');
+  protected readonly status = signal(t('Carregando…'));
   protected readonly failed = signal(false);
 
   constructor() {
@@ -36,7 +39,7 @@ export class PanelLog {
       .log()
       .then((entries) => {
         this.entries.set(entries);
-        this.status.set('Nada por aqui ainda.');
+        this.status.set(t('Nada por aqui ainda.'));
       })
       .catch((error) => {
         this.failed.set(true);

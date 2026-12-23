@@ -2,7 +2,8 @@
   type="button"
   class="bell"
   [class.active]="open()"
-  [attr.aria-label]="badgeCount() ? 'Notificações, ' + badgeCount() + ' novas' : 'Notificações'"
+  [attr.aria-label]="badgeCount() === 1 ? ('Notificações, 1 nova' | t) : badgeCount() ? ('Notificações, {count} novas' | t: { count: badgeCount() }) : ('Notificações' | t)"
+  i18n-title
   title="Notificações"
   aria-haspopup="dialog"
   [attr.aria-expanded]="open()"
@@ -18,11 +19,11 @@
 </button>
 
 @if (open()) {
-  <div class="panel" id="notifications-panel" role="dialog" aria-label="Notificações">
+  <div class="panel" id="notifications-panel" role="dialog" i18n-aria-label aria-label="Notificações">
     <div class="panel-header">
-      <h2>Notificações</h2>
+      <h2 i18n>Notificações</h2>
 
-      <label class="switch" [title]="notifications.enabled() ? 'Desativar' : 'Ativar'">
+      <label class="switch" [title]="(notifications.enabled() ? 'Desativar' : 'Ativar') | t">
         <input
           type="checkbox"
           role="switch"
@@ -30,13 +31,14 @@
           (change)="notifications.setEnabled($any($event.target).checked)"
         />
         <span class="track" aria-hidden="true"><span class="thumb"></span></span>
-        <span class="sr-only">Receber notificações</span>
+        <span class="sr-only" i18n>Receber notificações</span>
       </label>
     </div>
 
     <div
       class="tabs"
       role="tablist"
+      i18n-aria-label
       aria-label="Tipo de notificação"
       (keydown.arrowleft)="switchTab($event, -1)"
       (keydown.arrowright)="switchTab($event, 1)"
@@ -50,9 +52,9 @@
         [tabindex]="tab() === 'projects' ? 0 : -1"
         (click)="tab.set('projects')"
       >
-        Projetos
+        <ng-container i18n>Projetos</ng-container>
         @if (notifications.unreadCount(); as count) {
-          <span class="tab-count">{{ count }}<span class="sr-only"> novas</span></span>
+          <span class="tab-count">{{ count }}<span class="sr-only" i18n> novas</span></span>
         }
       </button>
       <button
@@ -64,9 +66,9 @@
         [tabindex]="tab() === 'collaborators' ? 0 : -1"
         (click)="tab.set('collaborators')"
       >
-        Colaboradores
+        <ng-container i18n>Colaboradores</ng-container>
         @if (requests().length; as count) {
-          <span class="tab-count">{{ count }}<span class="sr-only"> pendentes</span></span>
+          <span class="tab-count">{{ count }}<span class="sr-only" i18n> pendentes</span></span>
         }
       </button>
       <button
@@ -78,9 +80,9 @@
         [tabindex]="tab() === 'system' ? 0 : -1"
         (click)="tab.set('system')"
       >
-        Sistema
+        <ng-container i18n>Sistema</ng-container>
         @if (newTerms()) {
-          <span class="tab-count">1<span class="sr-only"> pendente</span></span>
+          <span class="tab-count">1<span class="sr-only" i18n> pendente</span></span>
         }
       </button>
     </div>
@@ -96,6 +98,7 @@
         @if (requests().length) {
           <div class="toolbar">
             <app-filter-select
+              i18n-label
               label="Ordenar solicitações"
               icon="swap_vert"
               [options]="orderOptions"
@@ -121,16 +124,18 @@
                     <button
                       type="button"
                       class="ui-button primary"
-                      [attr.aria-label]="'Aceitar ' + (request.project?.name ?? request.name)"
+                      [attr.aria-label]="'Aceitar {name}' | t: { name: request.project?.name ?? request.name }"
                       (click)="request.accept()"
+                      i18n
                     >
                       Aceitar
                     </button>
                     <button
                       type="button"
                       class="ui-button ghost"
-                      [attr.aria-label]="'Recusar ' + (request.project?.name ?? request.name)"
+                      [attr.aria-label]="'Recusar {name}' | t: { name: request.project?.name ?? request.name }"
                       (click)="request.refuse()"
+                      i18n
                     >
                       Recusar
                     </button>
@@ -142,8 +147,8 @@
         } @else {
           <div class="off">
             <span class="off-icon material-symbols-outlined" aria-hidden="true">group_add</span>
-            <h3>Nenhuma solicitação</h3>
-            <p>Pedidos de colaboração e convites para projetos aparecem aqui.</p>
+            <h3 i18n>Nenhuma solicitação</h3>
+            <p i18n>Pedidos de colaboração e convites para projetos aparecem aqui.</p>
           </div>
         }
       } @else if (tab() === 'system') {
@@ -152,27 +157,27 @@
           <div class="notice">
             <span class="notice-icon material-symbols-outlined" aria-hidden="true">description</span>
             <div>
-              <h3>Os Termos de Uso mudaram</h3>
-              <p class="meta">Atualizados em {{ legal.updatedAt }}</p>
+              <h3 i18n>Os Termos de Uso mudaram</h3>
+              <p class="meta" i18n>Atualizados em {{ legal.updatedAt }}</p>
               <ul>
                 @for (change of legal.changes; track change) {
                   <li>{{ change }}</li>
                 }
               </ul>
               <div class="request-actions">
-                <button type="button" class="ui-button primary" [disabled]="accepting()" (click)="acceptTerms(version)">
+                <button type="button" class="ui-button primary" [disabled]="accepting()" (click)="acceptTerms(version)" i18n>
                   Li e concordo
                 </button>
                 <!-- noutra aba: na volta, o aviso continua aqui pra responder -->
-                <a class="ui-button ghost" routerLink="/terms" target="_blank">Ler os Termos</a>
+                <a class="ui-button ghost" routerLink="/terms" target="_blank" i18n>Ler os Termos</a>
               </div>
             </div>
           </div>
         } @else {
           <div class="off">
             <span class="off-icon material-symbols-outlined" aria-hidden="true">info</span>
-            <h3>Nenhum aviso</h3>
-            <p>Mudanças nos Termos de Uso e outros avisos do Kanbular aparecem aqui.</p>
+            <h3 i18n>Nenhum aviso</h3>
+            <p i18n>Mudanças nos Termos de Uso e outros avisos do Kanbular aparecem aqui.</p>
           </div>
         }
       } @else if (!notifications.enabled()) {
@@ -180,24 +185,25 @@
           <span class="off-icon material-symbols-outlined" aria-hidden="true"
             >notifications_active</span
           >
-          <h3>Fique por dentro do quadro</h3>
-          <p>
+          <h3 i18n>Fique por dentro do quadro</h3>
+          <p i18n>
             Ative para ver aqui quando outra pessoa criar, mover ou editar tarefas nos projetos
             que você participa.
           </p>
-          <button type="button" class="enable" (click)="notifications.setEnabled(true)">
+          <button type="button" class="enable" (click)="notifications.setEnabled(true)" i18n>
             Ativar notificações
           </button>
         </div>
       } @else if (!groups().length) {
         <div class="off">
           <span class="off-icon material-symbols-outlined" aria-hidden="true">inbox</span>
-          <h3>Tudo tranquilo por aqui</h3>
-          <p>Quando alguém mexer nos seus quadros, aparece aqui.</p>
+          <h3 i18n>Tudo tranquilo por aqui</h3>
+          <p i18n>Quando alguém mexer nos seus quadros, aparece aqui.</p>
         </div>
       } @else {
         <div class="toolbar">
           <app-filter-select
+            i18n-label
             label="Filtrar por projeto"
             icon="view_kanban"
             [options]="projectOptions()"
@@ -206,7 +212,7 @@
           />
 
           @if (hasUnread()) {
-            <button type="button" class="link" (click)="notifications.markAllRead(items())">
+            <button type="button" class="link" (click)="notifications.markAllRead(items())" i18n>
               Marcar todas como lidas
             </button>
           }
@@ -245,7 +251,7 @@
                         @case ('moved') {
                           <span class="detail">
                             <span class="status">{{ item.from }}</span>
-                            <span class="arrow material-symbols-outlined" aria-label="para"
+                            <span class="arrow material-symbols-outlined" i18n-aria-label aria-label="para"
                               >east</span
                             >
                             <span class="status">{{ item.to }}</span>
@@ -277,7 +283,7 @@
                     </span>
 
                     @if (!item.read) {
-                      <span class="unread-dot" aria-label="Nova"></span>
+                      <span class="unread-dot" i18n-aria-label aria-label="Nova"></span>
                     }
                   </button>
                 </li>

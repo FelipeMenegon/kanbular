@@ -32,36 +32,36 @@ public static class TaskRules
         List<string>? labels = null,
         List<ChecklistItem>? checklist = null)
     {
-        if (title is not null && string.IsNullOrWhiteSpace(title)) return "O título da tarefa é obrigatório.";
+        if (title is not null && string.IsNullOrWhiteSpace(title)) return T("O título da tarefa é obrigatório.");
         if (title is not null && title.Trim().Length > MaxTitleLength)
-            return $"O título pode ter até {MaxTitleLength} caracteres.";
-        if (priority is not null && !Priorities.Contains(priority)) return "Prioridade inválida.";
+            return T($"O título pode ter até {MaxTitleLength} caracteres.");
+        if (priority is not null && !Priorities.Contains(priority)) return T("Prioridade inválida.");
         if (description?.Length > MaxDescriptionLength)
-            return $"A descrição pode ter até {MaxDescriptionLength} caracteres.";
+            return T($"A descrição pode ter até {MaxDescriptionLength} caracteres.");
 
-        if (labels?.Count > MaxLabels) return $"Uma tarefa pode ter até {MaxLabels} etiquetas.";
-        if (labels is not null && labels.Any(string.IsNullOrWhiteSpace)) return "A etiqueta não pode ficar vazia.";
+        if (labels?.Count > MaxLabels) return T($"Uma tarefa pode ter até {MaxLabels} etiquetas.");
+        if (labels is not null && labels.Any(string.IsNullOrWhiteSpace)) return T("A etiqueta não pode ficar vazia.");
         if (labels is not null && labels.Any(l => l.Trim().Length > MaxLabelLength))
-            return $"A etiqueta pode ter até {MaxLabelLength} caracteres.";
+            return T($"A etiqueta pode ter até {MaxLabelLength} caracteres.");
 
         // o JSON pode trazer null no lugar de um item
-        if (checklist?.Count > MaxChecklistItems) return $"A checklist pode ter até {MaxChecklistItems} itens.";
+        if (checklist?.Count > MaxChecklistItems) return T($"A checklist pode ter até {MaxChecklistItems} itens.");
         if (checklist is not null && checklist.Any(i => string.IsNullOrWhiteSpace(i?.Text)))
-            return "O item da checklist não pode ficar vazio.";
+            return T("O item da checklist não pode ficar vazio.");
         if (checklist is not null && checklist.Any(i => i.Text.Trim().Length > MaxChecklistTextLength))
-            return $"O item da checklist pode ter até {MaxChecklistTextLength} caracteres.";
+            return T($"O item da checklist pode ter até {MaxChecklistTextLength} caracteres.");
 
-        return ProfanityRules.Validate(title, "no título da tarefa")
-            ?? ProfanityRules.Validate(description, "na descrição da tarefa")
-            ?? ProfanityRules.Validate(string.Join('\n', labels ?? []), "nas etiquetas")
-            ?? ProfanityRules.Validate(string.Join('\n', checklist?.Select(i => i.Text) ?? []), "na checklist");
+        return ProfanityRules.Validate(title, T("no título da tarefa"))
+            ?? ProfanityRules.Validate(description, T("na descrição da tarefa"))
+            ?? ProfanityRules.Validate(string.Join('\n', labels ?? []), T("nas etiquetas"))
+            ?? ProfanityRules.Validate(string.Join('\n', checklist?.Select(i => i.Text) ?? []), T("na checklist"));
     }
 
     public static string? ValidateComment(string? text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return "Escreva um comentário.";
-        if (text.Trim().Length > MaxCommentLength) return $"O comentário pode ter até {MaxCommentLength} caracteres.";
-        return ProfanityRules.Validate(text, "nos comentários da tarefa");
+        if (string.IsNullOrWhiteSpace(text)) return T("Escreva um comentário.");
+        if (text.Trim().Length > MaxCommentLength) return T($"O comentário pode ter até {MaxCommentLength} caracteres.");
+        return ProfanityRules.Validate(text, T("nos comentários da tarefa"));
     }
 
     // " Casa ", "casa" e "CASA" são a mesma etiqueta: fica a primeira

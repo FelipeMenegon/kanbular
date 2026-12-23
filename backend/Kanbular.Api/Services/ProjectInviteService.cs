@@ -13,7 +13,7 @@ namespace Kanbular.Api.Services;
 // de quem está convidando, e a pessoa só entra depois de aceitar.
 public class ProjectInviteService
 {
-    private const string InviteNotFound = "Convite não encontrado.";
+    private static string InviteNotFound => T("Convite não encontrado.");
 
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
@@ -62,17 +62,17 @@ public class ProjectInviteService
     public async Task SendAsync(int userId, int projectId, int inviteeId)
     {
         var access = await _db.GetAccessAsync(userId, projectId);
-        if (access.IsMain) throw new BadRequestException("O projeto principal é pessoal e não pode ser compartilhado.");
+        if (access.IsMain) throw new BadRequestException(T("O projeto principal é pessoal e não pode ser compartilhado."));
         access.EnsureCanInvite();
 
         var collaborates = await _db.Collaborations.AnyAsync(c => c.AcceptedAt != null
             && ((c.RequesterId == userId && c.AddresseeId == inviteeId)
                 || (c.RequesterId == inviteeId && c.AddresseeId == userId)));
-        if (!collaborates) throw new BadRequestException("Você só pode convidar os seus colaboradores.");
+        if (!collaborates) throw new BadRequestException(T("Você só pode convidar os seus colaboradores."));
 
-        if (access.PeopleIds.Contains(inviteeId)) throw new ConflictException("Essa pessoa já está no projeto.");
+        if (access.PeopleIds.Contains(inviteeId)) throw new ConflictException(T("Essa pessoa já está no projeto."));
         if (await _db.ProjectInvites.AnyAsync(i => i.ProjectId == projectId && i.InviteeId == inviteeId))
-            throw new ConflictException("Essa pessoa já foi convidada e ainda não respondeu.");
+            throw new ConflictException(T("Essa pessoa já foi convidada e ainda não respondeu."));
 
         _db.ProjectInvites.Add(new ProjectInvite { ProjectId = projectId, InviterId = userId, InviteeId = inviteeId });
         try
@@ -82,7 +82,7 @@ public class ProjectInviteService
         catch (DbUpdateException)
         {
             // dois admins convidaram no mesmo instante: o índice único deixou passar um só
-            throw new ConflictException("Essa pessoa já foi convidada e ainda não respondeu.");
+            throw new ConflictException(T("Essa pessoa já foi convidada e ainda não respondeu."));
         }
 
         _notifier.InvitesChanged(inviteeId);

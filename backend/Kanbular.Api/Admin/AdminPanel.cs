@@ -108,7 +108,7 @@ public partial class AdminPanel
         {
             var now = _time.GetUtcNow();
             if (now < _lockedUntil)
-                throw new TooManyRequestsException("Muitas tentativas. Espere 15 minutos e tente de novo.");
+                throw new TooManyRequestsException(T("Muitas tentativas. Espere 15 minutos e tente de novo."));
 
             if (++_attempts >= MaxAttempts)
             {

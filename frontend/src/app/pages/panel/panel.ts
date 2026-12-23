@@ -7,12 +7,14 @@ import { PanelReports } from './components/panel-reports';
 import { PanelTemplates } from './components/panel-templates';
 import { PanelUsers } from './components/panel-users';
 import { PanelService, PanelSummary, panelErrorMessage } from './panel.service';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { t } from '../../shared/i18n/translate';
 
 type Tab = 'users' | 'projects' | 'templates' | 'comments' | 'reports' | 'log';
 
 @Component({
   selector: 'app-panel',
-  imports: [PanelUsers, PanelProjects, PanelTemplates, PanelComments, PanelReports, PanelLog],
+  imports: [PanelUsers, PanelProjects, PanelTemplates, PanelComments, PanelReports, PanelLog, TranslatePipe],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
 })
@@ -20,12 +22,12 @@ export class Panel {
   protected readonly panel = inject(PanelService);
 
   protected readonly tabs: { value: Tab; label: string }[] = [
-    { value: 'users', label: 'Contas' },
-    { value: 'projects', label: 'Projetos' },
-    { value: 'templates', label: 'Templates' },
-    { value: 'comments', label: 'Comentários' },
-    { value: 'reports', label: 'Denúncias' },
-    { value: 'log', label: 'Registro' },
+    { value: 'users', label: t('Contas') },
+    { value: 'projects', label: t('Projetos') },
+    { value: 'templates', label: t('Templates') },
+    { value: 'comments', label: t('Comentários') },
+    { value: 'reports', label: t('Denúncias') },
+    { value: 'log', label: t('Registro') },
   ];
   protected readonly tab = signal<Tab>('users');
   protected readonly summary = signal<PanelSummary | null>(null);
@@ -51,7 +53,7 @@ export class Panel {
       this.loadSummary();
     } catch (error) {
       const wrong = error instanceof HttpErrorResponse && error.status === 401;
-      this.error.set(wrong ? 'Senha incorreta.' : panelErrorMessage(error));
+      this.error.set(wrong ? t('Senha incorreta.') : panelErrorMessage(error));
       input.select();
     } finally {
       this.busy.set(false);

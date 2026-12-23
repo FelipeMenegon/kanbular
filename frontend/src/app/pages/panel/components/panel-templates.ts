@@ -6,13 +6,14 @@ import {
   PanelService,
   formatDate,
   panelErrorMessage,
-  plural,
 } from '../panel.service';
 import { Dialog } from '../../../shared/components/dialog/dialog';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 @Component({
   selector: 'app-panel-templates',
-  imports: [Dialog],
+  imports: [Dialog, TranslatePipe],
   styleUrl: './_panel-list.scss',
   template: `
     <div class="toolbar">
@@ -20,11 +21,13 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
         #search
         type="search"
         class="ui-input"
+        i18n-placeholder
         placeholder="Buscar por template, dono ou número"
+        i18n-aria-label
         aria-label="Buscar templates"
         (input)="list.search(search.value)"
       />
-      <span class="count" aria-live="polite">{{ plural(list.total(), 'template') }}</span>
+      <span class="count" aria-live="polite">{{ (list.total() === 1 ? '{count} template' : '{count} templates') | t: { count: list.total() } }}</span>
     </div>
 
     <ul class="list" [attr.aria-busy]="list.loading()">
@@ -36,18 +39,19 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
             <span>#{{ template.id }} · {{ template.ownerName }} ({{ template.ownerEmail }})</span>
           </div>
           <div class="meta">
-            <div>Publicado em {{ date(template.createdAt) }}</div>
+            <div i18n>Publicado em {{ date(template.createdAt) }}</div>
             <div>
-              {{ plural(template.uses, 'uso') }} · {{ plural(template.likes, 'curtida') }} ·
-              {{ plural(template.comments, 'comentário') }}
+              {{ (template.uses === 1 ? '{count} uso' : '{count} usos') | t: { count: template.uses } }} · {{ (template.likes === 1 ? '{count} curtida' : '{count} curtidas') | t: { count: template.likes } }} ·
+              {{ (template.comments === 1 ? '{count} comentário' : '{count} comentários') | t: { count: template.comments } }}
             </div>
           </div>
           <div class="actions">
             <button
               type="button"
               class="ui-button ghost danger"
+              i18n-title
               title="Excluir o template"
-              [attr.aria-label]="'Excluir ' + template.title"
+              [attr.aria-label]="'Excluir {title}' | t: { title: template.title }"
               (click)="ask(template)"
             >
               <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -56,27 +60,29 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
         </li>
       } @empty {
         <li class="empty" [class.error-text]="list.error()">
-          {{ list.loading() ? 'Carregando…' : list.error() || 'Nenhum template encontrado.' }}
+          {{ list.loading() ? ('Carregando…' | t) : list.error() || ('Nenhum template encontrado.' | t) }}
         </li>
       }
     </ul>
 
     @if (list.lastPage() > 0) {
-      <nav class="pages" aria-label="Páginas">
+      <nav class="pages" i18n-aria-label aria-label="Páginas">
         <button
           type="button"
           class="ui-button"
           [disabled]="list.page() === 0"
           (click)="list.goTo(list.page() - 1)"
+          i18n
         >
           Anterior
         </button>
-        Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}
+        <ng-container i18n>Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}</ng-container>
         <button
           type="button"
           class="ui-button"
           [disabled]="list.page() === list.lastPage()"
           (click)="list.goTo(list.page() + 1)"
+          i18n
         >
           Próxima
         </button>
@@ -85,8 +91,10 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
 
     @if (deleting(); as template) {
       <app-dialog
+        i18n-heading
         heading="Excluir template"
-        [subtitle]="template.title + ', de ' + template.ownerName"
+        [subtitle]="'{title}, de {owner}' | t: { title: template.title, owner: template.ownerName }"
+        i18n-action
         action="Excluir para sempre"
         [danger]="true"
         [busy]="busy()"
@@ -94,7 +102,7 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
         (confirmed)="remove(template)"
         (closed)="deleting.set(null)"
       >
-        <p>Sai do Marketplace com as curtidas e os comentários. As cópias já feitas continuam.</p>
+        <p i18n>Sai do Marketplace com as curtidas e os comentários. As cópias já feitas continuam.</p>
       </app-dialog>
     }
   `,
@@ -104,7 +112,6 @@ export class PanelTemplates {
   private toast = inject(ToastService);
 
   protected readonly date = formatDate;
-  protected readonly plural = plural;
   protected readonly list = new PagedList(this.panel.templates);
   protected readonly deleting = signal<PanelTemplate | null>(null);
   protected readonly busy = signal(false);
@@ -121,7 +128,7 @@ export class PanelTemplates {
     try {
       await this.panel.deleteTemplate(template.id);
       this.deleting.set(null);
-      this.toast.success('Template excluído');
+      this.toast.success(t('Template excluído'));
       await this.list.refresh();
     } catch (error) {
       this.error.set(panelErrorMessage(error));

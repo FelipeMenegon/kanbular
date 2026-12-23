@@ -48,7 +48,7 @@ public sealed class BoardWrite : IAsyncDisposable
 public static class BoardWrites
 {
     public static async Task<BoardWrite> BeginBoardWriteAsync(
-        this AppDbContext db, int userId, int projectId, string notFound = "Projeto não encontrado.")
+        this AppDbContext db, int userId, int projectId, string? notFound = null)
     {
         var transaction = await db.Database.BeginTransactionAsync();
         try
@@ -56,7 +56,7 @@ public static class BoardWrites
             var found = await db.Projects
                 .Where(p => p.Id == projectId)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.Version, p => p.Version + 1));
-            if (found == 0) throw new NotFoundException(notFound);
+            if (found == 0) throw new NotFoundException(notFound ?? T("Projeto não encontrado."));
 
             // depois da trava: a permissão lida aqui é a que vale na hora de gravar
             var access = await db.GetAccessAsync(userId, projectId, notFound);

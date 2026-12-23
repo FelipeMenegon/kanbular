@@ -1,6 +1,7 @@
 import { DOCUMENT, Service, inject } from '@angular/core';
 import { NavigationError } from '@angular/router';
 import { ToastService } from './toast.service';
+import { t } from '../i18n/translate';
 
 const STORAGE_KEY = 'kanbular-stale-reload';
 const RETRY_MS = 30_000;
@@ -20,7 +21,7 @@ export class StaleTabService {
     if (!(error instanceof Error) || !MISSING_FILE.test(error.message)) return;
 
     if ((await this.online()) && this.firstTry()) this.open(url);
-    else this.toast.error('Não foi possível abrir a página. Confira sua internet e tente de novo.');
+    else this.toast.error(t('Não foi possível abrir a página. Confira sua internet e tente de novo.'));
   }
 
   protected open(url: string) {

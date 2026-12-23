@@ -8,8 +8,8 @@
       type="button"
       #themeButton
       class="theme-toggle"
-      [attr.aria-label]="theme.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro'"
-      [title]="theme.isDark() ? 'Tema claro' : 'Tema escuro'"
+      [attr.aria-label]="(theme.isDark() ? 'Ativar tema claro' : 'Ativar tema escuro') | t"
+      [title]="(theme.isDark() ? 'Tema claro' : 'Tema escuro') | t"
       (click)="theme.toggle(themeButton)"
     >
       <app-theme-icon [icon]="theme.isDark() ? 'sun' : 'moon'" />
@@ -22,8 +22,8 @@
     <img class="logo brand-logo" [src]="theme.logo()" alt="" />
 
     <div class="pitch">
-      <h2 id="auth-pitch">Seu login também é uma tarefa.</h2>
-      <p>
+      <h2 id="auth-pitch" i18n>Seu login também é uma tarefa.</h2>
+      <p i18n>
         Cada etapa do acesso sai do <strong>Backlog</strong> e anda até <strong>Concluído</strong>,
         igual às tarefas dos seus projetos.
       </p>

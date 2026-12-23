@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { PANEL_API } from '../../shared/config/api.config';
 import { PersonAvatar } from '../../shared/models/project';
 import { ReportReason } from '../../shared/models/template';
+import { locale, t } from '../../shared/i18n/translate';
 
 // Painel de administração. O endereço dele é secreto e o repositório é público,
 // então o nome não aparece em lugar nenhum daqui: quem diz se o endereço digitado
@@ -191,13 +192,10 @@ export class PanelService {
 // a API explica o motivo no "detail" (ex.: "Esse email já está cadastrado")
 export function panelErrorMessage(error: unknown): string {
   const detail = error instanceof HttpErrorResponse ? error.error?.detail : null;
-  return typeof detail === 'string' ? detail : 'Algo deu errado. Tente de novo.';
+  return typeof detail === 'string' ? detail : t('Algo deu errado. Tente de novo.');
 }
-
-// plural(1, 'conta') = "1 conta"; plural(2, 'conta') = "2 contas"
-export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 export function formatDate(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 }

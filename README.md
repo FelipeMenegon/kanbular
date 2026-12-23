@@ -54,12 +54,29 @@ O site serve as próprias fontes, e a dos ícones tem só os que o código usa. 
 ícone novo, rode `npm run icons` na pasta `frontend` e faça o commit do que mudar em
 `src/fonts`. Se esquecer, os testes e o build param e dizem qual ícone falta.
 
+### Idiomas
+
+O site existe em português, inglês e espanhol. Abre no idioma do sistema da pessoa (em
+inglês, se for outro), e dá para trocar em **Configurações › Aparência**.
+
+O português fica escrito no próprio código, e as traduções usam esse texto como chave:
+
+- **Site:** `frontend/src/app/shared/i18n/en.ts` e `es.ts`. No HTML, marque o texto com
+  `i18n` (ou use `| t`); no TypeScript, `t('Texto com {nome}', { nome })`.
+- **API:** `backend/Kanbular.Api/Localization/Translations.cs`. No código, `T("Texto")`.
+
+Ao criar ou mudar um texto, traduza nos dois idiomas. Se esquecer, os testes e o build param
+e dizem qual falta (no site, `npm run i18n` confere na hora).
+
 ## Templates oficiais do Marketplace
 
 Ficam no código, em `backend/Kanbular.Api/Services/OfficialTemplates.cs`. Para criar,
 mudar ou tirar um, edite esse arquivo e reinicie a API: ela acerta o banco sozinha ao
 subir. Mudar um template mantém as curtidas e os comentários; tirar apaga os dois. As
 cópias de quem já usou continuam nos dois casos.
+
+As traduções ficam ao lado, em `OfficialTemplatesEn.cs` e `OfficialTemplatesEs.cs`, com a
+mesma estrutura: mudou um, mude os três.
 
 ## Publicar o site
 
@@ -181,7 +198,8 @@ site antes de ligar o filtro não é conferido.
 
 ## Mudar os Termos de Uso
 
-1. Mude o texto em `frontend/src/app/pages/terms/terms.html`.
+1. Mude o texto em `frontend/src/app/pages/terms/texts/terms-pt.html` e nas traduções,
+   `terms-en.html` e `terms-es.html`.
 2. Em `frontend/src/app/shared/config/legal.config.ts`, troque a versão e escreva o que mudou.
 3. Em `backend/Kanbular.Api/Rules/LegalRules.cs`, troque a versão pela mesma data.
 

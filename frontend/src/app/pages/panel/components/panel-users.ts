@@ -2,14 +2,16 @@ import { Component, inject, output, signal } from '@angular/core';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { ToastService } from '../../../shared/services/toast.service';
 import { PagedList } from '../paged-list';
-import { PanelService, PanelUser, formatDate, panelErrorMessage, plural } from '../panel.service';
+import { PanelService, PanelUser, formatDate, panelErrorMessage } from '../panel.service';
 import { Dialog } from '../../../shared/components/dialog/dialog';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 type DialogKind = 'edit' | 'password' | 'sessions' | 'photo' | 'block' | 'delete';
 
 @Component({
   selector: 'app-panel-users',
-  imports: [Avatar, Dialog],
+  imports: [Avatar, Dialog, TranslatePipe],
   templateUrl: './panel-users.html',
   styleUrl: './panel-users.scss',
 })
@@ -21,7 +23,6 @@ export class PanelUsers {
   readonly changed = output<void>();
 
   protected readonly date = formatDate;
-  protected readonly plural = plural;
   protected readonly list = new PagedList(this.panel.users);
 
   protected readonly dialog = signal<{ kind: DialogKind; user: PanelUser } | null>(null);
@@ -47,25 +48,25 @@ export class PanelUsers {
   }
 
   protected save(user: PanelUser) {
-    return this.run('Conta salva', () => this.panel.updateUser(user.id, this.name(), this.email()));
+    return this.run(t('Conta salva'), () => this.panel.updateUser(user.id, this.name(), this.email()));
   }
 
   protected endSessions(user: PanelUser) {
-    return this.run('Pessoa desconectada', () => this.panel.endSessions(user.id));
+    return this.run(t('Pessoa desconectada'), () => this.panel.endSessions(user.id));
   }
 
   protected removePhoto(user: PanelUser) {
-    return this.run('Foto removida', () => this.panel.removePhoto(user.id));
+    return this.run(t('Foto removida'), () => this.panel.removePhoto(user.id));
   }
 
   protected toggleBlock(user: PanelUser) {
-    return this.run(user.blocked ? 'Conta desbloqueada' : 'Conta bloqueada', () =>
+    return this.run(user.blocked ? t('Conta desbloqueada') : t('Conta bloqueada'), () =>
       this.panel.setBlocked(user.id, !user.blocked),
     );
   }
 
   protected remove(user: PanelUser) {
-    return this.run('Conta excluída', () => this.panel.deleteUser(user.id));
+    return this.run(t('Conta excluída'), () => this.panel.deleteUser(user.id));
   }
 
   // esta não fecha a janela: a senha nova aparece nela
@@ -78,9 +79,9 @@ export class PanelUsers {
   protected async copy() {
     try {
       await navigator.clipboard.writeText(this.newPassword());
-      this.toast.success('Senha copiada');
+      this.toast.success(t('Senha copiada'));
     } catch {
-      this.toast.error('Não deu para copiar. Selecione a senha e copie.');
+      this.toast.error(t('Não deu para copiar. Selecione a senha e copie.'));
     }
   }
 

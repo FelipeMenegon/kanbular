@@ -11,12 +11,12 @@
       <div class="modal-heading">
         <span class="modal-icon material-symbols-outlined" aria-hidden="true">{{ project() ? 'edit' : 'add_box' }}</span>
         <div>
-          <h2 id="new-project-title">{{ project() ? 'Editar projeto' : 'Novo projeto' }}</h2>
-          <p>{{ project() ? 'O nome e a capa são os mesmos para todos' : 'Crie um quadro para organizar suas tarefas' }}</p>
+          <h2 id="new-project-title">{{ (project() ? 'Editar projeto' : 'Novo projeto') | t }}</h2>
+          <p>{{ (project() ? 'O nome e a capa são os mesmos para todos' : 'Crie um quadro para organizar suas tarefas') | t }}</p>
         </div>
       </div>
 
-      <button type="button" class="icon-button" aria-label="Fechar" (click)="close()">
+      <button type="button" class="icon-button" i18n-aria-label aria-label="Fechar" (click)="close()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -24,17 +24,18 @@
     <div class="modal-body">
       <!-- prévia de como o card vai ficar na grade -->
       <app-cover-preview
-        [name]="name().trim() || 'Nome do projeto'"
+        [name]="name().trim() || ('Nome do projeto' | t)"
         [color]="color()"
         [coverStyle]="style()"
       />
 
       <label class="field">
-        <span class="field-label">Nome do projeto</span>
+        <span class="field-label" i18n>Nome do projeto</span>
         <input
           #nameInput
           type="text"
           name="name"
+          i18n-placeholder
           placeholder="Ex: Mudança de apartamento..."
           autocomplete="off"
           [maxLength]="maxLength"
@@ -50,13 +51,13 @@
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="button-secondary" (click)="close()">Cancelar</button>
+      <button type="button" class="button-secondary" (click)="close()" i18n>Cancelar</button>
       <button type="submit" class="button-primary" [disabled]="!name().trim() || saving()">
         @if (project()) {
-          {{ saving() ? 'Salvando…' : 'Salvar' }}
+          {{ (saving() ? 'Salvando…' : 'Salvar') | t }}
         } @else {
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          {{ saving() ? 'Criando…' : 'Criar projeto' }}
+          {{ (saving() ? 'Criando…' : 'Criar projeto') | t }}
         }
       </button>
     </div>

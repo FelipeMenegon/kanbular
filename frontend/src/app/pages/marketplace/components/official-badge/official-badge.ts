@@ -9,7 +9,7 @@ import { Component, input } from '@angular/core';
     <span>Kanbular</span>
     <span class="seal">
       <span class="material-symbols-outlined" aria-hidden="true">verified</span>
-      Oficial
+      <ng-container i18n>Oficial</ng-container>
     </span>
   `,
   styles: `

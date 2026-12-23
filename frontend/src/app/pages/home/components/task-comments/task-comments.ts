@@ -10,12 +10,14 @@ import { ProjectService } from '../../../../shared/services/project.service';
 import { RealtimeService } from '../../../../shared/services/realtime.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { timeAgo } from '../../../../shared/utils/time';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { t } from '../../../../shared/i18n/translate';
 
 // A conversa de uma tarefa. Vai na hora (não espera o "Salvar" da janela) e
 // aparece ao vivo pra quem está com a mesma tarefa aberta.
 @Component({
   selector: 'app-task-comments',
-  imports: [Avatar],
+  imports: [Avatar, TranslatePipe],
   templateUrl: './task-comments.html',
   styleUrl: './task-comments.scss',
 })
@@ -69,7 +71,7 @@ export class TaskComments {
         this.loaded.set(true);
       },
       error: () => {
-        if (!this.loaded()) this.toast.error('Não foi possível carregar os comentários');
+        if (!this.loaded()) this.toast.error(t('Não foi possível carregar os comentários'));
       },
     });
   }
@@ -94,18 +96,18 @@ export class TaskComments {
       this.comments.set(await firstValueFrom(this.api.add(this.taskId(), text)));
       this.draft.set('');
     } catch (error) {
-      this.toast.error(this.projects.apiMessage(error, 'Não foi possível enviar o comentário'));
+      this.toast.error(this.projects.apiMessage(error, t('Não foi possível enviar o comentário')));
     }
     this.sending.set(false);
   }
 
   protected remove(comment: TaskComment) {
-    if (!confirm('Excluir este comentário?')) return;
+    if (!confirm(t('Excluir este comentário?'))) return;
 
     this.comments.update((list) => list.filter((c) => c.id !== comment.id));
     this.api.remove(this.taskId(), comment.id).subscribe({
       error: (error) => {
-        this.toast.error(this.projects.apiMessage(error, 'Não foi possível excluir o comentário'));
+        this.toast.error(this.projects.apiMessage(error, t('Não foi possível excluir o comentário')));
         this.load();
       },
     });

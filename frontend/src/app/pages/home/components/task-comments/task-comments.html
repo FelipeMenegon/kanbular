@@ -14,8 +14,9 @@
           <button
             type="button"
             class="delete"
+            i18n-title
             title="Excluir comentário"
-            [attr.aria-label]="'Excluir o comentário de ' + comment.author.name"
+            [attr.aria-label]="'Excluir o comentário de {name}' | t: { name: comment.author.name }"
             (click)="remove(comment)"
           >
             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -25,7 +26,7 @@
     }
   </ol>
 } @else if (loaded() && !canWrite()) {
-  <p class="none">Nenhum comentário</p>
+  <p class="none" i18n>Nenhum comentário</p>
 }
 
 @if (canWrite()) {
@@ -34,7 +35,9 @@
       #field
       class="ui-input"
       rows="1"
+      i18n-placeholder
       placeholder="Escreva um comentário..."
+      i18n-aria-label
       aria-label="Escreva um comentário"
       [maxLength]="maxLength"
       [value]="draft()"
@@ -44,7 +47,7 @@
     ></textarea>
     @if (hasDraft()) {
       <button type="button" class="ui-button primary" [disabled]="sending()" (click)="send()">
-        {{ sending() ? 'Enviando…' : 'Comentar' }}
+        {{ (sending() ? 'Enviando…' : 'Comentar') | t }}
       </button>
     }
   </div>

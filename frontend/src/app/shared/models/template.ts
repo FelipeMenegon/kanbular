@@ -1,5 +1,6 @@
 import { PersonAvatar, ProjectColor, ProjectStyle } from './project';
 import { Task } from './task';
+import { t } from '../i18n/translate';
 
 // Templates do Marketplace (iguais aos records de TemplateDtos.cs, na API)
 
@@ -80,34 +81,34 @@ export interface TemplateFilters {
 }
 
 export const TEMPLATE_CATEGORIES: { value: TemplateCategory; label: string; icon: string }[] = [
-  { value: 'personal', label: 'Vida pessoal', icon: 'self_improvement' },
-  { value: 'studies', label: 'Estudos', icon: 'school' },
-  { value: 'work', label: 'Trabalho', icon: 'work' },
-  { value: 'health', label: 'Saúde', icon: 'favorite' },
-  { value: 'finance', label: 'Finanças', icon: 'savings' },
-  { value: 'home', label: 'Casa', icon: 'home' },
-  { value: 'creative', label: 'Criatividade', icon: 'palette' },
-  { value: 'other', label: 'Outros', icon: 'category' },
+  { value: 'personal', label: t('Vida pessoal'), icon: 'self_improvement' },
+  { value: 'studies', label: t('Estudos'), icon: 'school' },
+  { value: 'work', label: t('Trabalho'), icon: 'work' },
+  { value: 'health', label: t('Saúde'), icon: 'favorite' },
+  { value: 'finance', label: t('Finanças'), icon: 'savings' },
+  { value: 'home', label: t('Casa'), icon: 'home' },
+  { value: 'creative', label: t('Criatividade'), icon: 'palette' },
+  { value: 'other', label: t('Outros'), icon: 'category' },
 ];
 
 export const TEMPLATE_SORTS: { value: TemplateSort; label: string }[] = [
-  { value: 'popular', label: 'Mais usados' },
-  { value: 'likes', label: 'Mais curtidos' },
-  { value: 'newest', label: 'Mais recentes' },
+  { value: 'popular', label: t('Mais usados') },
+  { value: 'likes', label: t('Mais curtidos') },
+  { value: 'newest', label: t('Mais recentes') },
 ];
 
 export const categoryOf = (value: TemplateCategory) =>
   TEMPLATE_CATEGORIES.find((c) => c.value === value) ?? TEMPLATE_CATEGORIES.at(-1)!;
 
 export const usesLabel = (uses: number) =>
-  uses === 0 ? 'Ninguém usou ainda' : uses === 1 ? '1 pessoa usou' : `${uses} pessoas usaram`;
+  uses === 0 ? t('Ninguém usou ainda') : uses === 1 ? t('1 pessoa usou') : t('{count} pessoas usaram', { count: uses });
 
-export const likesLabel = (likes: number) => (likes === 1 ? '1 curtida' : `${likes} curtidas`);
+export const likesLabel = (likes: number) => (likes === 1 ? t('1 curtida') : t('{count} curtidas', { count: likes }));
 
 export const PRIORITIES: { value: Task['priority']; label: string }[] = [
-  { value: 'low', label: 'Baixa' },
-  { value: 'medium', label: 'Média' },
-  { value: 'high', label: 'Alta' },
+  { value: 'low', label: t('Baixa') },
+  { value: 'medium', label: t('Média') },
+  { value: 'high', label: t('Alta') },
 ];
 
 export type ReportReason =
@@ -120,13 +121,13 @@ export type ReportReason =
   | 'other';
 
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: 'spam', label: 'É propaganda ou spam' },
-  { value: 'offensive', label: 'É ofensivo ou discriminatório' },
-  { value: 'sexual', label: 'Tem conteúdo sexual' },
-  { value: 'illegal', label: 'Incentiva algo ilegal ou perigoso' },
-  { value: 'copyright', label: 'Copia o trabalho de outra pessoa' },
-  { value: 'privacy', label: 'Mostra dados pessoais de alguém' },
-  { value: 'other', label: 'Outro motivo' },
+  { value: 'spam', label: t('É propaganda ou spam') },
+  { value: 'offensive', label: t('É ofensivo ou discriminatório') },
+  { value: 'sexual', label: t('Tem conteúdo sexual') },
+  { value: 'illegal', label: t('Incentiva algo ilegal ou perigoso') },
+  { value: 'copyright', label: t('Copia o trabalho de outra pessoa') },
+  { value: 'privacy', label: t('Mostra dados pessoais de alguém') },
+  { value: 'other', label: t('Outro motivo') },
 ];
 
 // os mesmos limites da API (TemplateRules.cs e TaskRules.cs)

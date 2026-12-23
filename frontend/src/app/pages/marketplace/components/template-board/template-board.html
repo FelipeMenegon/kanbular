@@ -1,5 +1,5 @@
 <!-- tabindex: rola pro lado também com o teclado -->
-<div class="board" role="region" aria-label="Prévia do quadro" tabindex="0">
+<div class="board" role="region" i18n-aria-label aria-label="Prévia do quadro" tabindex="0">
   @for (column of columns(); track $index) {
     <section class="column" [attr.aria-label]="column.name">
       <h3>
@@ -16,7 +16,7 @@
           <app-template-task [task]="task" />
         }
       } @empty {
-        <p class="empty">Nenhuma tarefa</p>
+        <p class="empty" i18n>Nenhuma tarefa</p>
       }
     </section>
   }

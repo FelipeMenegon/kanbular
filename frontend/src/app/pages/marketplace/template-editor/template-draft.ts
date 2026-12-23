@@ -6,6 +6,7 @@ import {
   TemplateTask,
 } from '../../../shared/models/template';
 import { DEFAULT_COLUMN_NAMES } from '../../../shared/models/project';
+import { t } from '../../../shared/i18n/translate';
 
 // O quadro enquanto está sendo montado. Os ids só existem aqui, pra tela saber
 // quem é quem ao arrastar: a API recebe as listas na ordem certa, sem eles.
@@ -106,15 +107,15 @@ export function validateDraft(
   columns: DraftColumn[],
 ): DraftErrors {
   const errors: DraftErrors = {};
-  if (!draft.title.trim()) errors.title = 'Dê um título ao template';
-  if (!draft.summary.trim()) errors.summary = 'Conte em poucas palavras para que serve';
-  if (!draft.category) errors.category = 'Escolha uma categoria';
+  if (!draft.title.trim()) errors.title = t('Dê um título ao template');
+  if (!draft.summary.trim()) errors.summary = t('Conte em poucas palavras para que serve');
+  if (!draft.category) errors.category = t('Escolha uma categoria');
 
-  if (!columns.length) errors.columns = 'O template precisa ter pelo menos uma coluna';
-  else if (columns.some((c) => !c.name.trim())) errors.columns = 'Dê um nome a todas as colunas';
-  else if (!countTasks(columns)) errors.columns = 'Adicione pelo menos uma tarefa';
+  if (!columns.length) errors.columns = t('O template precisa ter pelo menos uma coluna');
+  else if (columns.some((c) => !c.name.trim())) errors.columns = t('Dê um nome a todas as colunas');
+  else if (!countTasks(columns)) errors.columns = t('Adicione pelo menos uma tarefa');
   else if (countTasks(columns) > TEMPLATE_LIMITS.tasks) {
-    errors.columns = `Um template pode ter até ${TEMPLATE_LIMITS.tasks} tarefas`;
+    errors.columns = t('Um template pode ter até {max} tarefas', { max: TEMPLATE_LIMITS.tasks });
   }
   return errors;
 }

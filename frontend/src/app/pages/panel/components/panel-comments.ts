@@ -6,13 +6,14 @@ import {
   PanelService,
   formatDate,
   panelErrorMessage,
-  plural,
 } from '../panel.service';
 import { Dialog } from '../../../shared/components/dialog/dialog';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { t } from '../../../shared/i18n/translate';
 
 @Component({
   selector: 'app-panel-comments',
-  imports: [Dialog],
+  imports: [Dialog, TranslatePipe],
   styleUrl: './_panel-list.scss',
   template: `
     <div class="toolbar">
@@ -20,11 +21,13 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
         #search
         type="search"
         class="ui-input"
+        i18n-placeholder
         placeholder="Buscar por texto, autor ou número"
+        i18n-aria-label
         aria-label="Buscar comentários"
         (input)="list.search(search.value)"
       />
-      <span class="count" aria-live="polite">{{ plural(list.total(), 'comentário') }}</span>
+      <span class="count" aria-live="polite">{{ (list.total() === 1 ? '{count} comentário' : '{count} comentários') | t: { count: list.total() } }}</span>
     </div>
 
     <ul class="list" [attr.aria-busy]="list.loading()">
@@ -36,14 +39,15 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
           </div>
           <div class="meta">
             <div>{{ date(comment.createdAt) }}</div>
-            <div>No template {{ comment.templateTitle }}</div>
+            <div i18n>No template {{ comment.templateTitle }}</div>
           </div>
           <div class="actions">
             <button
               type="button"
               class="ui-button ghost danger"
+              i18n-title
               title="Excluir o comentário"
-              [attr.aria-label]="'Excluir comentário de ' + comment.authorName"
+              [attr.aria-label]="'Excluir comentário de {name}' | t: { name: comment.authorName }"
               (click)="ask(comment)"
             >
               <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -52,27 +56,29 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
         </li>
       } @empty {
         <li class="empty" [class.error-text]="list.error()">
-          {{ list.loading() ? 'Carregando…' : list.error() || 'Nenhum comentário encontrado.' }}
+          {{ list.loading() ? ('Carregando…' | t) : list.error() || ('Nenhum comentário encontrado.' | t) }}
         </li>
       }
     </ul>
 
     @if (list.lastPage() > 0) {
-      <nav class="pages" aria-label="Páginas">
+      <nav class="pages" i18n-aria-label aria-label="Páginas">
         <button
           type="button"
           class="ui-button"
           [disabled]="list.page() === 0"
           (click)="list.goTo(list.page() - 1)"
+          i18n
         >
           Anterior
         </button>
-        Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}
+        <ng-container i18n>Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}</ng-container>
         <button
           type="button"
           class="ui-button"
           [disabled]="list.page() === list.lastPage()"
           (click)="list.goTo(list.page() + 1)"
+          i18n
         >
           Próxima
         </button>
@@ -81,8 +87,10 @@ import { Dialog } from '../../../shared/components/dialog/dialog';
 
     @if (deleting(); as comment) {
       <app-dialog
+        i18n-heading
         heading="Excluir comentário"
-        [subtitle]="'De ' + comment.authorName"
+        [subtitle]="'De {name}' | t: { name: comment.authorName }"
+        i18n-action
         action="Excluir para sempre"
         [danger]="true"
         [busy]="busy()"
@@ -100,7 +108,6 @@ export class PanelComments {
   private toast = inject(ToastService);
 
   protected readonly date = formatDate;
-  protected readonly plural = plural;
   protected readonly list = new PagedList(this.panel.comments);
   protected readonly deleting = signal<PanelComment | null>(null);
   protected readonly busy = signal(false);
@@ -117,7 +124,7 @@ export class PanelComments {
     try {
       await this.panel.deleteComment(comment.id);
       this.deleting.set(null);
-      this.toast.success('Comentário excluído');
+      this.toast.success(t('Comentário excluído'));
       await this.list.refresh();
     } catch (error) {
       this.error.set(panelErrorMessage(error));

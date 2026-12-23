@@ -17,7 +17,7 @@
               <dd class="combos">
                 @for (combo of shortcut.keys; track $index) {
                   @if (!$first) {
-                    <span class="or">ou</span>
+                    <span class="or" i18n>ou</span>
                   }
                   <span class="combo">
                     @for (key of combo; track key) {
@@ -37,7 +37,7 @@
 
     <p class="note">
       <span class="material-symbols-outlined" aria-hidden="true">keyboard</span>
-      <span>
+      <span i18n>
         Cada letra é a inicial do que ela faz: B de Buscar, N de Nova, M de Menu. Os atalhos de uma
         letra só não funcionam enquanto você digita num campo ou com uma janela aberta.
       </span>

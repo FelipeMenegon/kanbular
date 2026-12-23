@@ -6,7 +6,7 @@
     [attr.viewBox]="'0 0 ' + c.width + ' ' + c.height"
     role="img"
     tabindex="0"
-    [attr.aria-label]="ariaLabel() + '. Use as setas para percorrer os dias.'"
+    [attr.aria-label]="'{label}. Use as setas para percorrer os dias.' | t: { label: ariaLabel() }"
     (pointermove)="onPointerMove($event)"
     (pointerleave)="hovered.set(null)"
     (keydown)="onKeydown($event)"
@@ -85,7 +85,7 @@
       }
       <p class="tooltip-row total">
         <strong>{{ format(point.total) }}</strong>
-        <span>Total</span>
+        <span i18n>Total</span>
       </p>
     </div>
   }
