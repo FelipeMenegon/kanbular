@@ -45,7 +45,7 @@ export class ShortcutService {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (event.defaultPrevented || isTyping(event.target)) return;
     // com uma janela aberta (nova tarefa, detalhes, notificações) só vale o Esc dela
-    if (this.document.querySelector('[role="dialog"]')) return;
+    if (this.document.querySelector('[role="dialog"], dialog[open]')) return;
 
     // toLowerCase: com Caps Lock ligado a tecla chega maiúscula
     const action = this.actionFor(event.key.toLowerCase());
