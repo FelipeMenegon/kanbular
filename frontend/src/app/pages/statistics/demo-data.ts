@@ -42,6 +42,8 @@ const TITLES = [
 // o que os gráficos não usam
 const EXAMPLE = {
   isMain: false,
+  fromTemplate: false,
+  tasksLocked: false,
   columns: [],
   role: 'owner',
   canInvite: true,

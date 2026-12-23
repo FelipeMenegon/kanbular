@@ -13,6 +13,17 @@
     <h1>{{ projects.active()?.name ?? (projects.loaded() ? 'Nenhum projeto' : '') }}</h1>
   </div>
 
+  <!-- cópia de um template que não deixa criar tarefas -->
+  @if (projects.active()?.tasksLocked) {
+    <span
+      class="locked"
+      title="O criador deste template deixa mover e editar as tarefas, mas não criar novas nem mudar as colunas"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+      Só modificar
+    </span>
+  }
+
   <!-- quem mais está com o quadro aberto agora -->
   @if (faces().length) {
     <div class="online" role="img" [title]="'Aqui agora: ' + onlineNames()" [attr.aria-label]="'Aqui agora: ' + onlineNames()">

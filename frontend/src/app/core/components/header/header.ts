@@ -35,8 +35,18 @@ export class Header {
 
   readonly onProjectsPage = computed(() => this.url().startsWith('/my-projects'));
 
-  // settings e estatísticas não criam nada, então o botão de criar some
-  readonly showCreateButton = computed(
-    () => !this.url().startsWith('/settings') && !this.url().startsWith('/statistics'),
-  );
+  // o que o botão de criar faz nesta página; null = o botão some
+  readonly create = computed<{ label: string; run: () => void } | null>(() => {
+    const path = this.url().split(/[?#]/)[0];
+
+    // settings e estatísticas não criam nada
+    if (/^\/(settings|statistics)/.test(path)) return null;
+
+    if (path.startsWith('/my-projects')) {
+      return { label: 'Novo Projeto', run: () => this.projects.openCreate() };
+    }
+    // cópia de um template que não deixa criar tarefas
+    if (this.projects.active()?.tasksLocked) return null;
+    return { label: 'Nova Tarefa', run: () => this.taskService.openModal() };
+  });
 }

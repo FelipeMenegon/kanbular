@@ -17,6 +17,13 @@ export interface Project {
   // Não pode ser excluído e é o único que entra nas estatísticas.
   isMain: boolean;
 
+  // criado pelo "Usar template" do Marketplace
+  fromTemplate: boolean;
+
+  // cópia de um template cujo criador não deixa criar tarefas: todos só movem e
+  // editam as que vieram, e as colunas são fixas
+  tasksLocked: boolean;
+
   // colunas do quadro, da esquerda pra direita
   columns: BoardColumn[];
 
@@ -90,9 +97,10 @@ export interface BoardColumn {
   sort: ColumnSort;
 }
 
-// só quem cuida do projeto muda as colunas, e as do principal são fixas
+// só quem cuida do projeto muda as colunas; as do principal e as de uma cópia
+// travada são fixas
 export function canEditColumns(project: Project) {
-  return !project.isMain && project.role !== 'member';
+  return !project.isMain && !project.tasksLocked && project.role !== 'member';
 }
 
 export const MAX_COLUMN_NAME = 30; // ColumnRules.MaxNameLength no backend

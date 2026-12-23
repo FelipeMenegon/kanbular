@@ -27,6 +27,8 @@ const PROJECT = {
   style: 'solid',
   createdAt: '2026-12-01T00:00:00Z',
   isMain: true,
+  fromTemplate: false,
+  tasksLocked: false,
   columns: COLUMNS,
   role: 'owner',
   blockedColumnIds: [],

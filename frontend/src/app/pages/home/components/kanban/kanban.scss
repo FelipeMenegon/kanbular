@@ -35,6 +35,24 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1); // começa rápido e assenta devagar
   }
 }
 
+// cópia de um template que não deixa criar tarefas
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px 5px 8px;
+
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--chip);
+  border-radius: 999px;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}
+
 // quem mais está com o quadro aberto, ao lado do nome do projeto
 .online {
   display: flex;

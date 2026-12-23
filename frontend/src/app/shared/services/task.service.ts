@@ -120,6 +120,10 @@ export class TaskService {
   }
 
   openModal() {
+    if (this.projects.active()?.tasksLocked) {
+      this.toast.error('O criador deste template não permite criar tarefas novas');
+      return;
+    }
     if (!this.newTaskColumn() && this.projects.active()) {
       this.toast.error('Você só pode visualizar este projeto');
       return;

@@ -30,6 +30,8 @@ const PROJECT = {
   style: 'gradient',
   createdAt: '2026-11-01T12:00:00Z',
   isMain: false,
+  fromTemplate: false,
+  tasksLocked: false,
   columns: [
     { id: 71, name: 'Backlog' },
     { id: 72, name: 'A Fazer' },

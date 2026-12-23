@@ -24,18 +24,18 @@
 
   <app-notifications></app-notifications>
 
-  <!-- na página de projetos o botão cria um projeto em vez de uma tarefa -->
-  @if (showCreateButton()) {
+  <!-- cria uma tarefa, um projeto ou um template, conforme a página -->
+  @if (create(); as create) {
     <button
       type="button"
       class="new-task-button"
-      [attr.aria-label]="onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa'"
+      [attr.aria-label]="create.label"
       title="Atalho: N"
       aria-keyshortcuts="N"
-      (click)="onProjectsPage() ? projects.openCreate() : taskService.openModal()"
+      (click)="create.run()"
     >
       <i class="material-icons">add</i>
-      <span>{{ onProjectsPage() ? 'Novo Projeto' : 'Nova Tarefa' }}</span>
+      <span>{{ create.label }}</span>
     </button>
   }
 
