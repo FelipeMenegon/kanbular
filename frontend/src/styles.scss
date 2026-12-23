@@ -41,6 +41,24 @@ select,
   user-select: text;
 }
 
+// todo erro pode ser selecionado, pra pessoa copiar e mandar pro suporte.
+// .error-text: pros erros que não têm role="alert" nem uma das outras classes
+[role='alert'],
+.error,
+.field-error,
+.form-error,
+.error-text {
+  -webkit-user-select: text;
+  user-select: text;
+
+  // o nome do ícone ("cloud_off") e os botões não vão junto na cópia
+  .material-symbols-outlined,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 
 app-task[cdkDrag],
 app-task[cdkDrag] * {

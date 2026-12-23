@@ -36,9 +36,9 @@
       </div>
     } @else {
       <span class="status-icon error material-symbols-outlined" aria-hidden="true">link_off</span>
-      <h1>Convite indisponível</h1>
-      <p>{{ s.message }}</p>
-      <p class="muted">O código pode ter sido trocado. Peça um novo para a pessoa.</p>
+      <h1 class="error-text">Convite indisponível</h1>
+      <p class="error-text">{{ s.message }}</p>
+      <p class="muted error-text">O código pode ter sido trocado. Peça um novo para a pessoa.</p>
       <div class="actions">
         <button type="button" class="ui-button primary" (click)="leave()">Ir para meus projetos</button>
       </div>
