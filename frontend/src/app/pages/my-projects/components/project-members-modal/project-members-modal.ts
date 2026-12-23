@@ -8,7 +8,7 @@ import { AccountService } from '../../../../shared/services/account.service';
 import { AuthService } from '../../../../shared/services/auth.service';
 import { CollaborationService } from '../../../../shared/services/collaboration.service';
 import { ProjectPeopleService } from '../../../../shared/services/project-people.service';
-import { PermissionToggle } from './permission-toggle/permission-toggle';
+import { PermissionToggle } from '../../../../shared/components/permission-toggle/permission-toggle';
 
 // o que a janela mostra no lugar das pessoas: as permissões de alguém, quem dá
 // pra convidar, ou a pergunta antes de remover alguém ou de sair
