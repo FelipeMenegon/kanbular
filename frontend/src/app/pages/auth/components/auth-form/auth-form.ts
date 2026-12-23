@@ -30,6 +30,7 @@ const STATUS: Record<string, string> = {
 const GOOGLE_ERRORS: Record<string, string> = {
   indisponivel: 'O login com Google ainda não foi configurado no servidor.',
   erro: 'Não foi possível entrar com o Google. Tente de novo.',
+  bloqueada: 'Esta conta está bloqueada. Fale com o suporte.',
 };
 
 @Component({

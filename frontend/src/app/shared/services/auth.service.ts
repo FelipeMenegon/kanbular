@@ -72,6 +72,7 @@ const MESSAGES = {
   credentials: 'E-mail ou senha incorretos.',
   register: 'Não foi possível criar a conta com esses dados.',
   throttled: 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
+  blocked: 'Esta conta está bloqueada. Fale com o suporte.',
   captcha: 'Não conseguimos confirmar que você não é um robô. Tente de novo.',
   unknown: 'Algo deu errado. Tente de novo.',
 };
@@ -268,6 +269,8 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
     if (error.status === 0 || error.status >= 500) return new AuthError(MESSAGES.unavailable);
     // 429 = "Too Many Requests": o servidor está barrando tentativas demais
     if (error.status === 429) return new AuthError(MESSAGES.throttled);
+    // 403 = a senha está certa, mas a conta foi bloqueada
+    if (error.status === 403) return new AuthError(MESSAGES.blocked);
     // a API marca o erro do captcha com { error: "captcha" }
     if (error.status === 400 && error.error?.error === 'captcha') {
       return new AuthError(MESSAGES.captcha);
