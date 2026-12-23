@@ -31,6 +31,9 @@ export function logoSrc(variant: LogoVariant, theme: Theme, accent: AccentColor)
   return `assets/logos/${base}${accent === 'purple' ? '' : '-' + accent}.png`;
 }
 
+// quanto a troca de tema espera pelo logo
+const LOGO_WAIT_MS = 300;
+
 const BUBBLE_DURATION = 650;
 const BUBBLE_EASING = 'cubic-bezier(0.65, 0, 0.35, 1)';
 
@@ -87,15 +90,17 @@ export class ThemeService {
       this.systemTheme.set(this.readSystemTheme());
     });
 
-    // deixa os logos claro e escuro da cor atual em cache: na transição de tema
-    // a tela nova é "fotografada" na hora, e um logo ainda carregando sairia em branco
-    effect(() => {
-      const accent = this.accent();
-      if (!this.window?.Image) return;
-      for (const theme of ['light', 'dark'] as const) {
-        new this.window.Image().src = logoSrc('full', theme, accent);
-      }
-    });
+  }
+
+  // O logo do outro tema só é baixado quando a pessoa vai trocar: na transição a
+  // tela nova é "fotografada" na hora, e um logo ainda carregando sairia em branco.
+  private async loadLogo(theme: Theme) {
+    if (!this.window?.Image) return;
+    const image = new this.window.Image();
+    image.src = logoSrc('full', theme, this.accent());
+    const late = new Promise<void>((resolve) => setTimeout(resolve, LOGO_WAIT_MS));
+    // não abriu ou demorou: troca o tema assim mesmo
+    await Promise.race([image.decode?.().catch(() => {}), late]);
   }
 
   // origin: o botão clicado; a bolinha do tema novo nasce do centro dele
@@ -136,8 +141,11 @@ export class ThemeService {
 
   // Troca o tema com a View Transitions API: o navegador guarda uma imagem da
   // tela atual e mostra a nova por cima, recortada num círculo que cresce.
-  private growBubble(preference: ThemePreference, next: Theme, origin?: Element | null) {
+  private async growBubble(preference: ThemePreference, next: Theme, origin?: Element | null) {
     const id = ++this.transitionId;
+    await this.loadLogo(next);
+    if (id !== this.transitionId) return; // clicou de novo enquanto esperava
+
     const root = this.document.documentElement;
     const { x, y } = this.centerOf(origin);
 
