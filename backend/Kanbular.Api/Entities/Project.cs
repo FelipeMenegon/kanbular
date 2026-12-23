@@ -24,6 +24,9 @@ public class Project
     // as estatísticas usam só ele.
     public bool IsMain { get; set; }
 
+    // Criado pelo "Usar template" do Marketplace (aba Marketplace de Meus Projetos)
+    public bool FromTemplate { get; set; }
+
     // Cópia de um template cujo criador não deixa criar tarefas: todos (o dono
     // também) só movem e editam as que vieram, e as colunas são fixas.
     public bool TasksLocked { get; set; }

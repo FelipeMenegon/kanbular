@@ -171,6 +171,9 @@ namespace Kanbular.Api.Migrations
                     b.Property<bool>("Favorite")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("FromTemplate")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsMain")
                         .HasColumnType("boolean");
 

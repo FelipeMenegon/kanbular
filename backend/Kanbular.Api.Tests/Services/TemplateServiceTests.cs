@@ -81,6 +81,18 @@ public class TemplateServiceTests
         Assert.Equal((2, 3), (board.Columns.Count, board.Tasks.Count));
     }
 
+    [Fact]
+    public async Task Only_copies_are_marked_as_coming_from_a_template()
+    {
+        var (database, ana, bia) = await StartAsync();
+        using var _ = database;
+        var copy = await database.Templates().UseAsync(bia, await PublishAsync(database, ana));
+        var own = await database.Projects().CreateAsync(bia, new("Do zero", "purple", "gradient"));
+
+        Assert.True(copy.FromTemplate);
+        Assert.False(own.FromTemplate);
+    }
+
     // ---------- a trava ----------
 
     [Fact]

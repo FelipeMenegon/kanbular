@@ -99,6 +99,7 @@ public class ProjectService
                 isOwner ? project.Favorite : me!.Favorite,
                 project.CreatedAt,
                 project.IsMain,
+                project.FromTemplate,
                 project.TasksLocked,
                 project.Columns.Select(ColumnResponse.From).ToList(),
                 Role: isOwner ? ProjectRoles.Owner : isAdmin ? ProjectRoles.Admin : ProjectRoles.Member,
@@ -153,6 +154,7 @@ public class ProjectService
             Name = template.Title,
             Color = template.Color,
             Style = template.Style,
+            FromTemplate = true,
             TasksLocked = tasksLocked,
             // "manual": por data, as tarefas (criadas todas agora) sairiam da
             // ordem que o criador montou
