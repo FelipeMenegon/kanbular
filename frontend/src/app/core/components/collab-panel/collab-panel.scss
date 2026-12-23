@@ -8,13 +8,6 @@ $margin: 14px;
   padding: 0 $margin 14px;
 }
 
-// celular: o menu vira a barra do rodapé, onde só cabem as páginas
-@media (max-width: 768px) {
-  :host {
-    display: none;
-  }
-}
-
 .collab {
   display: flex;
   flex-direction: column;
@@ -279,6 +272,14 @@ $margin: 14px;
   display: flex;
   justify-content: center;
   padding: 0 0 10px;
+}
+
+// celular: o menu vira a barra do rodapé, onde só cabem as páginas
+@media (max-width: 768px) {
+  :host,
+  :host(.collapsed) {
+    display: none;
+  }
 }
 
 .collapsed-button {

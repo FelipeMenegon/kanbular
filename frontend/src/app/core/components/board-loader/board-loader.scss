@@ -129,14 +129,17 @@ $k-arm-down-angle: -41deg;
   background:
     radial-gradient(circle at 50% 46%, var(--accent-soft), transparent 55%),
     var(--bg);
+
+  transition: opacity 0.25s ease; // só a saída (.leaving)
 }
 
 // saída: o fundo some e o logo cresce um pouco, revelando o quadro já carregado
 :host(.leaving) {
-  animation: fadeOut 0.45s ease forwards;
+  pointer-events: none;
+  opacity: 0;
 
   .stage {
-    animation: stageOut 0.45s $ease forwards;
+    animation: stageOut 0.25s $ease forwards;
   }
 }
 
@@ -382,10 +385,6 @@ $k-arm-down-angle: -41deg;
 
 @keyframes stageOut {
   to { opacity: 0; transform: scale(1.2); }
-}
-
-@keyframes fadeOut {
-  to { opacity: 0; }
 }
 
 // legenda

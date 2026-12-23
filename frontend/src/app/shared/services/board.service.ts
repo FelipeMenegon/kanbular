@@ -22,12 +22,12 @@ import { ProjectService } from './project.service';
 import { RealtimeService } from './realtime.service';
 import { ToastService } from './toast.service';
 
-// tempo mínimo do loader na tela: com a API local a resposta chega em poucos ms
-// e o loader só "piscaria". Assim dá pra ver o K virar kanban antes de sumir.
-const MIN_LOADING_MS = 1400;
-
 // quanto um aviso adiantado espera pelo que falta antes de buscar o quadro todo
 const GAP_MS = 500;
+
+// o loader fica pelo menos isso na tela: o quadro costuma chegar antes, e a
+// animação do "K" nem seria vista
+const MIN_LOADING_MS = 1400;
 
 // quanto dura o destaque da task que outra pessoa mexeu (task.scss)
 const FLASH_MS = 1200;
