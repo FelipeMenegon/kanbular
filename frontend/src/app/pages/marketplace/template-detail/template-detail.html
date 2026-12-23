@@ -1,0 +1,131 @@
+<div class="page">
+  <a class="back" routerLink="/marketplace">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    Marketplace
+  </a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="state" role="status">Carregando template…</p>
+    }
+    @case ('missing') {
+      <div class="state error-text">
+        <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+        <div>
+          <h1>Template não encontrado</h1>
+          <p>Quem publicou pode ter excluído</p>
+        </div>
+        <a class="ui-button" routerLink="/marketplace">Ver outros templates</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+        <div>
+          <h1>Não foi possível carregar o template</h1>
+          <p>Confira sua internet e tente de novo</p>
+        </div>
+        <button type="button" class="ui-button" (click)="load()">Tentar de novo</button>
+      </div>
+    }
+  }
+
+  @if (state() === 'ready' && template(); as template) {
+    @let card = template.card;
+
+    <header class="cover project-cover" [attr.data-color]="card.color" [attr.data-style]="card.style">
+      <h1>{{ card.title }}</h1>
+      <p>{{ card.summary }}</p>
+
+      <span class="author">
+        <app-avatar [account]="card.author.avatar" [size]="26" aria-hidden="true" />
+        {{ card.mine ? 'Publicado por você' : 'Por ' + card.author.name }}
+      </span>
+    </header>
+
+    <div class="actions">
+      <button type="button" class="ui-button primary use" [disabled]="using()" (click)="use()">
+        <span class="material-symbols-outlined" aria-hidden="true">add_box</span>
+        {{ using() ? 'Criando…' : 'Usar template' }}
+      </button>
+      <button
+        type="button"
+        class="ui-button like"
+        [class.on]="card.liked"
+        [attr.aria-pressed]="card.liked"
+        [attr.aria-label]="'Curtir. ' + likesLabel(card.likes)"
+        (click)="toggleLike(card)"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+        {{ card.likes }}
+      </button>
+
+      @if (card.mine) {
+        <span class="owner">
+          <a class="ui-button" [routerLink]="['/marketplace', card.id, 'edit']">
+            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+            Editar
+          </a>
+          <button type="button" class="ui-button danger" (click)="deleting.set(true)">
+            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            Excluir
+          </button>
+        </span>
+      }
+    </div>
+
+    <ul class="facts">
+      <li>
+        <span class="material-symbols-outlined" aria-hidden="true">{{ category().icon }}</span>
+        {{ category().label }}
+      </li>
+      <li>
+        <span class="material-symbols-outlined" aria-hidden="true">group</span>
+        {{ usesLabel(card.uses) }}
+      </li>
+      <li>
+        @if (card.allowNewTasks) {
+          <span class="material-symbols-outlined" aria-hidden="true">lock_open</span>
+          Você pode criar tarefas e mudar as colunas
+        } @else if (card.mine) {
+          <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+          Quem usa move e edita as tarefas, mas não cria novas. Na sua cópia, tudo é liberado
+        } @else {
+          <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+          Você move e edita as tarefas, mas não cria novas nem muda as colunas
+        }
+      </li>
+    </ul>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <div>
+        <h2 id="preview-title">Prévia do quadro</h2>
+        <p>Usar cria uma cópia só sua. O que você mudar nela não aparece aqui</p>
+      </div>
+      <app-template-board [columns]="template.columns" />
+    </section>
+
+    <app-template-comments
+      [templateId]="card.id"
+      [count]="card.comments"
+      (countChange)="setComments(card.id, $event)"
+    />
+
+    @if (deleting()) {
+      <app-dialog
+        heading="Excluir template"
+        [subtitle]="card.title"
+        action="Excluir"
+        [danger]="true"
+        [busy]="removing()"
+        (confirmed)="remove()"
+        (closed)="deleting.set(false)"
+      >
+        <p>
+          Ele sai do Marketplace com as curtidas e os comentários. Quem já usou continua com a própria
+          cópia.
+        </p>
+      </app-dialog>
+    }
+  }
+</div>

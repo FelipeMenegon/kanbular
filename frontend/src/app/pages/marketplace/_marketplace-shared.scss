@@ -1,0 +1,134 @@
+// O que as três páginas do Marketplace têm em comum. Mesmo desenho de "Meus
+// Projetos" (my-projects.scss).
+
+// ocupa o espaço ao lado do menu, como o kanban, e rola por dentro
+:host {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  // reserva o espaço da barra de rolagem: sem isso, a página pula pro lado
+  // quando ela aparece. Igual a Estatísticas e Configurações
+  scrollbar-gutter: stable both-edges;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  // mesma largura e respiro de Estatísticas: trocar de página não move o título
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 22px 48px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+}
+
+.page-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 46px;
+  height: 46px;
+
+  font-size: 26px;
+  color: var(--text-on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--menu-indicator));
+  border-radius: 12px;
+  box-shadow: 0 6px 16px var(--accent-ring);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 6px;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+}
+
+// carregando, vazio ou erro
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  padding: 56px 20px;
+  text-align: center;
+
+  > .material-symbols-outlined {
+    font-size: 40px;
+    color: var(--text-faint);
+  }
+
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+}
+
+// "Carregando…": só aparece se demorar. Numa resposta rápida ele piscaria
+p.state {
+  animation: show 0.2s 0.3s backwards;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 12px 16px 24px;
+  }
+
+  .page-heading h1 {
+    font-size: 22px;
+  }
+}

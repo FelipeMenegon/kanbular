@@ -1,0 +1,123 @@
+@use './marketplace-shared';
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 420px;
+
+  .material-symbols-outlined {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    font-size: 20px;
+    color: var(--text-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .ui-input {
+    padding-left: 40px;
+  }
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+
+    height: 34px;
+    padding: 0 14px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+
+    background-color: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    cursor: pointer;
+
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+
+    .material-symbols-outlined {
+      font-size: 17px;
+    }
+
+    &:hover {
+      color: var(--text);
+      background-color: var(--surface-hover);
+    }
+
+    &.selected {
+      font-weight: 600;
+      color: var(--accent-strong-text);
+      background-color: var(--accent-soft);
+      border-color: var(--accent-text);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
+  list-style: none;
+}
+
+.more {
+  align-self: center;
+}
+
+a.ui-button {
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  // uma linha só, que desliza pro lado até a borda da tela
+  .categories {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 3px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .search .ui-input {
+    font-size: 16px;
+  }
+}

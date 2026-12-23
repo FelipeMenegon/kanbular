@@ -25,6 +25,19 @@ export const routes: Routes = [
     title: 'Meus Projetos | Kanbular',
   },
   {
+    path: 'marketplace',
+    loadComponent: () => import('./pages/marketplace/marketplace').then((m) => m.Marketplace),
+    canActivate: [authGuard],
+    title: 'Marketplace | Kanbular',
+  },
+  {
+    path: 'marketplace/:id',
+    loadComponent: () =>
+      import('./pages/marketplace/template-detail/template-detail').then((m) => m.TemplateDetail),
+    canActivate: [authGuard],
+    title: 'Template | Kanbular',
+  },
+  {
     path: 'statistics',
     loadComponent: () => import('./pages/statistics/statistics').then((m) => m.Statistics),
     canActivate: [authGuard],

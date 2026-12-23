@@ -1,0 +1,79 @@
+<h2>
+  Comentários
+  @if (count()) {
+    <span class="count">{{ count() }}</span>
+  }
+</h2>
+
+<form (submit)="send($event)">
+  <textarea
+    #field
+    class="ui-input"
+    rows="2"
+    placeholder="Conte o que achou ou como você usa"
+    aria-label="Escreva um comentário"
+    [maxLength]="maxLength"
+    [value]="text()"
+    (input)="text.set(field.value)"
+    (keydown.control.enter)="send($event)"
+    (keydown.meta.enter)="send($event)"
+  ></textarea>
+  <div class="form-footer">
+    <span class="hint">{{ text().length }}/{{ maxLength }}</span>
+    <button type="submit" class="ui-button primary" [disabled]="!text().trim() || sending()">
+      Comentar
+    </button>
+  </div>
+</form>
+
+<ul>
+  @for (comment of comments(); track comment.id) {
+    <li>
+      <app-avatar [account]="comment.author.avatar" [size]="34" aria-hidden="true" />
+      <div class="content">
+        <div class="who">
+          <strong>{{ comment.author.name }}</strong>
+          <time [attr.datetime]="comment.createdAt">{{ timeAgo(comment.createdAt) }}</time>
+        </div>
+        <p>{{ comment.text }}</p>
+        @if (confirming() === comment.id) {
+          <div class="confirm" role="group" aria-label="Confirmar exclusão">
+            Excluir este comentário?
+            <button type="button" class="ui-button" (click)="confirming.set(null)">Cancelar</button>
+            <button type="button" class="ui-button danger" (click)="remove(comment)">Excluir</button>
+          </div>
+        }
+      </div>
+      @if (comment.canDelete && confirming() !== comment.id) {
+        <button
+          type="button"
+          class="ui-button ghost"
+          title="Excluir comentário"
+          [attr.aria-label]="'Excluir comentário de ' + comment.author.name"
+          (click)="confirming.set(comment.id)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+        </button>
+      }
+    </li>
+  }
+</ul>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="note" role="status">Carregando comentários…</p>
+  }
+  @case ('error') {
+    <p class="note" role="alert">
+      Não foi possível carregar os comentários.
+      <button type="button" class="ui-button" (click)="load()">Tentar de novo</button>
+    </p>
+  }
+  @default {
+    @if (!comments().length) {
+      <p class="note">Ninguém comentou ainda. Que tal ser a primeira pessoa?</p>
+    } @else if (hasMore()) {
+      <button type="button" class="ui-button more" (click)="load()">Ver mais comentários</button>
+    }
+  }
+}

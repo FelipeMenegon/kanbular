@@ -1,0 +1,23 @@
+<!-- tabindex: rola pro lado também com o teclado -->
+<div class="board" role="region" aria-label="Prévia do quadro" tabindex="0">
+  @for (column of columns(); track $index) {
+    <section class="column" [attr.aria-label]="column.name">
+      <h3>
+        <span class="name">{{ column.name }}</span>
+        <span class="count">{{ column.tasks.length }}</span>
+      </h3>
+
+      @for (task of column.tasks; track $index) {
+        @if (task.description) {
+          <button type="button" class="task-button" [attr.aria-expanded]="expanded().has(task)" (click)="toggle(task)">
+            <app-template-task [task]="task" [expanded]="expanded().has(task)" />
+          </button>
+        } @else {
+          <app-template-task [task]="task" />
+        }
+      } @empty {
+        <p class="empty">Nenhuma tarefa</p>
+      }
+    </section>
+  }
+</div>

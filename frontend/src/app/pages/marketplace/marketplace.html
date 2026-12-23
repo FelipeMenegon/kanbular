@@ -1,0 +1,128 @@
+@let current = filters();
+
+<div class="page">
+  <div class="page-heading">
+    <span class="page-icon material-symbols-outlined" aria-hidden="true">storefront</span>
+    <div>
+      <h1>Marketplace</h1>
+      <p>Quadros prontos, do Kanbular e da comunidade</p>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="toolbar">
+      <div class="search">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <input
+          #field
+          type="search"
+          class="ui-input"
+          placeholder="Buscar templates"
+          aria-label="Buscar templates"
+          maxlength="60"
+          [value]="current.search"
+          (input)="search(field.value)"
+        />
+      </div>
+
+      <div class="ui-segmented" role="group" aria-label="De quem">
+        <button
+          type="button"
+          [class.selected]="!current.mine"
+          [attr.aria-pressed]="!current.mine"
+          (click)="setMine(false)"
+        >
+          Todos
+        </button>
+        <button
+          type="button"
+          [class.selected]="current.mine"
+          [attr.aria-pressed]="current.mine"
+          (click)="setMine(true)"
+        >
+          Meus templates
+        </button>
+      </div>
+
+      <app-filter-select
+        label="Ordenar por"
+        icon="swap_vert"
+        [options]="sorts"
+        [value]="current.sort"
+        (valueChange)="setSort($event)"
+      />
+    </div>
+
+    <div class="categories" role="group" aria-label="Categoria">
+      <button
+        type="button"
+        [class.selected]="!current.category"
+        [attr.aria-pressed]="!current.category"
+        (click)="setCategory('')"
+      >
+        Todas
+      </button>
+      @for (category of categories; track category.value) {
+        <button
+          type="button"
+          [class.selected]="current.category === category.value"
+          [attr.aria-pressed]="current.category === category.value"
+          (click)="setCategory(category.value)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{ category.icon }}</span>
+          {{ category.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (items().length) {
+    <ul class="grid" [attr.aria-busy]="state() === 'loading'">
+      @for (template of items(); track template.id) {
+        <li><app-template-card [template]="template" (likeToggled)="toggleLike(template)" /></li>
+      }
+    </ul>
+  }
+
+  @if (state() === 'error') {
+    <div class="state" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+      <div>
+        <h2>Não foi possível carregar os templates</h2>
+        <p>Confira sua internet e tente de novo</p>
+      </div>
+      <button type="button" class="ui-button" (click)="retry()">Tentar de novo</button>
+    </div>
+  } @else if (items().length) {
+    @if (items().length < total()) {
+      <button
+        type="button"
+        class="ui-button more"
+        [disabled]="state() === 'loading'"
+        (click)="loadMore()"
+      >
+        {{ state() === 'loading' ? 'Carregando…' : 'Ver mais templates' }}
+      </button>
+    }
+  } @else if (state() === 'loading') {
+    <p class="state" role="status">Carregando templates…</p>
+  } @else if (filtering()) {
+    <div class="state">
+      <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+      <div>
+        <h2>Nenhum template encontrado</h2>
+        <p>Tente outra busca ou categoria</p>
+      </div>
+      <button type="button" class="ui-button" (click)="clearFilters()">Limpar filtros</button>
+    </div>
+  } @else {
+    <div class="state">
+      <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+      <div>
+        <h2>Ainda não há templates</h2>
+        <p>Publique o primeiro e ajude alguém a começar</p>
+      </div>
+      <a class="ui-button primary" routerLink="/marketplace/new">Criar template</a>
+    </div>
+  }
+</div>

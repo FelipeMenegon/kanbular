@@ -1,0 +1,50 @@
+@let item = template();
+
+<article class="card">
+  <a [routerLink]="['/marketplace', item.id]" [attr.aria-label]="item.title + ', de ' + item.author.name">
+    <app-cover-preview
+      [name]="item.title"
+      [color]="item.color"
+      [coverStyle]="item.style"
+      [tasks]="tasks()"
+    />
+
+    <div class="body">
+      <p class="summary">{{ item.summary }}</p>
+
+      <div class="tags">
+        <span class="tag">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ category().icon }}</span>
+          {{ category().label }}
+        </span>
+        @if (!item.allowNewTasks) {
+          <span class="tag" title="Quem usa move e edita as tarefas, mas não cria novas">
+            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+            Só modificar
+          </span>
+        }
+      </div>
+    </div>
+  </a>
+
+  <div class="footer">
+    <span class="author">
+      <app-avatar [account]="item.author.avatar" [size]="22" aria-hidden="true" />
+      <span>{{ item.mine ? 'Você' : item.author.name }}</span>
+    </span>
+    <span class="uses" [title]="usesLabel(item.uses)">
+      <span class="material-symbols-outlined" aria-hidden="true">group</span>{{ item.uses }}
+    </span>
+    <button
+      type="button"
+      class="like"
+      [class.on]="item.liked"
+      [title]="item.liked ? 'Descurtir' : 'Curtir'"
+      [attr.aria-pressed]="item.liked"
+      [attr.aria-label]="'Curtir ' + item.title + '. ' + likesLabel(item.likes)"
+      (click)="likeToggled.emit()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">favorite</span>{{ item.likes }}
+    </button>
+  </div>
+</article>
