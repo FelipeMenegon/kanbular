@@ -27,12 +27,32 @@ Abra `http://localhost:4200/`.
 ```bash
 cd backend
 docker compose up -d
+dotnet ef database update --project Kanbular.Api
 dotnet run --project Kanbular.Api
 ```
+
+O `database update` cria ou atualiza as tabelas: rode de novo quando chegar uma migração
+nova.
 
 ### Os dois juntos no VS Code
 
 Na aba Run and Debug, escolha **Kanbular (Front + API)** e aperte F5.
+
+### Testes
+
+```bash
+cd backend && dotnet test
+cd frontend && npm test -- --watch=false
+```
+
+O GitHub roda os dois, e monta as imagens do servidor, a cada push na `master` e em cada
+pull request (`.github/workflows/ci.yml`).
+
+### Ícones
+
+O site serve as próprias fontes, e a dos ícones tem só os que o código usa. Ao usar um
+ícone novo, rode `npm run icons` na pasta `frontend` e faça o commit do que mudar em
+`src/fonts`. Se esquecer, os testes e o build param e dizem qual ícone falta.
 
 ## Templates oficiais do Marketplace
 
@@ -43,30 +63,99 @@ cópias de quem já usou continuam nos dois casos.
 
 ## Publicar o site
 
-Em produção a API **não sobe** se faltar uma destas configurações (e diz qual):
+O `docker-compose.prod.yml` sobe tudo em um servidor com Docker: banco, API, site com
+HTTPS automático (Caddy) e uma cópia diária do banco.
 
-| Variável             | Valor                                                              |
-| -------------------- | ------------------------------------------------------------------ |
-| `FrontendUrl`        | endereço do site, com `https://`                                   |
-| `Captcha__SecretKey` | chave secreta do captcha, criada em Cloudflare › Turnstile          |
+1. Aponte o domínio (registro A no DNS) para o servidor e libere as portas 80 e 443.
+2. Crie o par de chaves do captcha em Cloudflare › Turnstile, para esse domínio.
+3. No servidor, com o repositório clonado:
 
-A chave **do site** do captcha, que faz par com a secreta, vai em
-`frontend/src/app/shared/config/captcha.config.ts`. Trocar só uma das duas faz todo
-login ser recusado.
+   ```bash
+   cp .env.example .env   # preencha
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
 
-As páginas já saem do `npm run build` com a Content Security Policy dentro do
-`index.html`. Estas proteções só funcionam como cabeçalho, então quem entrega o site
-precisa mandar. No Nginx:
+4. Crie a sua conta **antes** de divulgar o site: a primeira é a do dono (ver o painel).
 
-```nginx
-add_header Content-Security-Policy "frame-ancestors 'none'" always;
-add_header X-Content-Type-Options "nosniff" always;
-add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-add_header Strict-Transport-Security "max-age=31536000" always;
+Para publicar uma versão nova: `git pull` e o mesmo comando. As tabelas do banco são
+atualizadas antes de a API subir, e quem está logado continua logado.
+
+As duas chaves do captcha são um par: trocar só uma faz todo login ser recusado. A do
+site entra no build, por isso trocar qualquer uma pede o `--build`.
+
+### O que a API exige
+
+Em produção ela **não sobe** se faltar uma destas configurações (e diz qual). O
+`docker-compose.prod.yml` já preenche todas a partir do `.env`:
+
+| Variável                     | Valor                                                       |
+| ---------------------------- | ----------------------------------------------------------- |
+| `FrontendUrl`                | endereço do site, com `https://`                            |
+| `ConnectionStrings__Default` | o banco                                                     |
+| `Captcha__SecretKey`         | chave secreta do captcha                                    |
+| `DataProtection__KeysPath`   | pasta fixa das chaves dos cookies; sem ela, cada publicação deslogaria todo mundo |
+
+Opcionais: `Alerts__WebhookUrl` (webhook do Discord ou do Slack que recebe os erros
+inesperados), `Authentication__Google__ClientId` e `Authentication__Google__ClientSecret`.
+
+`https://SEU-DOMINIO/api/health` responde 200 quando a API e o banco estão de pé. Vale
+apontar um serviço de monitoramento para lá: ele avisa quando o servidor inteiro cai, o
+que o webhook não consegue.
+
+### Sem o Docker
+
+O site e a API ficam no mesmo endereço: o servidor repassa `/api`, inclusive WebSocket,
+para a API. O `frontend/Caddyfile` mostra os cabeçalhos de segurança, o cache e as rotas
+necessárias. Atualize o banco com `dotnet Kanbular.Api.dll migrar` e faça o build do site com
+`npm run build -- --define "KANBULAR_CAPTCHA_SITE_KEY='SUA_CHAVE'"`.
+
+### Backup
+
+O serviço `backup` grava uma cópia do banco (com os anexos) por dia em `./backups` e apaga
+as que completam 29 dias: os Termos prometem descartar em até 30. No `docker ps`, ele
+aparece como `unhealthy` se faz mais de 26 horas que não sai uma cópia boa.
+
+As cópias ficam **no mesmo servidor**. Copie a pasta para outro lugar também (e respeite
+o mesmo prazo lá), senão perder o servidor é perder as duas coisas.
+
+Para voltar uma cópia (isto **substitui** tudo que está no banco):
+
+```bash
+docker compose -f docker-compose.prod.yml stop api
+docker compose -f docker-compose.prod.yml exec backup \
+  pg_restore --clean --if-exists --no-owner -d kanbulardb /backups/ARQUIVO.dump
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-O site e a API ficam no mesmo endereço: o servidor repassa `/api`, inclusive
-WebSocket, para a API.
+## Limites de uso
+
+Para ninguém encher o banco sozinho. Ficam em `backend/Kanbular.Api/Rules`.
+
+| O quê                         | Limite                           |
+| ----------------------------- | -------------------------------- |
+| Anexos e imagens              | 200 MB por pessoa, 5 MB cada     |
+| Anexos por tarefa             | 5                                |
+| Projetos                      | 100 por pessoa                   |
+| Tarefas                       | 2.000 por projeto                |
+| Descrição da tarefa           | 20.000 letras                    |
+| Comentários                   | 500 por tarefa                   |
+| Templates publicados          | 50 por pessoa                    |
+| Mudanças (criar, editar etc.) | 240 por minuto por pessoa        |
+| Leituras                      | 600 por minuto por pessoa        |
+| Conexão ao vivo               | 300 avisos por minuto, 30 abas   |
+| Baixar meus dados             | 5 por hora por pessoa            |
+| Senha errada                  | 10 em 15 minutos fazem esperar   |
+
+O limite de senha errada vale para quem está errando: um navegador que já entrou na
+conta tem uma contagem só dele, então um estranho não consegue trancar a dona para fora.
+
+## Mudar os Termos de Uso
+
+1. Mude o texto em `frontend/src/app/pages/terms/terms.html`.
+2. Em `frontend/src/app/shared/config/legal.config.ts`, troque a versão e escreva o que mudou.
+3. Em `backend/Kanbular.Api/Rules/LegalRules.cs`, troque a versão pela mesma data.
+
+Quem aceitou uma versão anterior recebe o aviso na aba **Sistema** das notificações.
 
 ## Painel de administração
 
@@ -89,9 +178,13 @@ O comando pede a senha que você quer usar (ela não aparece na tela), mostra o
 endereço e já deixa tudo salvo no seu computador (user-secrets). Da senha fica só o
 hash: se esquecer, rode de novo e crie outra. Reinicie a API depois.
 
-No servidor, rode `dotnet Kanbular.Api.dll painel`: ele mostra duas variáveis de
-ambiente (`Admin__Path` e `Admin__PasswordHash`) para você configurar lá. Use um
-endereço e uma senha só do servidor, diferentes dos do seu computador.
+No servidor, rode o comando abaixo: ele mostra o endereço e os valores de `Admin__Path` e
+`Admin__PasswordHash`. Copie para `ADMIN_PATH` e `ADMIN_PASSWORD_HASH` no `.env` e suba de
+novo. Use um endereço e uma senha só do servidor, diferentes dos do seu computador.
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm --no-deps api painel
+```
 
 - No servidor, crie a sua conta **antes** de divulgar o site: a primeira é a do dono.
   Se ela for excluída, nenhuma outra assume o lugar.
