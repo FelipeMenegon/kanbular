@@ -126,6 +126,13 @@
         <div class="panel">
           <p>Você deixa de ver o quadro. Para voltar, alguém do projeto precisa te convidar de novo.</p>
         </div>
+      } @else if (open.kind === 'owner') {
+        <div class="panel">
+          <p>
+            {{ open.person.name }} passa a cuidar de <strong>{{ project().name }}</strong
+            >. Você continua no projeto como admin, mas só o novo dono pode excluir ou passar o projeto de novo.
+          </p>
+        </div>
       } @else {
         <div class="panel">
           <p>
@@ -156,6 +163,10 @@
             (click)="savePermissions(open.person)"
           >
             {{ saving() ? 'Salvando…' : 'Salvar' }}
+          </button>
+        } @else if (open.kind === 'owner') {
+          <button type="button" class="ui-button primary" [disabled]="saving()" (click)="makeOwner(open.person)">
+            {{ saving() ? 'Passando…' : 'Passar projeto' }}
           </button>
         } @else {
           <button type="button" class="ui-button danger" [disabled]="saving()" (click)="remove(open.person)">
@@ -208,6 +219,17 @@
                     <span class="material-symbols-outlined" aria-hidden="true">tune</span>
                     Editar permissões
                   </button>
+                  @if (isOwner()) {
+                    <button
+                      type="button"
+                      class="menu-item"
+                      cdkMenuItem
+                      (cdkMenuItemTriggered)="show({ kind: 'owner', person: item.person })"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">key</span>
+                      Tornar dono
+                    </button>
+                  }
                   <button
                     type="button"
                     class="menu-item danger"

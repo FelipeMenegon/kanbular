@@ -42,6 +42,16 @@ export class MyProjects {
     this.membersOf.set(project?.id ?? null);
   }
 
+  // projeto com a janela de editar aberta
+  private readonly editedId = signal<number | null>(null);
+  readonly editedProject = computed(
+    () => this.projects.projects().find((p) => p.id === this.editedId()) ?? null,
+  );
+
+  edit(project: Project | null) {
+    this.editedId.set(project?.id ?? null);
+  }
+
   open(project: Project) {
     this.projects.setActive(project.id);
     this.router.navigateByUrl('/');

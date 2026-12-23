@@ -1,5 +1,9 @@
 @if (projects.creating()) {
-  <app-new-project-modal></app-new-project-modal>
+  <app-new-project-modal (closed)="projects.closeCreate()" />
+}
+
+@if (editedProject(); as project) {
+  <app-new-project-modal [project]="project" (closed)="edit(null)" />
 }
 
 @if (membersProject(); as project) {
@@ -38,6 +42,7 @@
               [active]="project.id === projects.active()?.id"
               (opened)="open(project)"
               (favoriteToggled)="projects.toggleFavorite(project.id)"
+              (edited)="edit(project)"
               (removed)="projects.remove(project.id)"
               (membersOpened)="showMembers(project)"
             ></app-project-card>

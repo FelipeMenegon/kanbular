@@ -408,6 +408,15 @@ export class BoardService {
     );
   }
 
+  // columnIds: todas as colunas, na ordem nova
+  reorderColumns(projectId: number, columnIds: number[]) {
+    return this.send(
+      projectId,
+      () => this.http.put<BoardEvent>(`${API_URL}/projects/${projectId}/columns/order`, { columnIds }),
+      { kind: 'reorder', columnIds },
+    );
+  }
+
   addColumn(projectId: number, name: string, color: ColumnColor) {
     return this.send(projectId, () =>
       this.http.post<BoardEvent>(`${API_URL}/projects/${projectId}/columns`, { name, color }),

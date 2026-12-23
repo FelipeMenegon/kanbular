@@ -14,14 +14,14 @@ export interface Project {
   createdAt: string; // ISO, pra ordenar e sobreviver ao JSON do localStorage
 
   // o projeto principal: sempre o primeiro, com as 4 colunas padrão fixas.
-  // Não pode ser excluído e é o único que entra nas estatísticas.
+  // Não pode ser excluído nem compartilhado.
   isMain: boolean;
 
   // criado pelo "Usar template" do Marketplace
   fromTemplate: boolean;
 
   // cópia de um template cujo criador não deixa criar tarefas: todos só movem e
-  // editam as que vieram, e as colunas são fixas
+  // editam as que vieram, e as colunas são fixas, até o dono da cópia destravar
   tasksLocked: boolean;
 
   // colunas do quadro, da esquerda pra direita

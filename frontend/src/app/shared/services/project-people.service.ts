@@ -107,6 +107,15 @@ export class ProjectPeopleService {
     );
   }
 
+  // PUT /api/projects/{id}/owner: a pessoa vira a dona, e eu fico como admin
+  makeOwner(project: Project, person: Person) {
+    return this.change(
+      this.http.put(`${API_URL}/projects/${project.id}/owner`, { userId: person.userId }),
+      `${person.name} agora é quem cuida de ${project.name}.`,
+      'Não foi possível passar o projeto.',
+    );
+  }
+
   // DELETE /api/projects/{id}/members/me. Tira da tela antes de pedir: assim o
   // aviso "perdeu o acesso", que chega ao vivo, já encontra o projeto fora.
   leave(project: Project) {

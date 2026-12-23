@@ -15,6 +15,18 @@
 </button>
 
 <div class="board-actions">
+  @if (isOwner()) {
+    <button
+      type="button"
+      class="board-action"
+      title="Editar projeto"
+      [attr.aria-label]="'Editar projeto ' + project().name"
+      (click)="edited.emit()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+    </button>
+  }
+
   @if (canDelete()) {
     <button
       type="button"
@@ -27,7 +39,7 @@
     </button>
   }
 
-  <!-- por último: a estrela fica sempre no canto, com ou sem lixeira -->
+  <!-- por último: a estrela fica sempre no canto, com ou sem os outros botões -->
   <button
     type="button"
     class="board-action star"

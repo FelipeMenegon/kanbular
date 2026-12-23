@@ -54,7 +54,8 @@ export type Change =
   | { kind: 'edit'; taskId: number; fields: Partial<TaskFields> }
   | { kind: 'move'; taskId: number; target: MoveTarget }
   | { kind: 'sort'; columnId: number; sort: ColumnSort }
-  | { kind: 'rename'; columnId: number; name: string };
+  | { kind: 'rename'; columnId: number; name: string }
+  | { kind: 'reorder'; columnIds: number[] };
 
 // ---------- o que vem do servidor ----------
 
@@ -162,6 +163,14 @@ export function applyChange(state: BoardState, change: Change): BoardState {
       return withColumn(state, change.columnId, { sort: change.sort });
     case 'rename':
       return withColumn(state, change.columnId, { name: change.name });
+    case 'reorder': {
+      // uma coluna criada nesse meio tempo não está na lista: fica no fim
+      const place = (column: BoardColumn) => {
+        const index = change.columnIds.indexOf(column.id);
+        return index < 0 ? Infinity : index;
+      };
+      return { ...state, columns: [...state.columns].sort((a, b) => place(a) - place(b) || a.position - b.position) };
+    }
     case 'move':
       return applyMove(state, change.taskId, change.target);
   }

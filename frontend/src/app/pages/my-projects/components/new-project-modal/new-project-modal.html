@@ -9,10 +9,10 @@
   >
     <div class="modal-header">
       <div class="modal-heading">
-        <span class="modal-icon material-symbols-outlined" aria-hidden="true">add_box</span>
+        <span class="modal-icon material-symbols-outlined" aria-hidden="true">{{ project() ? 'edit' : 'add_box' }}</span>
         <div>
-          <h2 id="new-project-title">Novo projeto</h2>
-          <p>Crie um quadro para organizar suas tarefas</p>
+          <h2 id="new-project-title">{{ project() ? 'Editar projeto' : 'Novo projeto' }}</h2>
+          <p>{{ project() ? 'O nome e a capa são os mesmos para todos' : 'Crie um quadro para organizar suas tarefas' }}</p>
         </div>
       </div>
 
@@ -43,14 +43,21 @@
         />
       </label>
 
-      <app-cover-picker [(color)]="color" [(coverStyle)]="style" />
+      <!-- a cor do principal é a de destaque, escolhida em Configurações -->
+      @if (!project()?.isMain) {
+        <app-cover-picker [(color)]="color" [(coverStyle)]="style" />
+      }
     </div>
 
     <div class="modal-footer">
       <button type="button" class="button-secondary" (click)="close()">Cancelar</button>
-      <button type="submit" class="button-primary" [disabled]="!name().trim()">
-        <span class="material-symbols-outlined" aria-hidden="true">add</span>
-        Criar projeto
+      <button type="submit" class="button-primary" [disabled]="!name().trim() || saving()">
+        @if (project()) {
+          {{ saving() ? 'Salvando…' : 'Salvar' }}
+        } @else {
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          {{ saving() ? 'Criando…' : 'Criar projeto' }}
+        }
       </button>
     </div>
   </form>

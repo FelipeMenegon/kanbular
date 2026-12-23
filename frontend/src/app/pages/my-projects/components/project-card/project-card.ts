@@ -36,7 +36,8 @@ export class ProjectCard {
     return this.project().people.filter((person) => person.userId !== me);
   });
 
-  readonly canDelete = computed(() => this.project().role === 'owner' && !this.project().isMain);
+  readonly isOwner = computed(() => this.project().role === 'owner');
+  readonly canDelete = computed(() => this.isOwner() && !this.project().isMain);
 
   readonly faces = computed(() =>
     this.members()
@@ -56,6 +57,7 @@ export class ProjectCard {
 
   readonly opened = output<void>();
   readonly favoriteToggled = output<void>();
+  readonly edited = output<void>();
   readonly removed = output<void>();
   readonly membersOpened = output<void>();
 

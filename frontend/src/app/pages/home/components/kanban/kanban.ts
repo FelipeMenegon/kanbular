@@ -12,6 +12,7 @@ import {
 import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { BoardService } from '../../../../shared/services/board.service';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
@@ -48,7 +49,7 @@ const SORT_OPTIONS: { value: ColumnSort; label: string; hint: string }[] = [
 ];
 
 @Component({
-  imports: [Avatar, TaskComponent, Modaltask, Taskdetail, DragDropModule],
+  imports: [Avatar, Dialog, TaskComponent, Modaltask, Taskdetail, DragDropModule],
   selector: 'app-kanban',
   styleUrl: './kanban.scss',
   templateUrl: './kanban.html',
@@ -76,6 +77,21 @@ export class Kanban {
     const project = this.projects.active();
     return !!project && canEditColumns(project);
   });
+
+  // cópia travada de um template: só o dono destrava
+  readonly canUnlock = computed(() => {
+    const project = this.projects.active();
+    return !!project?.tasksLocked && project.role === 'owner';
+  });
+  readonly unlocking = signal<'closed' | 'asking' | 'saving'>('closed');
+
+  async unlock() {
+    const id = this.projects.activeProjectId();
+    if (id === null) return;
+    this.unlocking.set('saving');
+    const ok = await this.projects.unlock(id);
+    this.unlocking.set(ok ? 'closed' : 'asking');
+  }
 
   // colunas em que eu só visualizo (o dono escolhe nas permissões)
   private readonly blocked = computed(
@@ -272,6 +288,20 @@ export class Kanban {
     this.board
       .renameColumn(column, name)
       .catch((error) => this.showError(error, 'Não foi possível alterar a coluna'));
+  }
+
+  // troca a coluna de lugar com a vizinha
+  moveColumn(column: BoardColumn, step: -1 | 1) {
+    this.showSortMenu.set(null);
+    const ids = this.columns().map((c) => c.id);
+    const from = ids.indexOf(column.id);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+
+    this.board
+      .reorderColumns(column.projectId, ids)
+      .catch((error) => this.showError(error, 'Não foi possível mover a coluna'));
   }
 
   askDelete(column: BoardColumn) {

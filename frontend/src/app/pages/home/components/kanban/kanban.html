@@ -17,11 +17,31 @@
   @if (projects.active()?.tasksLocked) {
     <span
       class="locked"
-      title="O criador deste template deixa mover e editar as tarefas, mas não criar novas nem mudar as colunas"
+      title="Este template veio travado: dá para mover e editar as tarefas, mas não criar novas nem mudar as colunas"
     >
       <span class="material-symbols-outlined" aria-hidden="true">lock</span>
       Só modificar
     </span>
+
+    @if (canUnlock()) {
+      <button type="button" class="ui-button" (click)="unlocking.set('asking')">
+        <span class="material-symbols-outlined" aria-hidden="true">lock_open</span>
+        Destravar
+      </button>
+    }
+  }
+
+  @if (unlocking() !== 'closed') {
+    <app-dialog
+      heading="Destravar projeto?"
+      [subtitle]="projects.active()?.name ?? ''"
+      action="Destravar"
+      [busy]="unlocking() === 'saving'"
+      (confirmed)="unlock()"
+      (closed)="unlocking.set('closed')"
+    >
+      <p>Todos no projeto vão poder criar e excluir tarefas, e as colunas deixam de ser fixas. Não dá para travar de novo.</p>
+    </app-dialog>
   }
 
   <!-- quem mais está com o quadro aberto agora -->
@@ -72,7 +92,7 @@
 <div class="cards" cdkDropListGroup cdkScrollable>
   <!-- as colunas vêm do projeto aberto (kanban.ts: columns). A "key" é o que
        a task guarda em status -->
-  @for (column of columns(); track column.key) {
+  @for (column of columns(); track column.key; let first = $first, last = $last) {
     @let tasks = tasksOf(column);
     @let blocked = isBlocked(column);
 
@@ -156,6 +176,19 @@
                 @if (editable()) {
                   @if (columns().length > 1) {
                     <div class="menu-divider"></div>
+
+                    @if (!first) {
+                      <button role="menuitem" (click)="moveColumn(column, -1)">
+                        <span class="material-symbols-outlined menu-icon" aria-hidden="true">arrow_back</span>
+                        <span class="option-label">Mover para a esquerda</span>
+                      </button>
+                    }
+                    @if (!last) {
+                      <button role="menuitem" (click)="moveColumn(column, 1)">
+                        <span class="material-symbols-outlined menu-icon" aria-hidden="true">arrow_forward</span>
+                        <span class="option-label">Mover para a direita</span>
+                      </button>
+                    }
 
                     <button role="menuitem" class="danger" (click)="askDelete(column)">
                       <span class="material-symbols-outlined menu-icon">delete</span>

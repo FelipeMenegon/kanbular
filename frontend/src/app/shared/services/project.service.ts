@@ -78,7 +78,7 @@ export class ProjectService {
   // copiados de um template do Marketplace
   readonly fromTemplates = computed(() => this.sorted().filter((p) => p.fromTemplate));
 
-  // o projeto principal (colunas fixas; é o das estatísticas)
+  // o projeto principal (colunas fixas, só meu)
   readonly main = computed(() => this.projects().find((p) => p.isMain) ?? null);
 
   // sem escolha salva (ou se o projeto salvo foi apagado), abre o principal
@@ -165,15 +165,55 @@ export class ProjectService {
     this.creating.set(false);
   }
 
-  // POST /api/projects
-  create(name: string, color: ProjectColor, style: ProjectStyle) {
-    this.http.post<Project>(this.apiUrl, { name: name.trim(), color, style }).subscribe({
-      next: (project) => {
-        this.saved.update((projects) => [...projects, project]);
-        this.toast.success('Projeto criado');
-      },
-      error: () => this.toast.error('Não foi possível criar o projeto'),
-    });
+  // POST /api/projects. Devolve se deu certo: se não, a janela continua aberta
+  async create(name: string, color: ProjectColor, style: ProjectStyle): Promise<boolean> {
+    const body = { name: name.trim(), color, style };
+    try {
+      const project = await firstValueFrom(this.http.post<Project>(this.apiUrl, body));
+      this.replace(project);
+      this.toast.success('Projeto criado');
+      return true;
+    } catch (error) {
+      this.toast.error(this.apiMessage(error, 'Não foi possível criar o projeto'));
+      return false;
+    }
+  }
+
+  // PUT /api/projects/{id}: nome, cor e estilo (só o dono)
+  async update(id: number, name: string, color: ProjectColor, style: ProjectStyle): Promise<boolean> {
+    const favorite = this.saved().find((p) => p.id === id)?.favorite ?? false;
+    const body = { name: name.trim(), color, style, favorite };
+    try {
+      this.replace(await firstValueFrom(this.http.put<Project>(`${this.apiUrl}/${id}`, body)));
+      this.toast.success('Projeto atualizado');
+      return true;
+    } catch (error) {
+      this.toast.error(this.apiMessage(error, 'Não foi possível salvar o projeto'));
+      return false;
+    }
+  }
+
+  // POST /api/projects/{id}/unlock: a cópia de um template travado volta a
+  // aceitar tarefas e colunas novas. Não dá pra travar de novo.
+  async unlock(id: number): Promise<boolean> {
+    try {
+      await firstValueFrom(this.http.post(`${this.apiUrl}/${id}/unlock`, {}));
+      this.saved.update((projects) => projects.map((p) => (p.id === id ? { ...p, tasksLocked: false } : p)));
+      this.toast.success('Projeto destravado');
+      return true;
+    } catch (error) {
+      this.toast.error(this.apiMessage(error, 'Não foi possível destravar o projeto'));
+      return false;
+    }
+  }
+
+  // entra na lista ou toma o lugar da versão antiga
+  private replace(project: Project) {
+    this.saved.update((projects) =>
+      projects.some((p) => p.id === project.id)
+        ? projects.map((p) => (p.id === project.id ? project : p))
+        : [...projects, project],
+    );
   }
 
   // um projeto que acabou de nascer em outro lugar (usar um template): entra na

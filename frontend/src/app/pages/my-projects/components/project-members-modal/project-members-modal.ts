@@ -11,10 +11,11 @@ import { ProjectPeopleService } from '../../../../shared/services/project-people
 import { PermissionToggle } from '../../../../shared/components/permission-toggle/permission-toggle';
 
 // o que a janela mostra no lugar das pessoas: as permissões de alguém, quem dá
-// pra convidar, ou a pergunta antes de remover alguém ou de sair
+// pra convidar, ou a pergunta antes de remover alguém, passar o projeto ou sair
 type Panel =
   | { kind: 'permissions'; person: ProjectPerson }
   | { kind: 'remove'; person: ProjectPerson }
+  | { kind: 'owner'; person: ProjectPerson }
   | { kind: 'invite' }
   | { kind: 'leave' };
 
@@ -35,7 +36,7 @@ const MENU_POSITION: ConnectedPosition[] = [
 
 // Janela "Colaboradores do projeto" (clique nos rostinhos do card): quem está
 // no projeto e os convites sem resposta. O que cada um vê aqui depende do papel:
-// - dono: convida, muda permissões, dá admin e remove;
+// - dono: convida, muda permissões, dá admin, remove e pode passar o projeto;
 // - admin: cuida dos membros comuns, e convida se o dono deixar;
 // - membro: só vê as pessoas.
 // Quem está sozinho no projeto cai direto em "Convidar pessoas".
@@ -91,6 +92,8 @@ export class ProjectMembersModal {
         return panel.person.name;
       case 'remove':
         return `Remover ${panel.person.name}?`;
+      case 'owner':
+        return `Passar o projeto para ${panel.person.name}?`;
       case 'invite':
         return 'Convidar pessoas';
       case 'leave':
@@ -219,6 +222,10 @@ export class ProjectMembersModal {
 
   async remove(person: ProjectPerson) {
     await this.run(this.projectPeople.remove(this.project(), person));
+  }
+
+  async makeOwner(person: ProjectPerson) {
+    await this.run(this.projectPeople.makeOwner(this.project(), person));
   }
 
   // o projeto some da lista na hora, e esta janela fecha junto com ele
