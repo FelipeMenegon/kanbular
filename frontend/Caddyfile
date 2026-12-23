@@ -1,0 +1,46 @@
+# Entrega o site em produção. O Caddy pega e renova o certificado HTTPS sozinho.
+{$SITE_DOMAIN} {
+	# API e conexão ao vivo (WebSocket). Ela manda os próprios cabeçalhos
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		encode zstd gzip
+
+		# proteções que só funcionam como cabeçalho; o resto da CSP está no index.html
+		header {
+			Content-Security-Policy "frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			Strict-Transport-Security "max-age=31536000"
+		}
+
+		# o nome muda quando o conteúdo muda (main-PFQI54JY.js): pode guardar pra sempre
+		@hashed {
+			path_regexp -[A-Za-z0-9_-]{8}\.(js|css|woff2)$
+			file
+		}
+		@images path /assets/* /favicon* /apple-touch-icon.png
+		@missing {
+			path_regexp \.(js|css|woff2|png|ico)$
+			not file
+		}
+
+		# "route": na ordem em que está escrito. Sem ele, o Caddy muda a ordem
+		route {
+			# arquivo de uma versão antiga responde 404, não a página inicial
+			error @missing 404
+
+			# o index.html diz quais são os arquivos da versão atual: sempre confere
+			header Cache-Control no-cache
+			header @images Cache-Control "public, max-age=86400"
+			header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+			# o resto é endereço de tela do Angular (/my-projects)
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

@@ -4,6 +4,9 @@ namespace Kanbular.Api.Auth;
 // publicar, dizendo o que falta, do que o site funcionar desprotegido.
 public static class ProductionChecks
 {
+    // onde ficam as chaves que criptografam os cookies de sessão
+    public const string KeysPathSetting = "DataProtection:KeysPath";
+
     public static List<string> Problems(IConfiguration config)
     {
         var problems = new List<string>();
@@ -17,6 +20,13 @@ public static class ProductionChecks
 
         if (!Uri.TryCreate(config["FrontendUrl"], UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
             problems.Add("FrontendUrl precisa ser o endereço do site, com https://");
+
+        if (string.IsNullOrWhiteSpace(config.GetConnectionString("Default")))
+            problems.Add("ConnectionStrings:Default (o banco) não foi configurada");
+
+        // sem uma pasta fixa, cada publicação cria chaves novas e desloga todo mundo
+        if (string.IsNullOrWhiteSpace(config[KeysPathSetting]))
+            problems.Add($"{KeysPathSetting} precisa ser uma pasta que continua existindo entre as publicações");
 
         return problems;
     }

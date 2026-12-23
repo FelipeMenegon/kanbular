@@ -9,6 +9,7 @@ using Kanbular.Api.Rules;
 using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -33,12 +34,30 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Limits.MaxRequestBodySize = 1024 * 1024;
 });
 
+// avisa no Discord ou no Slack quando dá um erro inesperado (opcional)
+if (builder.Configuration[ErrorAlerts.UrlSetting] is { Length: > 0 } alertsUrl)
+{
+    builder.Logging.AddProvider(new ErrorAlerts(alertsUrl));
+}
 
 // endereço do Angular: pra onde o login com Google volta e quem o CORS libera
 var frontendUrl = builder.Configuration["FrontendUrl"] ?? "http://localhost:4200";
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new CleanTextConverter()));
+
+// As respostas em JSON saem comprimidas: um quadro grande encolhe umas 10 vezes.
+// (Imagem e PDF não: já são comprimidos por dentro.)
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
+
+// As chaves que criptografam os cookies. Em produção ficam numa pasta fixa, senão
+// cada publicação criaria outras e deslogaria todo mundo.
+if (builder.Configuration[ProductionChecks.KeysPathSetting] is { Length: > 0 } keysPath)
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("kanbular")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
@@ -272,6 +291,15 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// "dotnet Kanbular.Api.dll migrar": deixa as tabelas do banco na versão deste
+// código e termina. No servidor roda antes de cada publicação (docker-compose.prod.yml).
+if (args is ["migrar"])
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    return;
+}
+
 if (app.Environment.IsProduction() && ProductionChecks.Problems(app.Configuration) is { Count: > 0 } problems)
 {
     app.Logger.LogCritical("A API não subiu porque falta configurar:\n- {Problems}", string.Join("\n- ", problems));
@@ -329,6 +357,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseResponseCompression();
+
 app.UseCors("Angular");
 
 // O CORS não vale pra WebSocket: sem esta lista, outro site poderia tentar abrir
@@ -345,6 +375,11 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// GET /api/health: a API está de pé e enxerga o banco? O Docker pergunta de tempos
+// em tempos, e um serviço de monitoramento também pode
+app.MapGet("/api/health", async (AppDbContext db) =>
+    await db.Database.CanConnectAsync() ? Results.Ok("ok") : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 
 // CloseOnAuthenticationExpiration: quando o cookie vence, a conexão cai junto
 app.MapHub<BoardHub>("/api/hub", options => options.CloseOnAuthenticationExpiration = true);

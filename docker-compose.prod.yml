@@ -1,0 +1,118 @@
+# O site inteiro num servidor só. Como usar: README, "Publicar o site".
+#   docker compose -f docker-compose.prod.yml up -d --build
+name: kanbular-prod
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" } # sem limite, os logs encheriam o disco
+
+x-api: &api
+  build: ./backend
+  image: kanbular-api
+  logging: *logs
+  environment:
+    ConnectionStrings__Default: Host=db;Database=kanbulardb;Username=kanbularadm;Password=${POSTGRES_PASSWORD:?preencha no .env}
+    FrontendUrl: https://${SITE_DOMAIN:?preencha no .env}
+    Captcha__SecretKey: ${CAPTCHA_SECRET_KEY:?preencha no .env}
+    DataProtection__KeysPath: /keys
+    # confia no IP que o "web" informa. Seguro porque só ele alcança a API
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+    Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+    Alerts__WebhookUrl: ${ALERTS_WEBHOOK_URL:-}
+    Admin__Path: ${ADMIN_PATH:-}
+    Admin__PasswordHash: ${ADMIN_PASSWORD_HASH:-}
+
+services:
+  # sem "ports": nem o banco nem a API são alcançados de fora
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_USER: kanbularadm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?preencha no .env}
+      POSTGRES_DB: kanbulardb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # -h: no primeiro início o Postgres sobe um banco provisório, que só responde
+      # por dentro. Pela rede, só responde quando está pronto de verdade
+      test: pg_isready -h 127.0.0.1 -U kanbularadm -d kanbulardb
+      interval: 5s
+      retries: 12
+
+  # deixa as tabelas na versão do código e termina; a API só sobe se der certo
+  migrate:
+    <<: *api
+    command: migrar
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    volumes:
+      - keys:/keys
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      # a imagem não tem curl: o próprio bash faz o pedido
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/health HTTP/1.0\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+      start_interval: 2s
+
+  # entrega as páginas, cuida do HTTPS e repassa /api
+  web:
+    build:
+      context: ./frontend
+      args:
+        CAPTCHA_SITE_KEY: ${CAPTCHA_SITE_KEY:?preencha no .env}
+    image: kanbular-web
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?preencha no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy:/data # os certificados
+    depends_on:
+      api: { condition: service_healthy }
+
+  # uma cópia do banco por dia, em ./backups
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    logging: *logs
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: kanbularadm
+      PGPASSWORD: ${POSTGRES_PASSWORD:?preencha no .env}
+      PGDATABASE: kanbulardb
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      # "unhealthy" no "docker ps" = faz mais de 26 horas que não sai uma cópia boa
+      test: find /backups -name '*.dump' -mmin -1560 | grep -q .
+      interval: 10m
+      start_period: 2m
+
+volumes:
+  pgdata:
+  keys:
+  caddy:

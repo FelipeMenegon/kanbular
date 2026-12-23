@@ -17,3 +17,7 @@
 # System files
 .DS_Store
 Thumbs.db
+
+# publicação: senhas do servidor e cópias do banco
+/.env
+/backups/
