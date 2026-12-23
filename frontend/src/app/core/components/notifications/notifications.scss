@@ -290,6 +290,62 @@ $avatar: 34px;
   }
 }
 
+/* ---------- aviso do sistema ---------- */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+
+  > div {
+    min-width: 0; // tela estreita: o texto quebra em vez de alargar o painel
+  }
+
+  .request-actions {
+    flex-wrap: wrap;
+  }
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .meta {
+    margin-top: 2px;
+  }
+
+  ul {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0;
+    padding-left: 16px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  a {
+    text-decoration: none;
+  }
+}
+
+.notice-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: $avatar;
+  height: $avatar;
+
+  font-size: 20px;
+  color: var(--accent-text);
+  background-color: var(--accent-tint);
+  border-radius: 10px;
+}
+
 /* ---------- desativado / vazio ---------- */
 
 .off {
@@ -614,6 +670,11 @@ $avatar: 34px;
     right: 8px;
     width: auto;
     max-height: calc(100vh - 80px);
+  }
+
+  // as três abas cabem até na tela de 320px
+  .tabs {
+    gap: 0;
   }
 }
 

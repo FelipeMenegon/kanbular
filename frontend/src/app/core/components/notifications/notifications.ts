@@ -1,10 +1,14 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { FilterOption, FilterSelect } from '../../../shared/components/filter-select/filter-select';
 import { CollabPerson } from '../../../shared/models/collaboration';
+import { AuthService, accountErrorMessage } from '../../../shared/services/auth.service';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { ProjectPeopleService } from '../../../shared/services/project-people.service';
+import { ToastService } from '../../../shared/services/toast.service';
+import { LEGAL } from '../../../shared/config/legal.config';
 import { Activity, ActivityType } from '../../../shared/models/activity';
 import { Task } from '../../../shared/models/task';
 import { timeAgo } from '../../../shared/utils/time';
@@ -16,12 +20,13 @@ interface Group {
   items: Activity[];
 }
 
-type Tab = 'projects' | 'collaborators';
+const TABS = ['projects', 'collaborators', 'system'] as const;
+type Tab = (typeof TABS)[number];
 type RequestOrder = 'newest' | 'oldest';
 
 @Component({
   selector: 'app-notifications',
-  imports: [Avatar, FilterSelect],
+  imports: [Avatar, FilterSelect, RouterLink],
   styleUrl: './notifications.scss',
   templateUrl: './notifications.html',
   host: {
@@ -33,6 +38,8 @@ export class Notifications {
   readonly notifications = inject(NotificationService);
   readonly collab = inject(CollaborationService);
   readonly projectPeople = inject(ProjectPeopleService);
+  private auth = inject(AuthService);
+  private toast = inject(ToastService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly open = signal(false);
@@ -71,7 +78,16 @@ export class Notifications {
       (a, b) => direction * (Date.parse(a.since) - Date.parse(b.since)),
     );
   });
-  readonly badgeCount = computed(() => this.notifications.unreadCount() + this.requests().length);
+
+  // os Termos mudaram depois do último aceite. Como os pedidos, espera uma
+  // resposta: aparece mesmo com as notificações desligadas
+  readonly newTerms = computed(() => this.auth.user()?.newTerms ?? null);
+  readonly accepting = signal(false);
+  readonly legal = LEGAL;
+
+  readonly badgeCount = computed(
+    () => this.notifications.unreadCount() + this.requests().length + (this.newTerms() ? 1 : 0),
+  );
 
   readonly priorityLabels: Record<Task['priority'], string> = {
     low: 'Baixa',
@@ -154,15 +170,29 @@ export class Notifications {
     this.open.update((open) => !open);
     if (!this.open()) return;
 
-    // abre na aba que tem novidade; com novidade nas duas, em Projetos
+    // abre na primeira aba que tem novidade
     if (this.notifications.unreadCount()) this.tab.set('projects');
     else if (this.requests().length) this.tab.set('collaborators');
+    else if (this.newTerms()) this.tab.set('system');
   }
 
-  // setas do teclado trocam de aba (são só duas, então qualquer uma vai pra outra)
-  switchTab(event: Event) {
+  async acceptTerms(version: string) {
+    if (this.accepting()) return;
+    this.accepting.set(true);
+    try {
+      await this.auth.acceptTerms(version);
+      this.toast.success('Obrigado! Você aceitou os novos Termos.');
+    } catch (error) {
+      this.toast.error(accountErrorMessage(error));
+    } finally {
+      this.accepting.set(false);
+    }
+  }
+
+  // setas do teclado trocam de aba, dando a volta no fim
+  switchTab(event: Event, step: 1 | -1) {
     event.preventDefault();
-    this.tab.update((tab) => (tab === 'projects' ? 'collaborators' : 'projects'));
+    this.tab.update((tab) => TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]);
     this.host.nativeElement.querySelector<HTMLElement>(`#notifications-tab-${this.tab()}`)?.focus();
   }
 

@@ -151,16 +151,19 @@
           <strong>Marketplace.</strong> Ao publicar um template ou um comentário no Marketplace, você
           escolhe mostrar esse conteúdo, com seu nome público e seu avatar, a todas as pessoas que têm
           conta no Kanbular, e permite que elas copiem o template para os próprios projetos e o
-          modifiquem. Você pode excluir seus templates e comentários quando quiser, mas as cópias que
+          modifiquem (inclusive destravar a própria cópia, se o template foi publicado sem permitir
+          tarefas novas). Você pode excluir seus templates e comentários quando quiser, mas as cópias que
           outras pessoas já fizeram continuam com elas. Não publique ali informações pessoais ou
           confidenciais.
         </p>
         <p>
           Você declara que tem os direitos necessários sobre tudo que envia e assume total
           responsabilidade por esse conteúdo. Não revisamos previamente o que os usuários publicam,
-          mas podemos remover conteúdo que viole estes Termos ou a lei, depois de uma denúncia
-          enviada pelo canal de <a routerLink="." fragment="contato" (click)="scrollTo('contato')">contato</a>
-          ou quando houver ordem judicial, conforme o Marco Civil da Internet (Lei nº 12.965/2014).
+          mas podemos remover conteúdo que viole estes Termos ou a lei, depois de uma denúncia ou
+          quando houver ordem judicial, conforme o Marco Civil da Internet (Lei nº 12.965/2014). Para
+          denunciar, use o botão <strong>Denunciar</strong> do template ou do comentário no
+          Marketplace ou o canal de <a routerLink="." fragment="contato" (click)="scrollTo('contato')">contato</a>.
+          Quem publicou não fica sabendo quem denunciou.
         </p>
         <p>
           Recomendamos que você mantenha cópias próprias das informações importantes. Não garantimos
@@ -175,6 +178,11 @@
           solicitação ou compartilhar um projeto, os colaboradores passam a ver seu nome público, sua
           foto de perfil (ou suas iniciais) e o conteúdo que você compartilhar com eles. Você decide com quem colabora e é responsável por
           essa escolha.
+        </p>
+        <p>
+          Cada projeto tem um dono, que pode passar o projeto para outro participante. O que você
+          coloca num projeto de outra pessoa (tarefas, comentários e arquivos) faz parte dele e
+          continua lá se você sair ou excluir a sua conta.
         </p>
         <p>
           Não nos responsabilizamos pelo que colaboradores fazem com as informações que você
@@ -216,7 +224,7 @@
         </p>
         <p>
           Podemos criar, alterar ou remover funcionalidades, e também definir limites de uso (como
-          tamanho de arquivos). Mudanças relevantes serão avisadas com antecedência razoável, sempre
+          tamanho de arquivos, espaço por pessoa e quantidade de projetos e tarefas). Mudanças relevantes serão avisadas com antecedência razoável, sempre
           que possível. Podemos ainda encerrar o serviço; nesse caso, avisaremos com pelo menos 30
           dias de antecedência para você poder salvar suas informações.
         </p>
@@ -305,7 +313,7 @@
             autorização. Não recebemos sua senha do Google.
           </li>
           <li>
-            <strong>Conteúdo:</strong> projetos, colunas, tarefas, histórico de alterações, imagens e
+            <strong>Conteúdo:</strong> projetos, colunas, tarefas, comentários, histórico de alterações, imagens e
             arquivos que você envia, além das conexões com colaboradores.
           </li>
           <li>
@@ -315,8 +323,13 @@
           <li>
             <strong>Dados técnicos de segurança:</strong> o endereço IP de cada requisição é usado na
             hora para limitar tentativas abusivas e é enviado ao Cloudflare Turnstile, junto com
-            sinais do navegador, para diferenciar pessoas de robôs. Hoje não guardamos o IP no nosso
-            banco de dados.
+            sinais do navegador, para diferenciar pessoas de robôs. Não guardamos o IP no nosso banco
+            de dados, com uma exceção: as tentativas de entrar no painel de administração, apagadas
+            depois de 180 dias.
+          </li>
+          <li>
+            <strong>Denúncias:</strong> o motivo e os detalhes que você escrever e quem denunciou.
+            Só nós vemos, e a denúncia é apagada quando é resolvida.
           </li>
           <li>
             <strong>Registro do aceite:</strong> a versão destes Termos que você aceitou e a data e
@@ -379,9 +392,17 @@
         <h3>15.4 Por quanto tempo guardamos</h3>
         <p>
           Os dados da conta e o seu conteúdo ficam guardados enquanto a conta existir. Quando você
-          exclui a conta, ela e tudo que é seu (projetos, tarefas, anexos, histórico, colaborações e
-          sessões) são apagados do banco de dados na hora; cópias de segurança, se existirem, são
-          descartadas em até 30 dias. As sessões saem do banco quando você as encerra. Podemos manter dados por mais tempo apenas quando a lei exigir, por ordem de
+          exclui a conta, ela e tudo que é só seu (projetos, tarefas, anexos, histórico, colaborações
+          e sessões) são apagados do banco de dados na hora; cópias de segurança são descartadas em
+          até 30 dias.
+        </p>
+        <p>
+          O que você divide com outras pessoas continua com elas: um projeto compartilhado passa para
+          outro participante, e os comentários e arquivos que você deixou nesses projetos ficam lá,
+          sem o seu nome. Se quiser apagar algo disso, apague antes de excluir a conta.
+        </p>
+        <p>
+          As sessões saem do banco quando você as encerra ou depois de 7 dias sem uso. Podemos manter dados por mais tempo apenas quando a lei exigir, por ordem de
           autoridade ou pelo tempo necessário para nos defender em processos.
         </p>
 
@@ -406,9 +427,9 @@
           <li>Revogação do consentimento, quando ele for a base do tratamento.</li>
         </ul>
         <p>
-          Boa parte dos dados você mesmo edita em <strong>Configurações</strong>, onde também pode
-          excluir a conta e todos os dados de uma vez. Para os demais
-          pedidos, use o canal de <a routerLink="." fragment="contato" (click)="scrollTo('contato')">contato</a>;
+          Em <strong>Configurações › Gerenciar conta</strong> você mesmo corrige os seus dados, baixa
+          uma cópia deles na hora (<strong>Baixar meus dados</strong>) e pode excluir a conta. Para os
+          demais pedidos, use o canal de <a routerLink="." fragment="contato" (click)="scrollTo('contato')">contato</a>;
           responderemos em até 15 dias, como prevê o art. 19 da LGPD. Você também pode reclamar à
           ANPD.
         </p>
@@ -423,6 +444,11 @@
         <ul>
           <li>
             <strong>Cookie de sessão</strong> (essencial): mantém você conectado com segurança.
+          </li>
+          <li>
+            <strong>Cookie de navegador conhecido</strong> (essencial): lembra por 1 ano que você já
+            entrou por aqui, para que alguém errando a sua senha em outro lugar não impeça você de
+            entrar. Não serve para acompanhar o que você faz.
           </li>
           <li>
             <strong>Cookie do login com o Google</strong> (essencial): usado só durante a entrada com
@@ -451,8 +477,8 @@
         <h2><span class="num">17</span>Alterações destes termos</h2>
         <p>
           Podemos atualizar estes Termos para refletir mudanças no serviço ou na lei. A data da última
-          atualização fica no topo da página. Mudanças relevantes serão avisadas pelo próprio serviço
-          ou por e-mail antes de entrarem em vigor. Se você continuar usando o Kanbular depois disso,
+          atualização fica no topo da página. Mudanças relevantes serão avisadas na aba
+          <strong>Sistema</strong> das notificações ou por e-mail, com um resumo do que mudou. Se você continuar usando o Kanbular depois disso,
           estará aceitando a nova versão; se não concordar, pode encerrar sua conta.
         </p>
       </section>

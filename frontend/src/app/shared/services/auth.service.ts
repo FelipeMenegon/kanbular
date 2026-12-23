@@ -45,6 +45,7 @@ export interface SessionUser {
   hasPassword: boolean; // false = conta do Google que ainda não criou senha
   avatarColor: string; // '' = nunca salvou o avatar
   photo: string | null; // data URL já reduzida
+  newTerms: string | null; // versão dos Termos que falta aceitar (null = em dia)
 }
 
 // o que dá pra mudar em PUT /api/auth/me
@@ -171,6 +172,11 @@ export class AuthService {
   async deleteAccount(confirmation: { password?: string; email?: string }) {
     await firstValueFrom(this.http.delete<void>(`${AUTH_API}/me`, { body: confirmation }));
     this.user.set(null);
+  }
+
+  // PUT /api/auth/me/terms: aceita a versão nova dos Termos
+  async acceptTerms(version: string) {
+    this.user.set(await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me/terms`, { version })));
   }
 
   // ---- sessões conectadas ----

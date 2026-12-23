@@ -1,4 +1,5 @@
 using Kanbular.Api.Entities;
+using Kanbular.Api.Rules;
 
 namespace Kanbular.Api.Dtos;
 
@@ -27,6 +28,9 @@ public record ChangePasswordRequest(string? CurrentPassword, string NewPassword)
 // PUT /api/auth/me/email: pede a senha pra confirmar que é mesmo a dona da conta
 public record ChangeEmailRequest(string NewEmail, string Password);
 
+// PUT /api/auth/me/terms: a versão dos termos que a pessoa viu e aceitou
+public record AcceptTermsRequest(string? Version);
+
 // DELETE /api/auth/me: confirma a exclusão com a senha (conta com senha) ou
 // com o e-mail da conta digitado de novo (conta do Google sem senha)
 public record DeleteAccountRequest(string? Password = null, string? Email = null);
@@ -38,6 +42,8 @@ public record DeleteAccountRequest(string? Password = null, string? Email = null
 // AvatarColor: "" = a pessoa nunca salvou o avatar
 // Photo: a própria foto vem inteira (data URL), porque a lista de "Trocar conta"
 // guarda ela no navegador. Pros outros vai só o endereço (ver AvatarResponse).
+// NewTerms: os termos mudaram desde que a pessoa aceitou; é a versão nova, pro
+// aviso na aba Sistema do sino. null = já aceitou a que está valendo
 public record UserResponse(
     int Id,
     string Name,
@@ -47,7 +53,8 @@ public record UserResponse(
     string Email,
     bool HasPassword,
     string AvatarColor,
-    string? Photo)
+    string? Photo,
+    string? NewTerms)
 {
     public static UserResponse From(User user) => new(
         user.Id,
@@ -58,7 +65,8 @@ public record UserResponse(
         user.Email,
         !string.IsNullOrEmpty(user.PasswordHash),
         user.AvatarColor,
-        user.Photo is null ? null : $"data:{user.PhotoType};base64,{Convert.ToBase64String(user.Photo)}");
+        user.Photo is null ? null : $"data:{user.PhotoType};base64,{Convert.ToBase64String(user.Photo)}",
+        user.TermsVersion == LegalRules.TermsVersion ? null : LegalRules.TermsVersion);
 }
 
 // uma sessão conectada (GET /api/auth/me/sessions).

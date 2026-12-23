@@ -131,6 +131,24 @@ public class AuthService
         return user is null ? null : UserResponse.From(user);
     }
 
+    // A pessoa leu o aviso de que os termos mudaram e concordou. version: a que ela
+    // viu na tela; se outra entrou no ar nesse meio tempo, ela precisa ver a nova.
+    public async Task<UserResponse> AcceptTermsAsync(int userId, string? version)
+    {
+        if (version != LegalRules.TermsVersion)
+            throw new ConflictException("Os termos mudaram de novo. Atualize a página para ver a versão nova.");
+
+        var user = await FindUserAsync(userId);
+        if (user.TermsVersion != version)
+        {
+            user.TermsVersion = version;
+            user.TermsAcceptedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
+
+        return UserResponse.From(user);
+    }
+
     // nomes, pronomes, cargo e avatar. Campo null fica como está.
     public async Task<UserResponse> UpdateProfileAsync(int userId, UpdateProfileRequest request)
     {

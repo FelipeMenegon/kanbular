@@ -38,8 +38,8 @@
       class="tabs"
       role="tablist"
       aria-label="Tipo de notificação"
-      (keydown.arrowleft)="switchTab($event)"
-      (keydown.arrowright)="switchTab($event)"
+      (keydown.arrowleft)="switchTab($event, -1)"
+      (keydown.arrowright)="switchTab($event, 1)"
     >
       <button
         type="button"
@@ -67,6 +67,20 @@
         Colaboradores
         @if (requests().length; as count) {
           <span class="tab-count">{{ count }}<span class="sr-only"> pendentes</span></span>
+        }
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="notifications-tab-system"
+        aria-controls="notifications-content"
+        [attr.aria-selected]="tab() === 'system'"
+        [tabindex]="tab() === 'system' ? 0 : -1"
+        (click)="tab.set('system')"
+      >
+        Sistema
+        @if (newTerms()) {
+          <span class="tab-count">1<span class="sr-only"> pendente</span></span>
         }
       </button>
     </div>
@@ -130,6 +144,35 @@
             <span class="off-icon material-symbols-outlined" aria-hidden="true">group_add</span>
             <h3>Nenhuma solicitação</h3>
             <p>Pedidos de colaboração e convites para projetos aparecem aqui.</p>
+          </div>
+        }
+      } @else if (tab() === 'system') {
+        <!-- avisos do próprio Kanbular: também aparecem com as notificações desligadas -->
+        @if (newTerms(); as version) {
+          <div class="notice">
+            <span class="notice-icon material-symbols-outlined" aria-hidden="true">description</span>
+            <div>
+              <h3>Os Termos de Uso mudaram</h3>
+              <p class="meta">Atualizados em {{ legal.updatedAt }}</p>
+              <ul>
+                @for (change of legal.changes; track change) {
+                  <li>{{ change }}</li>
+                }
+              </ul>
+              <div class="request-actions">
+                <button type="button" class="ui-button primary" [disabled]="accepting()" (click)="acceptTerms(version)">
+                  Li e concordo
+                </button>
+                <!-- noutra aba: na volta, o aviso continua aqui pra responder -->
+                <a class="ui-button ghost" routerLink="/terms" target="_blank">Ler os Termos</a>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="off">
+            <span class="off-icon material-symbols-outlined" aria-hidden="true">info</span>
+            <h3>Nenhum aviso</h3>
+            <p>Mudanças nos Termos de Uso e outros avisos do Kanbular aparecem aqui.</p>
           </div>
         }
       } @else if (!notifications.enabled()) {

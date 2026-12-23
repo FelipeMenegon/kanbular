@@ -131,6 +131,12 @@ public class AuthController : ControllerBase
         return user;
     }
 
+    // PUT /api/auth/me/terms: aceita a versão nova dos termos
+    [Authorize]
+    [HttpPut("me/terms")]
+    public Task<UserResponse> AcceptTerms(AcceptTermsRequest request) =>
+        _auth.AcceptTermsAsync(User.GetUserId(), request.Version);
+
     // DELETE /api/auth/me: exclui a conta e tudo que é dela
     // rate limit: como no trocar senha, não dá pra chutar a senha sem parar
     [Authorize]

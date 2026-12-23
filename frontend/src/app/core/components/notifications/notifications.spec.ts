@@ -138,6 +138,40 @@ describe('Notifications', () => {
     expect(element.querySelector('.badge')?.textContent).toBe('1');
   });
 
+  it('shows the new Terms in the System tab until the person agrees, even with notifications off', async () => {
+    const auth = TestBed.inject(AuthService);
+    received.set([]);
+    auth.user.set({ id: 1, newTerms: '2026-12-23' } as SessionUser);
+    await openPanel();
+
+    expect(element.querySelector('.badge')?.textContent).toBe('1');
+    expect(selectedTab()).toBe('notifications-tab-system');
+    expect(element.querySelector('.content')?.textContent).toContain('Os Termos de Uso mudaram');
+
+    [...element.querySelectorAll<HTMLButtonElement>('.notice button')][0].click();
+    const request = http.expectOne('/api/auth/me/terms');
+    expect(request.request.body).toEqual({ version: '2026-12-23' });
+    request.flush({ id: 1, newTerms: null });
+    await fixture.whenStable();
+
+    expect(element.querySelector('.badge')).toBeNull();
+    expect(element.querySelector('.content')?.textContent).toContain('Nenhum aviso');
+  });
+
+  it('goes around the three tabs with the arrow keys', async () => {
+    await openPanel();
+    const press = async (key: string) => {
+      element.querySelector('[role="tablist"]')!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+      return selectedTab()?.replace('notifications-tab-', '');
+    };
+
+    expect(selectedTab()).toBe('notifications-tab-collaborators'); // tem um pedido
+    expect(await press('ArrowRight')).toBe('system');
+    expect(await press('ArrowRight')).toBe('projects');
+    expect(await press('ArrowLeft')).toBe('system');
+  });
+
   it('lists the request with accept before refuse', async () => {
     await openPanel();
 

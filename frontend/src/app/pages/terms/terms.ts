@@ -2,19 +2,8 @@ import { Component, afterRenderEffect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ThemeIcon } from '../../shared/components/theme-icon/theme-icon';
+import { LEGAL } from '../../shared/config/legal.config';
 import { ThemeService } from '../../shared/services/theme.service';
-
-// Dados que aparecem no texto. Antes de publicar o site, troque:
-// - controller: quem responde pelos dados (LGPD, art. 9º, III). Pessoa física:
-//   nome completo. Empresa: razão social e CNPJ.
-// - contactEmail: o e-mail real que vai receber pedidos de privacidade.
-// Mudou o texto dos termos? Atualize updatedAt e, no backend,
-// LegalRules.TermsVersion (a versão que cada conta guarda ao aceitar).
-const LEGAL = {
-  updatedAt: '22 de dezembro de 2026',
-  controller: 'Kanbular',
-  contactEmail: 'contato@exemplo.com',
-};
 
 // índice da lateral: cada id é o de um <section> do terms.html
 const SECTIONS = [
