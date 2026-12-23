@@ -303,26 +303,25 @@ public class AuthService
         await RemoveAccountAsync(user);
     }
 
-    // Apaga a conta e tudo que é dela, sem pedir confirmação (quem chama já pediu).
+    // Apaga a conta e o que é só dela, sem pedir confirmação (quem chama já pediu).
     // O banco faz a limpeza em cascata (ver OnDelete no AppDbContext): projetos,
-    // colunas, tasks, histórico, anexos, sessões e colaborações saem junto com a
-    // linha do usuário.
+    // colunas, tasks, histórico, sessões e colaborações saem junto com a linha do
+    // usuário. O que é dos outros também fica: os projetos compartilhados passam pra
+    // quem já participa, e os anexos e comentários dela continuam onde estão.
     public async Task RemoveAccountAsync(User user)
     {
         var userId = user.Id;
 
-        // antes de apagar, anota quem precisa saber: depois as ligações já sumiram
-        var owned = await _db.ProjectMembers
-            .Where(m => _db.Projects.Any(p => p.Id == m.ProjectId && p.OwnerId == userId))
-            .Select(m => new { m.ProjectId, m.UserId })
-            .ToListAsync();
-        var coworkers = await _db.VisibleProjects(userId)
-            .Where(p => p.OwnerId != userId)
-            .Select(p => p.OwnerId)
-            .Union(_db.ProjectMembers
-                .Where(m => m.UserId != userId
-                    && _db.ProjectMembers.Any(mine => mine.ProjectId == m.ProjectId && mine.UserId == userId))
-                .Select(m => m.UserId))
+        // ou vai tudo, ou nada: um erro no meio não deixa projetos trocados de dono
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await PassSharedProjectsOnAsync(userId);
+
+        // Antes de apagar, anota quem precisa saber: depois as ligações já sumiram.
+        // Os projetos que acabaram de passar pra outra pessoa também entram aqui.
+        var visible = await _db.VisibleProjects(userId).Select(p => p.Id).ToListAsync();
+        var coworkers = await _db.Projects.Where(p => visible.Contains(p.Id)).Select(p => p.OwnerId)
+            .Union(_db.ProjectMembers.Where(m => visible.Contains(m.ProjectId)).Select(m => m.UserId))
+            .Where(id => id != userId)
             .ToListAsync();
         var collaborators = await CollaboratorIdsAsync(userId);
         var invited = await _db.ProjectInvites
@@ -331,17 +330,44 @@ public class AuthService
             .Distinct()
             .ToListAsync();
 
+        // imagens coladas em descrições que ela nunca salvou: ninguém mais veria
+        await _db.Attachments.Where(a => a.OwnerId == userId && a.TaskId == null).ExecuteDeleteAsync();
         _db.Users.Remove(user);
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         _presence.AbortUser(userId);
-        foreach (var project in owned.GroupBy(m => m.ProjectId))
-            _notifier.RemovedFromProject(project.Key, project.Select(m => m.UserId).ToList());
         _notifier.ProjectsChanged(coworkers);
         _notifier.CollaboratorsChanged([.. collaborators]);
         invited.ForEach(_notifier.InvitesChanged);
 
         _logger.LogInformation("Conta {UserId} excluída", userId);
+    }
+
+    // Cada projeto compartilhado passa pra um admin ou, se não tem, pra quem
+    // participa há mais tempo. Quem sai continua como membro até a conta sumir: é
+    // por essa linha que o RemoveAccountAsync sabe quem avisar.
+    private async Task PassSharedProjectsOnAsync(int userId)
+    {
+        var projects = await _db.ProjectsOf(userId)
+            .Where(p => _db.ProjectMembers.Any(m => m.ProjectId == p.Id))
+            .ToListAsync();
+        if (projects.Count == 0) return;
+
+        var ids = projects.Select(p => p.Id).ToList();
+        var members = (await _db.ProjectMembers.Where(m => ids.Contains(m.ProjectId)).ToListAsync())
+            .ToLookup(m => m.ProjectId);
+
+        foreach (var project in projects)
+        {
+            var heir = members[project.Id].OrderByDescending(m => m.IsAdmin).ThenBy(m => m.AddedAt).ThenBy(m => m.Id).First();
+            _db.HandOver(project, heir);
+            _db.ProjectMembers.Add(new ProjectMember { ProjectId = project.Id, UserId = userId });
+            _logger.LogInformation(
+                "Projeto {ProjectId} passou para {NewOwnerId}: o dono excluiu a conta", project.Id, project.OwnerId);
+        }
+
+        await _db.SaveChangesAsync();
     }
 
     // ---------- ajudantes (private: só esta classe usa) ----------

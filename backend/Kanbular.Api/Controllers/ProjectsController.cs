@@ -62,6 +62,22 @@ public class ProjectsController : ControllerBase
         return await _projects.UpdateAsync(UserId, id, request);
     }
 
+    // POST /api/projects/5/unlock: destrava a cópia de um template (só o dono)
+    [HttpPost("{id}/unlock")]
+    public async Task<IActionResult> Unlock(int id)
+    {
+        await _projects.UnlockAsync(UserId, id);
+        return NoContent();
+    }
+
+    // PUT /api/projects/5/owner  { "userId": 7 }: passa o projeto pra outra pessoa (só o dono)
+    [HttpPut("{id}/owner")]
+    public async Task<IActionResult> Transfer(int id, TransferProjectRequest request)
+    {
+        await _projects.TransferAsync(UserId, id, request.UserId);
+        return NoContent();
+    }
+
     // DELETE /api/projects/5
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
@@ -79,8 +95,15 @@ public class ProjectsController : ControllerBase
         return await _projects.CreateColumnAsync(UserId, id, request);
     }
 
+    // PUT /api/projects/5/columns/order  { "columnIds": [14, 12, 13] }
+    [HttpPut("{id}/columns/order")]
+    public async Task<BoardEvent> ReorderColumns(int id, ReorderColumnsRequest request)
+    {
+        return await _projects.ReorderColumnsAsync(UserId, id, request.ColumnIds);
+    }
+
     // PUT /api/projects/5/columns/12
-    [HttpPut("{id}/columns/{columnId}")]
+    [HttpPut("{id}/columns/{columnId:int}")]
     public async Task<BoardEvent> UpdateColumn(int id, int columnId, UpdateColumnRequest request)
     {
         return await _projects.UpdateColumnAsync(UserId, id, columnId, request);

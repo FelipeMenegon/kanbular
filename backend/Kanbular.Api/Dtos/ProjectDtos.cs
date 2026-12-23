@@ -13,6 +13,12 @@ public record UpdateColumnRequest(string Name, string Color);
 // PUT /api/projects/5/columns/12/sort  { "sort": "manual" }
 public record SortColumnRequest(string Sort);
 
+// PUT /api/projects/5/columns/order  { "columnIds": [14, 12, 13] }: todas as colunas, na ordem nova
+public record ReorderColumnsRequest(List<int> ColumnIds);
+
+// PUT /api/projects/5/owner  { "userId": 7 }: passa o projeto pra alguém que já participa
+public record TransferProjectRequest(int UserId);
+
 // PUT /api/projects/5/favorite  { "favorite": true }: vale só pra quem pediu
 public record FavoriteRequest(bool Favorite);
 
@@ -26,7 +32,8 @@ public record MemberPermissionsRequest(bool IsAdmin, List<int> BlockedColumnIds,
 
 // O que a API devolve sobre um projeto, do ponto de vista de quem pediu.
 //   FromTemplate      criado a partir de um template do Marketplace
-//   TasksLocked       veio de um template que não deixa criar tarefas nem mudar as colunas
+//   TasksLocked       veio travado do template: não dá pra criar tarefas nem mudar as colunas
+//                     até o dono destravar
 //   Role              o papel de quem pediu: "owner", "admin" ou "member"
 //   CanInvite         quem pediu pode convidar gente
 //   BlockedColumnIds  colunas em que quem pediu só visualiza

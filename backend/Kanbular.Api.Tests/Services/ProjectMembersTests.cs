@@ -27,6 +27,20 @@ public class ProjectMembersTests
         return (ana, bia, project);
     }
 
+    [Fact]
+    public async Task Clicking_twice_on_transfer_passes_the_project_only_once()
+    {
+        using var database = new TestDatabase();
+        var (ana, bia, project) = await SharedProjectAsync(database);
+
+        await CreateService(database).TransferAsync(ana, project.Id, bia);
+        await CreateService(database).TransferAsync(ana, project.Id, bia);
+
+        using var db = database.CreateContext();
+        Assert.Equal(bia, (await db.Projects.SingleAsync(p => p.Id == project.Id)).OwnerId);
+        Assert.Equal(ana, (await db.ProjectMembers.SingleAsync(m => m.ProjectId == project.Id)).UserId);
+    }
+
     private static async Task<List<int>> BlockedAsync(TestDatabase database)
     {
         using var db = database.CreateContext();

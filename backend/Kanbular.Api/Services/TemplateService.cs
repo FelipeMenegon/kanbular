@@ -94,8 +94,17 @@ public class TemplateService
 
         var template = new Template { OwnerId = userId };
         Fill(template, request);
-        _db.Templates.Add(template);
-        await _db.SaveChangesAsync();
+
+        await using (var transaction = await _db.Database.BeginTransactionAsync())
+        {
+            await _db.LockPersonAsync(userId);
+            if (await _db.Templates.CountAsync(t => t.OwnerId == userId) >= TemplateRules.MaxPerPerson)
+                throw new BadRequestException($"Você pode publicar até {TemplateRules.MaxPerPerson} templates.");
+
+            _db.Templates.Add(template);
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
 
         _logger.LogInformation("Template {TemplateId} publicado pelo usuário {UserId}", template.Id, userId);
         return await GetAsync(userId, template.Id);
@@ -179,8 +188,8 @@ public class TemplateService
 
     // ---------- usar e curtir ----------
 
-    // Cria a cópia em "Meus Projetos". A trava do criador vale pra todo mundo,
-    // menos pra ele mesmo.
+    // Cria a cópia em "Meus Projetos". Se o criador não deixa criar tarefas, ela
+    // nasce travada (menos pra ele mesmo) e o dono da cópia pode destravar.
     public async Task<ProjectResponse> UseAsync(int userId, int id)
     {
         var template = await WithBoard(Visible.AsNoTracking()).FirstOrDefaultAsync(t => t.Id == id)

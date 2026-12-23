@@ -4,6 +4,9 @@ public static class ProjectRules
 {
     public const int MaxNameLength = 60;
 
+    // quantos projetos cada pessoa pode criar. Folgado pra quem usa de verdade
+    public const int MaxPerPerson = 100;
+
     public static readonly string[] Colors = ["purple", "blue", "teal", "green", "orange", "pink", "red"];
     public static readonly string[] Styles = ["gradient", "solid", "dashed"];
 

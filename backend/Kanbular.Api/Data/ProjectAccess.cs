@@ -9,8 +9,8 @@ namespace Kanbular.Api.Data;
 //   admin   mexe em todas as colunas e cuida dos membros; convida se o dono deixar
 //   membro  mexe só nas colunas liberadas pra ele
 //
-// Num projeto travado (TasksLocked), ninguém cria tarefas nem mexe nas colunas,
-// nem o dono: é a regra de quem criou o template.
+// Num projeto travado (TasksLocked), ninguém cria nem exclui tarefas, nem mexe nas
+// colunas: é como o criador do template quis. O dono da cópia pode destravar.
 //
 // Quem não participa do projeto nem chega a ter um ProjectAccess: recebe 404.
 public class ProjectAccess
@@ -50,13 +50,19 @@ public class ProjectAccess
     public void EnsureCanCreateTasks()
     {
         if (TasksLocked)
-            throw new ForbiddenException("O criador deste template não permite criar tarefas novas.");
+            throw new ForbiddenException("Este projeto está travado: o dono precisa destravar para criar tarefas.");
+    }
+
+    public void EnsureCanDeleteTasks()
+    {
+        if (TasksLocked)
+            throw new ForbiddenException("Este projeto está travado: o dono precisa destravar para excluir tarefas.");
     }
 
     public void EnsureCanEditColumns()
     {
         if (TasksLocked)
-            throw new ForbiddenException("O criador deste template não permite mudar as colunas.");
+            throw new ForbiddenException("Este projeto está travado: o dono precisa destravar para mudar as colunas.");
     }
 
     public void EnsureAdmin()

@@ -5,6 +5,7 @@ using Kanbular.Api.Errors;
 using Kanbular.Api.Realtime;
 using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Kanbular.Api.Services;
 
@@ -133,8 +134,13 @@ public class ProjectService
             Columns = ColumnRules.CreateDefaults(),
         };
 
-        _db.Projects.Add(project);
-        await _db.SaveChangesAsync();
+        await using (var transaction = await _db.Database.BeginTransactionAsync())
+        {
+            await EnsureCanAddProjectAsync(userId);
+            _db.Projects.Add(project);
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
 
         _logger.LogInformation("Projeto {ProjectId} criado pelo usuário {UserId}", project.Id, userId);
         return await BuildOneAsync(userId, project.Id);
@@ -146,6 +152,7 @@ public class ProjectService
     public async Task<ProjectResponse> CreateFromTemplateAsync(int userId, Template template, bool tasksLocked)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync();
+        await EnsureCanAddProjectAsync(userId);
 
         var columns = template.Columns.OrderBy(c => c.Position).ToList();
         var project = new Project
@@ -211,6 +218,47 @@ public class ProjectService
         _notifier.ProjectsChanged(access.OtherPeople);
 
         return await BuildOneAsync(userId, id);
+    }
+
+    // o dono da cópia de um template destrava ela. Não dá pra travar de novo
+    public async Task UnlockAsync(int userId, int id)
+    {
+        var access = await _db.GetAccessAsync(userId, id);
+        access.EnsureOwner();
+
+        await _db.Projects.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.TasksLocked, false));
+        _notifier.ProjectsChanged(access.PeopleIds);
+
+        _logger.LogInformation("Projeto {ProjectId} destravado pelo usuário {UserId}", id, userId);
+    }
+
+    // passa o projeto pra alguém que já participa. Quem era o dono fica como admin
+    public async Task TransferAsync(int userId, int id, int newOwnerId)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await _db.LockProjectAsync(id);
+        var access = await _db.GetAccessAsync(userId, id);
+
+        // clique duplo: o primeiro já passou o projeto pra essa pessoa
+        if (!access.IsOwner && access.OwnerId == newOwnerId) return;
+        access.EnsureOwner();
+        if (access.IsMain) throw new BadRequestException("O projeto principal é pessoal e não pode ser passado.");
+
+        var heir = await _db.ProjectMembers.FirstOrDefaultAsync(m => m.ProjectId == id && m.UserId == newOwnerId)
+            ?? throw new NotFoundException("Essa pessoa não está no projeto.");
+        var project = await _db.Projects.FirstAsync(p => p.Id == id);
+
+        _db.ProjectMembers.Add(new ProjectMember
+        {
+            ProjectId = id, UserId = userId, IsAdmin = true, CanInvite = true, Favorite = project.Favorite,
+        });
+        _db.HandOver(project, heir);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        _notifier.ProjectsChanged(access.PeopleIds);
+
+        _logger.LogInformation(
+            "Projeto {ProjectId} passou do usuário {UserId} para {NewOwnerId}", id, userId, newOwnerId);
     }
 
     // o favorito é de cada um: o dono guarda no projeto, o membro na linha dele
@@ -281,6 +329,23 @@ public class ProjectService
 
         column.Name = request.Name.Trim();
         column.Color = request.Color;
+        await write.CommitAsync();
+
+        return PublishColumns(write, columns);
+    }
+
+    // as colunas na ordem nova, da esquerda pra direita
+    public async Task<BoardEvent> ReorderColumnsAsync(int userId, int projectId, List<int> columnIds)
+    {
+        await using var write = await BeginColumnWriteAsync(userId, projectId);
+        var columns = await ColumnsOfAsync(projectId);
+
+        // precisa ser exatamente as mesmas colunas: alguém pode ter criado ou excluído uma agora
+        if (columnIds is null || !columnIds.Order().SequenceEqual(columns.Select(c => c.Id).Order()))
+            throw new ConflictException("As colunas mudaram nesse meio tempo. Tente de novo.");
+
+        columns = columnIds.Select(id => Find(columns, id)).ToList();
+        for (var i = 0; i < columns.Count; i++) columns[i].Position = i;
         await write.CommitAsync();
 
         return PublishColumns(write, columns);
@@ -408,6 +473,8 @@ public class ProjectService
     public async Task SetMemberPermissionsAsync(
         int userId, int projectId, int memberId, MemberPermissionsRequest request)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await _db.LockProjectAsync(projectId);
         var (project, member) = await FindManagedMemberAsync(userId, projectId, memberId);
         if (request.IsAdmin && project.OwnerId != userId)
             throw new BadRequestException("Só o dono do projeto pode dar admin.");
@@ -428,9 +495,12 @@ public class ProjectService
         await _db.SaveChangesAsync();
 
         // não convida mais: os convites que mandou e ninguém respondeu perdem a validade
-        if (!member.CanInvite) await CancelInvitesFromAsync(projectId, memberId);
+        var uninvited = member.CanInvite ? [] : await CancelInvitesFromAsync(projectId, memberId);
+        var people = await PeopleOfAsync(project);
+        await transaction.CommitAsync();
 
-        _notifier.ProjectsChanged(await PeopleOfAsync(project));
+        uninvited.ForEach(_notifier.InvitesChanged);
+        _notifier.ProjectsChanged(people);
 
         _logger.LogInformation(
             "Permissões do usuário {MemberId} no projeto {ProjectId}: admin {IsAdmin}, {BlockedCount} colunas bloqueadas",
@@ -440,8 +510,10 @@ public class ProjectService
     // tira a pessoa do projeto; a colaboração entre os dois continua
     public async Task RemoveMemberAsync(int userId, int projectId, int memberId)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await _db.LockProjectAsync(projectId);
         var (project, member) = await FindManagedMemberAsync(userId, projectId, memberId);
-        await RemoveAsync(project, member);
+        await RemoveAsync(project, member, transaction);
 
         _logger.LogInformation("Usuário {MemberId} removido do projeto {ProjectId}", memberId, projectId);
     }
@@ -449,34 +521,45 @@ public class ProjectService
     // a própria pessoa sai do projeto. O dono não sai: ele pode excluir o projeto
     public async Task LeaveAsync(int userId, int projectId)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await _db.LockProjectAsync(projectId);
         var access = await _db.GetAccessAsync(userId, projectId);
         if (access.IsOwner) throw new BadRequestException("O dono não pode sair do próprio projeto.");
 
         var project = await _db.Projects.FirstAsync(p => p.Id == projectId);
         var member = await _db.ProjectMembers.FirstAsync(m => m.ProjectId == projectId && m.UserId == userId);
-        await RemoveAsync(project, member);
+        await RemoveAsync(project, member, transaction);
 
         _logger.LogInformation("Usuário {UserId} saiu do projeto {ProjectId}", userId, projectId);
     }
 
-    private async Task RemoveAsync(Project project, ProjectMember member)
+    // termina a transação de quem chama: os avisos só podem sair depois do commit
+    private async Task RemoveAsync(Project project, ProjectMember member, IDbContextTransaction transaction)
     {
         _db.ProjectMembers.Remove(member);
         await _db.SaveChangesAsync();
-        await CancelInvitesFromAsync(project.Id, member.UserId);
+        var uninvited = await CancelInvitesFromAsync(project.Id, member.UserId);
 
+        // as tarefas dela ficam sem responsável (o quadro já não mostra quem saiu)
+        await _db.Tasks
+            .Where(t => t.ProjectId == project.Id && t.AssigneeId == member.UserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.AssigneeId, (int?)null));
+
+        var people = await PeopleOfAsync(project);
+        await transaction.CommitAsync();
+
+        uninvited.ForEach(_notifier.InvitesChanged);
         _notifier.RemovedFromProject(project.Id, [member.UserId]);
-        _notifier.ProjectsChanged(await PeopleOfAsync(project));
+        _notifier.ProjectsChanged(people);
     }
 
-    private async Task CancelInvitesFromAsync(int projectId, int inviterId)
+    // devolve quem tinha sido convidado, pra avisar depois do commit
+    private async Task<List<int>> CancelInvitesFromAsync(int projectId, int inviterId)
     {
         var invites = _db.ProjectInvites.Where(i => i.ProjectId == projectId && i.InviterId == inviterId);
         var invited = await invites.Select(i => i.InviteeId).ToListAsync();
-        if (invited.Count == 0) return;
-
-        await invites.ExecuteDeleteAsync();
-        invited.ForEach(_notifier.InvitesChanged);
+        if (invited.Count > 0) await invites.ExecuteDeleteAsync();
+        return invited;
     }
 
     // todos que participam agora, com o dono
@@ -487,6 +570,14 @@ public class ProjectService
             .ToListAsync()];
 
     // ---------- ajudantes ----------
+
+    // precisa de uma transação aberta (ver PersonLock)
+    private async Task EnsureCanAddProjectAsync(int userId)
+    {
+        await _db.LockPersonAsync(userId);
+        if (await _db.ProjectsOf(userId).CountAsync() >= ProjectRules.MaxPerPerson)
+            throw new BadRequestException($"Você pode ter até {ProjectRules.MaxPerPerson} projetos.");
+    }
 
     // o projeto e a pessoa, se o usuário puder cuidar dela
     private async Task<(Project Project, ProjectMember Member)> FindManagedMemberAsync(
