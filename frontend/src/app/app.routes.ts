@@ -9,6 +9,10 @@ import { authGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
 const leaveSettings: CanDeactivateFn<{ canLeave(): boolean }> = (page, _route, _state, next) =>
   next.url.startsWith('/settings') || page.canLeave();
 
+// editor de template: sair sem publicar pergunta antes (TemplateEditor.canLeave)
+const leaveEditor: CanDeactivateFn<{ canLeave(): boolean | Promise<boolean> }> = (page) =>
+  page.canLeave();
+
 // canActivate: [authGuard] = só abre com login (ver shared/guards/auth.guard.ts)
 export const routes: Routes = [
   { path: '', component: Kanban, canActivate: [authGuard], title: 'Kanbular' },
@@ -31,11 +35,27 @@ export const routes: Routes = [
     title: 'Marketplace | Kanbular',
   },
   {
+    path: 'marketplace/new',
+    loadComponent: () =>
+      import('./pages/marketplace/template-editor/template-editor').then((m) => m.TemplateEditor),
+    canActivate: [authGuard],
+    canDeactivate: [leaveEditor],
+    title: 'Novo template | Kanbular',
+  },
+  {
     path: 'marketplace/:id',
     loadComponent: () =>
       import('./pages/marketplace/template-detail/template-detail').then((m) => m.TemplateDetail),
     canActivate: [authGuard],
     title: 'Template | Kanbular',
+  },
+  {
+    path: 'marketplace/:id/edit',
+    loadComponent: () =>
+      import('./pages/marketplace/template-editor/template-editor').then((m) => m.TemplateEditor),
+    canActivate: [authGuard],
+    canDeactivate: [leaveEditor],
+    title: 'Editar template | Kanbular',
   },
   {
     path: 'statistics',

@@ -1,0 +1,282 @@
+<div class="page">
+  <a class="back" [routerLink]="id === null ? '/marketplace' : ['/marketplace', id]">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    {{ id === null ? 'Marketplace' : 'Voltar ao template' }}
+  </a>
+
+  @if (state() === 'loading') {
+    <p class="state" role="status">Carregando template…</p>
+  } @else if (state() === 'error') {
+    <div class="state" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+      <div>
+        <h2>Não foi possível carregar o template</h2>
+        <p>Confira sua internet e tente de novo</p>
+      </div>
+      <button type="button" class="ui-button" (click)="load(id!)">Tentar de novo</button>
+    </div>
+  } @else {
+    <header class="page-header">
+      <div class="page-heading">
+        <span class="page-icon material-symbols-outlined" aria-hidden="true">dashboard_customize</span>
+        <div>
+          <h1>{{ id === null ? 'Novo template' : 'Editar template' }}</h1>
+          <p>
+            {{
+              id === null
+                ? 'Monte um quadro para a comunidade usar'
+                : 'Quem já usou continua com a cópia como estava'
+            }}
+          </p>
+        </div>
+      </div>
+
+      <button type="button" class="ui-button primary publish" [disabled]="saving()" (click)="publish()">
+        <span class="material-symbols-outlined" aria-hidden="true">publish</span>
+        @if (saving()) {
+          Publicando…
+        } @else {
+          {{ id === null ? 'Publicar' : 'Salvar alterações' }}
+        }
+      </button>
+    </header>
+
+    <div class="form">
+      <div class="stack">
+        <label class="field">
+          <span class="label">Título</span>
+          <input
+            #titleField
+            type="text"
+            class="ui-input"
+            placeholder="Ex: Kanban para começar a mudar de vida"
+            autocomplete="off"
+            aria-describedby="title-error"
+            [attr.aria-invalid]="!!errors().title"
+            [maxLength]="limits.title"
+            [value]="title()"
+            (input)="title.set(titleField.value)"
+          />
+          <span id="title-error" class="error">{{ errors().title }}</span>
+        </label>
+
+        <label class="field">
+          <span class="label">
+            Resumo <small>{{ summary().length }}/{{ limits.summary }}</small>
+          </span>
+          <textarea
+            #summaryField
+            class="ui-input"
+            rows="3"
+            placeholder="Para quem é e como ajuda"
+            aria-describedby="summary-error"
+            [attr.aria-invalid]="!!errors().summary"
+            [maxLength]="limits.summary"
+            [value]="summary()"
+            (input)="summary.set(summaryField.value)"
+          ></textarea>
+          <span id="summary-error" class="error">{{ errors().summary }}</span>
+        </label>
+
+        <!-- div, e não label: um clique na lista também contaria como clique no botão -->
+        <div class="field">
+          <span class="label" aria-hidden="true">Categoria</span>
+          <app-filter-select
+            field
+            label="Categoria"
+            icon="category"
+            placeholder="Escolha uma categoria"
+            describedBy="category-error"
+            [options]="categories"
+            [invalid]="!!errors().category"
+            [(value)]="category"
+          />
+          <span id="category-error" class="error">{{ errors().category }}</span>
+        </div>
+
+        <app-permission-toggle
+          label="Permitir criar novas tarefas"
+          help="Desligado, quem usa só move e edita as tarefas que vieram, e as colunas ficam fixas"
+          [(checked)]="allowNewTasks"
+        />
+      </div>
+
+      <div class="stack">
+        <app-cover-preview
+          [name]="title().trim() || 'Título do template'"
+          [color]="color()"
+          [coverStyle]="style()"
+          [tasks]="taskCounts()"
+        />
+        <app-cover-picker [(color)]="color" [(coverStyle)]="style" />
+      </div>
+    </div>
+
+    <section class="board-section" aria-labelledby="board-title">
+      <div class="board-heading">
+        <div>
+          <h2 id="board-title">Quadro</h2>
+          <p>Arraste as tarefas para mudar a ordem. Clique em uma para escrever os detalhes</p>
+        </div>
+        <!-- fora do quadro: no fim das colunas ele ficaria escondido pela rolagem -->
+        <button
+          type="button"
+          class="ui-button add-column"
+          [disabled]="!canAddColumn()"
+          [title]="canAddColumn() ? '' : 'O template já tem ' + maxColumns + ' colunas'"
+          (click)="addColumn()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          Adicionar coluna
+        </button>
+      </div>
+      @if (errors().columns; as error) {
+        <!-- tabindex: o "Publicar" traz o foco até aqui -->
+        <p class="error" role="alert" tabindex="-1" aria-invalid="true">{{ error }}</p>
+      }
+
+      <div class="board" cdkDropListGroup cdkScrollable>
+        @for (column of columns(); track column.id) {
+          <section
+            class="column"
+            cdkDropList
+            [attr.aria-label]="column.name || 'Coluna sem nome'"
+            [cdkDropListData]="column.id"
+            (cdkDropListDropped)="drop($event)"
+          >
+            <div class="column-header">
+              <input
+                #nameField
+                type="text"
+                class="ui-input"
+                placeholder="Nome da coluna"
+                aria-label="Nome da coluna"
+                autocomplete="off"
+                [attr.data-name]="column.id"
+                [attr.aria-invalid]="!!errors().columns && !column.name.trim()"
+                [maxLength]="maxColumnName"
+                [value]="column.name"
+                (input)="renameColumn(column.id, nameField.value)"
+              />
+              <span class="tools">
+                <button
+                  type="button"
+                  class="ui-button ghost"
+                  title="Mover para a esquerda"
+                  [attr.aria-label]="'Mover coluna ' + column.name + ' para a esquerda'"
+                  [attr.data-move]="column.id + ':-1'"
+                  [disabled]="$first"
+                  (click)="moveColumn(column.id, -1)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                </button>
+                <button
+                  type="button"
+                  class="ui-button ghost"
+                  title="Mover para a direita"
+                  [attr.aria-label]="'Mover coluna ' + column.name + ' para a direita'"
+                  [attr.data-move]="column.id + ':1'"
+                  [disabled]="$last"
+                  (click)="moveColumn(column.id, 1)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </button>
+                <button
+                  type="button"
+                  class="ui-button ghost"
+                  [title]="columns().length === 1 ? 'O template precisa ter uma coluna' : 'Excluir coluna'"
+                  [attr.aria-label]="'Excluir coluna ' + column.name"
+                  [disabled]="columns().length === 1"
+                  (click)="askDeleteColumn(column)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                </button>
+              </span>
+            </div>
+
+            @for (task of column.tasks; track task.id) {
+              <button
+                type="button"
+                class="task-button"
+                cdkDrag
+                [cdkDragData]="task"
+                [cdkDragStartDelay]="dragStartDelay"
+                [attr.aria-label]="'Editar tarefa ' + task.title"
+                (pointerdown)="onTaskPointerDown()"
+                (cdkDragStarted)="onDragStarted()"
+                (click)="openTask(task, column.id)"
+              >
+                <app-template-task [task]="task" />
+              </button>
+            }
+
+            @if (addingTo() === column.id) {
+              <input
+                #taskField
+                type="text"
+                class="ui-input"
+                placeholder="Título da tarefa"
+                aria-label="Título da nova tarefa. Enter adiciona"
+                autocomplete="off"
+                data-new-task
+                [maxLength]="limits.taskTitle"
+                (keydown.enter)="addTask(column.id, taskField)"
+                (keydown.escape)="addingTo.set(null)"
+                (blur)="finishAdding(column.id, taskField)"
+              />
+            } @else {
+              <button
+                type="button"
+                class="ui-button ghost add-task"
+                [disabled]="!canAddTask()"
+                [title]="canAddTask() ? '' : 'O template já tem ' + limits.tasks + ' tarefas'"
+                (click)="startAdding(column.id)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                Adicionar tarefa
+              </button>
+            }
+          </section>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+@if (editing(); as editing) {
+  <app-task-dialog
+    [task]="editing.task"
+    [columnId]="editing.columnId"
+    [columns]="columns()"
+    (saved)="saveTask($event)"
+    (removed)="deleteTask()"
+    (closed)="this.editing.set(null)"
+  />
+}
+
+@if (deletingColumn(); as column) {
+  <app-dialog
+    heading="Excluir coluna"
+    [subtitle]="column.name"
+    action="Excluir"
+    [danger]="true"
+    (confirmed)="deleteColumn(column)"
+    (closed)="deletingColumn.set(null)"
+  >
+    <p>
+      {{ column.tasks.length === 1 ? 'A tarefa dela sai' : 'As ' + column.tasks.length + ' tarefas dela saem' }}
+      do template junto.
+    </p>
+  </app-dialog>
+}
+
+@if (leaving()) {
+  <app-dialog
+    heading="Sair sem publicar?"
+    subtitle="O que você mudou aqui será perdido"
+    action="Sair"
+    [danger]="true"
+    (confirmed)="answerLeave(true)"
+    (closed)="answerLeave(false)"
+  />
+}

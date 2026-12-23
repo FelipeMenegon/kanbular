@@ -1,0 +1,66 @@
+<app-dialog
+  heading="Editar tarefa"
+  subtitle="Quem usar o template recebe a tarefa assim"
+  action="Salvar"
+  [disabled]="!title().trim()"
+  (confirmed)="save()"
+  (closed)="closed.emit()"
+>
+  <label class="field">
+    <span>Título</span>
+    <input
+      #titleField
+      type="text"
+      class="ui-input"
+      autocomplete="off"
+      [maxLength]="limits.taskTitle"
+      [value]="title()"
+      (input)="title.set(titleField.value)"
+    />
+  </label>
+
+  <label class="field">
+    <span>Descrição <small>(Opcional)</small></span>
+    <textarea
+      #descriptionField
+      class="ui-input"
+      rows="5"
+      placeholder="Explique o passo, dê dicas ou links"
+      [maxLength]="limits.description"
+      [value]="description()"
+      (input)="description.set(descriptionField.value)"
+    ></textarea>
+  </label>
+
+  <div class="field">
+    <span id="task-priority">Prioridade</span>
+    <div class="ui-segmented" role="group" aria-labelledby="task-priority">
+      @for (option of priorities; track option.value) {
+        <button
+          type="button"
+          [class.selected]="priority() === option.value"
+          [attr.aria-pressed]="priority() === option.value"
+          (click)="priority.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="field">
+    <span aria-hidden="true">Coluna</span>
+    <app-filter-select
+      field
+      label="Coluna"
+      icon="view_column"
+      [options]="columnOptions()"
+      [(value)]="column"
+    />
+  </div>
+
+  <button type="button" class="ui-button ghost remove" (click)="removed.emit()">
+    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+    Excluir tarefa
+  </button>
+</app-dialog>

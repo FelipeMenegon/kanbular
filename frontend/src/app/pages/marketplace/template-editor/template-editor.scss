@@ -1,0 +1,223 @@
+@use '../marketplace-shared';
+@use '../board';
+
+// "Publicar" continua à mão enquanto a página rola
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  margin: -12px -22px 0; // até a borda da .page
+  padding: 12px 22px;
+  background-color: var(--bg);
+}
+
+.publish {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 32px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+
+  small {
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+}
+
+.error {
+  font-size: 13px;
+  color: var(--high);
+  outline: none;
+
+  &:empty {
+    display: none;
+  }
+}
+
+textarea.ui-input {
+  height: auto;
+  padding: 10px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.board-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  h2 + p {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+}
+
+.column-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  // parece texto até a pessoa chegar perto
+  .ui-input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    font-size: 15px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+
+    &:not(:focus, :hover, [aria-invalid='true'], :placeholder-shown) {
+      background-color: transparent;
+      border-color: transparent;
+    }
+  }
+}
+
+.tools {
+  display: flex;
+
+  .ui-button {
+    width: 28px;
+    height: 30px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .ui-button:disabled {
+    opacity: 0.3;
+  }
+}
+
+.add-task {
+  justify-content: flex-start;
+  padding: 0 10px;
+}
+
+.board-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.add-column {
+  flex-shrink: 0;
+}
+
+// ---------- arrastar (mesma ideia do kanban.scss) ----------
+
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+.task-button.cdk-drag {
+  cursor: grab;
+}
+
+.cdk-drag-preview {
+  cursor: grabbing;
+
+  app-template-task {
+    box-shadow: var(--shadow-dropdown);
+  }
+}
+
+// a vaga onde a tarefa vai cair
+.cdk-drag-placeholder {
+  background-color: color-mix(in srgb, var(--text-faint) 7%, transparent);
+  outline: 1.5px dashed color-mix(in srgb, var(--text-faint) 40%, transparent);
+  outline-offset: -1.5px;
+
+  app-template-task {
+    visibility: hidden;
+  }
+}
+
+.cdk-drop-list-dragging {
+  background-color: var(--column-dragging);
+
+  .cdk-drag:not(.cdk-drag-placeholder) {
+    transition: transform 220ms $ease-out;
+  }
+}
+
+.cdk-drag-animating {
+  transition: transform 260ms $ease-out;
+}
+
+@media (max-width: 900px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  // lado a lado eles tomariam um quarto da tela: o título rola com a página e
+  // só o botão fica preso no topo
+  .page-header {
+    display: contents;
+  }
+
+  .board-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .publish {
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+    // tapa o que passa por trás, em volta do botão (a segunda cobre os cantos de cima)
+    box-shadow:
+      0 0 0 8px var(--bg),
+      0 -8px 0 8px var(--bg);
+  }
+}
+
+// evita o zoom automático do iPhone ao focar o campo (fonte < 16px)
+@media (pointer: coarse) {
+  .ui-input,
+  .column-header .ui-input {
+    font-size: 16px;
+  }
+}
