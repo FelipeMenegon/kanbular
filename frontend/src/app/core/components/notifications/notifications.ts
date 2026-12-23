@@ -7,6 +7,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
 import { ProjectPeopleService } from '../../../shared/services/project-people.service';
 import { Activity, ActivityType } from '../../../shared/models/activity';
 import { Task } from '../../../shared/models/task';
+import { timeAgo } from '../../../shared/utils/time';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -141,7 +142,7 @@ export class Notifications {
     return groups.filter((g) => g.items.length);
   });
 
-  private readonly relative = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+  readonly timeAgo = timeAgo;
 
   toggle() {
     this.open.update((open) => !open);
@@ -173,18 +174,5 @@ export class Notifications {
 
   firstName(name: string) {
     return name.trim().split(/\s+/)[0];
-  }
-
-  timeAgo(iso: string) {
-    const diff = new Date(iso).getTime() - Date.now();
-    const minutes = Math.round(diff / 60_000);
-
-    if (Math.abs(minutes) < 1) return 'agora';
-    if (Math.abs(minutes) < 60) return this.relative.format(minutes, 'minute');
-
-    const hours = Math.round(minutes / 60);
-    if (Math.abs(hours) < 24) return this.relative.format(hours, 'hour');
-
-    return this.relative.format(Math.round(hours / 24), 'day');
   }
 }

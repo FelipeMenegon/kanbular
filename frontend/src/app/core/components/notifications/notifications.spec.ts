@@ -122,6 +122,18 @@ describe('Notifications', () => {
     return element.querySelector('[role="tab"][aria-selected="true"]')?.id;
   }
 
+  it('starts the time with a capital letter', () => {
+    const ago = (minutes: number) =>
+      fixture.componentInstance.timeAgo(new Date(Date.now() - minutes * 60_000).toISOString());
+
+    expect([ago(0), ago(5), ago(120), ago(24 * 60)]).toEqual([
+      'Agora',
+      'Há 5 minutos',
+      'Há 2 horas',
+      'Ontem',
+    ]);
+  });
+
   it('counts collaboration requests on the bell even when notifications are off', () => {
     expect(element.querySelector('.badge')?.textContent).toBe('1');
   });
