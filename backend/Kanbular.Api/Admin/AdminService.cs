@@ -51,7 +51,8 @@ public class AdminService
             await _db.Sessions.Where(s => s.LastSeenAt >= week).Select(s => s.UserId).Distinct().CountAsync(),
             await _db.Users.CountAsync(u => u.BlockedAt != null),
             await _db.Projects.CountAsync(),
-            await _db.Tasks.CountAsync());
+            await _db.Tasks.CountAsync(),
+            await _db.TemplateReports.CountAsync());
     }
 
     // ---------- contas ----------
@@ -232,6 +233,42 @@ public class AdminService
             ?? throw new NotFoundException("Comentário não encontrado.");
         _db.TemplateComments.Remove(comment);
         await SaveAsync($"Excluiu o comentário #{id} (da conta #{comment.AuthorId}, no template #{comment.TemplateId})");
+    }
+
+    // a mais antiga primeiro: é a que está esperando há mais tempo
+    public async Task<PanelPage<PanelReport>> ReportsAsync(string? search, int page)
+    {
+        var (term, id) = ParseSearch(search);
+        var matches =
+            from report in _db.TemplateReports
+            join template in _db.Templates on report.TemplateId equals template.Id
+            join c in _db.TemplateComments on report.CommentId equals c.Id into comments
+            from comment in comments.DefaultIfEmpty()
+            join author in _db.Users on (comment == null ? template.OwnerId : comment.AuthorId) equals author.Id
+            join r in _db.Users on report.ReporterId equals r.Id into reporters
+            from reporter in reporters.DefaultIfEmpty()
+            where term == "" || report.Id == id
+                || template.Title.ToLower().Contains(term)
+                || author.Name.ToLower().Contains(term)
+                || author.Email.Contains(term)
+            orderby report.Id
+            select new PanelReport(
+                report.Id, report.CreatedAt, report.Reason, report.Details,
+                reporter == null ? null : reporter.Name,
+                template.Id, template.Title, template.Summary,
+                report.CommentId, comment == null ? null : comment.Text,
+                author.Name, author.Email);
+
+        return new PanelPage<PanelReport>(
+            await matches.Skip(Offset(page)).Take(PageSize).ToListAsync(),
+            await matches.CountAsync());
+    }
+
+    public async Task DismissReportAsync(int id)
+    {
+        var report = await _db.TemplateReports.FindAsync(id) ?? throw new NotFoundException("Denúncia não encontrada.");
+        _db.TemplateReports.Remove(report);
+        await SaveAsync($"Ignorou a denúncia #{id} (do template #{report.TemplateId})");
     }
 
     // ---------- registro ----------

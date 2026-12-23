@@ -68,6 +68,14 @@ public class TemplatesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:int}/report")]
+    [EnableRateLimiting(TemplateRules.RateLimitPolicy)]
+    public async Task<IActionResult> Report(int id, TemplateReportRequest request)
+    {
+        await _templates.ReportAsync(UserId, id, commentId: null, request);
+        return NoContent();
+    }
+
     // ---------- comentários ----------
 
     // GET /api/templates/5/comments?before=120
@@ -79,6 +87,14 @@ public class TemplatesController : ControllerBase
     [EnableRateLimiting(TemplateRules.RateLimitPolicy)]
     public Task<TemplateCommentResponse> AddComment(int id, TemplateCommentRequest request) =>
         _templates.AddCommentAsync(UserId, id, request.Text);
+
+    [HttpPost("{id:int}/comments/{commentId:int}/report")]
+    [EnableRateLimiting(TemplateRules.RateLimitPolicy)]
+    public async Task<IActionResult> ReportComment(int id, int commentId, TemplateReportRequest request)
+    {
+        await _templates.ReportAsync(UserId, id, commentId, request);
+        return NoContent();
+    }
 
     [HttpDelete("{id:int}/comments/{commentId:int}")]
     public async Task<IActionResult> DeleteComment(int id, int commentId)

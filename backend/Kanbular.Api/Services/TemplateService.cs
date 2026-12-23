@@ -215,7 +215,7 @@ public class TemplateService
         else if (!await mine.AnyAsync()) await AddOnceAsync(new TemplateLike { TemplateId = id, UserId = userId });
     }
 
-    // Curtida e uso são um por pessoa. Dois cliques ao mesmo tempo: o banco recusa
+    // Curtida, uso e denúncia são um por pessoa. Dois cliques ao mesmo tempo: o banco recusa
     // o segundo, e tudo bem, porque o primeiro já entrou.
     private async Task AddOnceAsync(object row)
     {
@@ -228,6 +228,39 @@ public class TemplateService
         {
             _db.ChangeTracker.Clear();
         }
+    }
+
+    // ---------- denunciar ----------
+
+    // commentId null = o template inteiro. Denunciar de novo não cria outra linha
+    // (ver AddOnceAsync), e a resposta é a mesma.
+    public async Task ReportAsync(int userId, int id, int? commentId, TemplateReportRequest request)
+    {
+        if (TemplateRules.ValidateReport(request.Reason, request.Details) is { } error)
+            throw new BadRequestException(error);
+
+        // null: um oficial do Kanbular, que não tem dono
+        var ownerId = await Visible.Where(t => t.Id == id).Select(t => new { t.OwnerId }).FirstOrDefaultAsync()
+            ?? throw new NotFoundException(TemplateNotFound);
+        var authorId = ownerId.OwnerId;
+        if (commentId is not null)
+        {
+            authorId = await VisibleComments.Where(c => c.Id == commentId && c.TemplateId == id)
+                .Select(c => (int?)c.AuthorId).FirstOrDefaultAsync()
+                ?? throw new NotFoundException("Comentário não encontrado.");
+        }
+        if (authorId is null) throw new BadRequestException("Os templates do Kanbular não recebem denúncia.");
+        if (authorId == userId) throw new BadRequestException("Você não pode denunciar o que você mesmo publicou.");
+
+        await AddOnceAsync(new TemplateReport
+        {
+            TemplateId = id,
+            CommentId = commentId,
+            ReporterId = userId,
+            Reason = request.Reason!,
+            Details = request.Details?.Trim() ?? "",
+        });
+        _logger.LogInformation("Template {TemplateId} (comentário {CommentId}) denunciado", id, commentId);
     }
 
     // ---------- comentários ----------

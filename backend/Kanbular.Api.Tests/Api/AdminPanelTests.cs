@@ -327,6 +327,41 @@ public class AdminPanelTests
     }
 
     [Fact]
+    public async Task Reports_wait_in_line_until_the_admin_deletes_or_ignores_them()
+    {
+        using var api = await PanelApi.StartAsync();
+        var admin = await AdminAsync(api);
+        var bia = api.Browser(key: null);
+        var caio = api.Browser(key: null);
+        await RegisterAsync(bia, "bia@kanbular.dev");
+        await RegisterAsync(caio, "caio@kanbular.dev");
+        var published = await bia.PostAsJsonAsync("/api/templates", new SaveTemplateRequest(
+            "Golpe", "Resumo", "work", "teal", "solid", true, [new(null, "Hoje", [new("Ler", "", "low")])]));
+        var url = $"/api/templates/{(await published.Content.ReadFromJsonAsync<TemplateResponse>())!.Card.Id}";
+        var comment = await (await bia.PostAsJsonAsync($"{url}/comments", new TemplateCommentRequest("Clique")))
+            .Content.ReadFromJsonAsync<TemplateCommentResponse>();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await caio.PostAsJsonAsync($"{url}/report", new TemplateReportRequest("spam"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await caio.PostAsJsonAsync(
+            $"{url}/comments/{comment!.Id}/report", new TemplateReportRequest("other", "É golpe"))).StatusCode);
+
+        var reports = await ReportsAsync();
+        Assert.Equal([null, "Clique"], reports.Select(r => r.Comment));
+        Assert.Equal(("É golpe", "bia@kanbular.dev", "Golpe"), (reports[1].Details, reports[1].AuthorEmail, reports[1].TemplateTitle));
+        Assert.Equal(2, (await admin.GetFromJsonAsync<PanelSummary>("/api/panel/summary"))!.Reports);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/panel/reports/{reports[0].Id}")).StatusCode);
+        Assert.Equal(comment.Id, Assert.Single(await ReportsAsync()).CommentId);
+        Assert.Equal(HttpStatusCode.OK, (await caio.GetAsync(url)).StatusCode); // ignorar não exclui nada
+
+        await admin.DeleteAsync($"/api/panel/comments/{comment.Id}");
+        Assert.Empty(await ReportsAsync());
+
+        async Task<List<PanelReport>> ReportsAsync() =>
+            (await admin.GetFromJsonAsync<PanelPage<PanelReport>>("/api/panel/reports"))!.Items;
+    }
+
+    [Fact]
     public async Task Leaving_the_site_closes_the_panel_too()
     {
         using var api = await PanelApi.StartAsync();

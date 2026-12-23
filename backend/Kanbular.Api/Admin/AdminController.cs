@@ -125,6 +125,17 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("reports")]
+    public Task<PanelPage<PanelReport>> Reports(string? search, int page = 0) => _admin.ReportsAsync(search, page);
+
+    // não era nada: o que foi denunciado continua no ar
+    [HttpDelete("reports/{id:int}")]
+    public async Task<IActionResult> DismissReport(int id)
+    {
+        await _admin.DismissReportAsync(id);
+        return NoContent();
+    }
+
     private static CookieOptions CookieOptions => new()
     {
         HttpOnly = true,

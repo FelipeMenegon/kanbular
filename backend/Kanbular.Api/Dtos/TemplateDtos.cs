@@ -19,6 +19,9 @@ public record TemplateTaskRequest(string Title, string Description, string Prior
 
 public record TemplateCommentRequest(string Text);
 
+// POST /api/templates/5/report e /api/templates/5/comments/9/report
+public record TemplateReportRequest(string? Reason, string? Details = null);
+
 // ---------- o que sai (responses) ----------
 
 // quem publicou ou comentou: só o que é público

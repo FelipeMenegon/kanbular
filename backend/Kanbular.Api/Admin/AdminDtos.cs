@@ -3,7 +3,7 @@ namespace Kanbular.Api.Admin;
 public record PanelStatus(bool SignedIn);
 public record PanelLoginRequest(string? Password);
 
-public record PanelSummary(int Users, int NewUsers, int ActiveUsers, int BlockedUsers, int Projects, int Tasks);
+public record PanelSummary(int Users, int NewUsers, int ActiveUsers, int BlockedUsers, int Projects, int Tasks, int Reports);
 
 // uma página da lista, e quantos existem no total
 public record PanelPage<T>(List<T> Items, int Total);
@@ -22,6 +22,13 @@ public record PanelTemplate(
 
 public record PanelComment(
     int Id, string Text, DateTime CreatedAt, string AuthorName, string AuthorEmail, int TemplateId, string TemplateTitle);
+
+// uma denúncia do Marketplace. Comment null = é do template inteiro.
+// Author: quem publicou o que foi denunciado. Reporter null = excluiu a conta
+public record PanelReport(
+    int Id, DateTime CreatedAt, string Reason, string Details, string? Reporter,
+    int TemplateId, string TemplateTitle, string TemplateSummary,
+    int? CommentId, string? Comment, string Author, string AuthorEmail);
 
 public record PanelLogEntry(int Id, DateTime At, string Action, string Ip);
 
