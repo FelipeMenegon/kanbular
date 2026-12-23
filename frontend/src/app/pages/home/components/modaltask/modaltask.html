@@ -1,10 +1,22 @@
-<div class="modal-background" (click)="close()">
+@if (asking()) {
+  <app-dialog
+    heading="Descartar tarefa?"
+    [subtitle]="title().trim()"
+    action="Descartar"
+    [danger]="true"
+    (confirmed)="discardAndClose()"
+    (closed)="asking.set(false)"
+  >
+    <p>O que você escreveu ainda não foi salvo.</p>
+  </app-dialog>
+}
+
+<div class="modal-background" (backgroundClick)="close()">
   <form
     class="modal"
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-title"
-    (click)="$event.stopPropagation()"
     (ngSubmit)="submit()">
 
     <div class="modal-header">
@@ -42,7 +54,6 @@
 
         <!-- aceita imagem colada com Ctrl+V no meio do texto -->
         <app-description-editor
-          #descriptionEditor
           id="task-description"
           class="description-input"
           name="description"
@@ -95,14 +106,28 @@
               type="button"
               role="radio"
               [class]="'priority-chip ' + option.value"
-              [class.selected]="priority === option.value"
-              [attr.aria-checked]="priority === option.value"
-              (click)="priority = option.value">
+              [class.selected]="priority() === option.value"
+              [attr.aria-checked]="priority() === option.value"
+              (click)="priority.set(option.value)">
               <span class="dot"></span>
               {{ option.label }}
             </button>
           }
         </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="task-assignee">Responsável</label>
+        <select
+          #assigneeField
+          id="task-assignee"
+          class="ui-input"
+          (change)="assigneeId.set(assigneeField.value ? +assigneeField.value : null)">
+          <option value="">Ninguém</option>
+          @for (person of people(); track person.userId) {
+            <option [value]="person.userId">{{ person.name }}</option>
+          }
+        </select>
       </div>
     </div>
 
@@ -110,12 +135,8 @@
       <button type="button" class="button-secondary" (click)="close()">
         Cancelar
       </button>
-      <!-- espera as imagens coladas terminarem de subir -->
-      <button
-        type="submit"
-        class="button-primary"
-        [disabled]="!title.trim() || descriptionEditor.uploading()">
-        Criar tarefa
+      <button type="submit" class="button-primary" [disabled]="!canSubmit()">
+        {{ saving() ? 'Criando…' : 'Criar tarefa' }}
       </button>
     </div>
   </form>

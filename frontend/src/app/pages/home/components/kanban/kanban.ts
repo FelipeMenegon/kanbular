@@ -78,6 +78,15 @@ export class Kanban {
     return !!project && canEditColumns(project);
   });
 
+  // quem é quem no projeto, pro rostinho do responsável no card
+  private readonly people = computed(
+    () => new Map(this.projects.active()?.people.map((person) => [person.userId, person])),
+  );
+
+  assigneeOf(task: Task) {
+    return task.assigneeId === null ? null : (this.people().get(task.assigneeId) ?? null);
+  }
+
   // cópia travada de um template: só o dono destrava
   readonly canUnlock = computed(() => {
     const project = this.projects.active();

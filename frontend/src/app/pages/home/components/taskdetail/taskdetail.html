@@ -1,18 +1,41 @@
-<div class="detail-background" (click)="close()">
+@switch (asking()) {
+  @case ('discard') {
+    <app-dialog
+      heading="Descartar alterações?"
+      [subtitle]="task().title"
+      action="Descartar"
+      [danger]="true"
+      (confirmed)="discardAndClose()"
+      (closed)="asking.set(null)"
+    >
+      <p>O que você mudou nesta tarefa ainda não foi salvo.</p>
+    </app-dialog>
+  }
+  @case ('delete') {
+    <app-dialog
+      heading="Excluir tarefa?"
+      [subtitle]="task().title"
+      action="Excluir"
+      [danger]="true"
+      [busy]="deleting()"
+      (confirmed)="remove()"
+      (closed)="asking.set(null)"
+    >
+      <p>Os anexos e os comentários vão junto. Não dá para desfazer.</p>
+    </app-dialog>
+  }
+}
+
+<div class="detail-background" (backgroundClick)="close()">
   <div
     class="detail"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="detail-title"
-    (click)="$event.stopPropagation()">
+    aria-labelledby="detail-title">
 
     <!-- Barra superior: onde a task está -->
     <div class="detail-topbar">
       <div class="breadcrumb">
-        <span class="breadcrumb-column">
-          {{ currentStatus.label }}
-        </span>
-        <span class="material-symbols-outlined breadcrumb-sep">chevron_right</span>
         <span class="breadcrumb-id">Tarefa #{{ task().id }}</span>
         @if (busy(); as person) {
           <span class="breadcrumb-busy" [attr.data-color]="person.color">
@@ -22,9 +45,21 @@
         }
       </div>
 
-      <button type="button" class="icon-button" (click)="close()" aria-label="Fechar">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+      <div class="topbar-actions">
+        @if (canDelete()) {
+          <button
+            type="button"
+            class="icon-button"
+            title="Excluir tarefa"
+            aria-label="Excluir tarefa"
+            (click)="asking.set('delete')">
+            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          </button>
+        }
+        <button type="button" class="icon-button" (click)="close()" aria-label="Fechar">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
     </div>
 
     @if (conflicts().size) {
@@ -59,19 +94,20 @@
           <p class="field-error">O título não pode ficar vazio.</p>
         }
 
-        <section class="section">
-          <h3 class="section-label">
-            <span class="material-symbols-outlined">notes</span>
-            Descrição
-          </h3>
+        <!-- pela descrição salva, e não pela digitada: se mudasse na primeira letra,
+             o texto pularia de lugar com a pessoa escrevendo -->
+        <section>
+          @if (task().description) {
+            <h3 class="section-label">Descrição</h3>
+          }
 
-          <div class="editable editable-description">
+          <div class="editable editable-description" [class.empty]="!task().description">
             <!-- aceita imagem colada com Ctrl+V no meio do texto -->
             <app-description-editor
               class="description-input"
               name="description"
               aria-label="Descrição"
-              [placeholder]="readOnly() ? 'Sem descrição' : 'Clique para adicionar uma descrição...'"
+              [placeholder]="readOnly() ? 'Sem descrição' : 'Adicionar descrição'"
               [disabled]="readOnly()"
               [(ngModel)]="description"
               (ngModelChange)="sync()"
@@ -79,134 +115,173 @@
             @if (!readOnly()) {<span class="material-symbols-outlined edit-hint">edit</span>}
           </div>
 
-          <!-- alinhado com a caixa da descrição (que sobra 10px pra esquerda) -->
-          <div class="attachments-field">
-            @if (attachments().length || uploadingCount()) {
-              <div class="attachments">
-                @for (attachment of attachments(); track attachment.id) {
-                  <app-attachment-chip
-                    [fileName]="attachment.fileName"
-                    [size]="attachment.size"
-                    [previewUrl]="attachmentPreview(attachment)"
-                    [href]="attachmentUrl(attachment)"
-                    [removable]="!readOnly()"
-                    (remove)="removeAttachment(attachment)" />
-                }
-                @if (uploadingCount()) {
-                  <div class="attachment-uploading">
-                    <span class="spinner"></span>
-                    Enviando {{ uploadingCount() }} {{ uploadingCount() === 1 ? 'arquivo' : 'arquivos' }}...
-                  </div>
-                }
-              </div>
-            }
+        </section>
 
-            @if (!readOnly()) {
-              <button
-                type="button"
-                class="attach-button"
-                [disabled]="!canAttach"
-                (click)="fileInput.click()">
-                <span class="attach-icon">
-                  <span class="material-symbols-outlined">attach_file</span>
-                </span>
-                <span class="attach-text">
-                  <span class="attach-title">Anexar arquivo</span>
-                  <span class="attach-hint">PDF, Word, Excel, Imagens... até {{ maxFileSizeLabel }}</span>
-                </span>
-                <span class="attach-count">{{ attachments().length }}/{{ maxFiles }}</span>
-              </button>
-            }
-            <input
-              #fileInput
-              type="file"
-              multiple
-              hidden
-              [accept]="accept"
-              (change)="onFileSelected(fileInput)">
-          </div>
+        @if (attachments().length || uploadingCount()) {
+          <section>
+            <div class="section-head">
+              <h3 class="section-label">
+                Anexos <span class="section-count">{{ attachments().length }}/{{ maxFiles }}</span>
+              </h3>
+              @if (!readOnly()) {
+                <button type="button" class="ui-button ghost" [disabled]="!canAttach" (click)="fileInput.click()">
+                  <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                  Anexar
+                </button>
+              }
+            </div>
+            <div class="attachments">
+              @for (attachment of attachments(); track attachment.id) {
+                <app-attachment-chip
+                  [fileName]="attachment.fileName"
+                  [size]="attachment.size"
+                  [previewUrl]="attachmentPreview(attachment)"
+                  [href]="attachmentUrl(attachment)"
+                  [removable]="!readOnly()"
+                  (remove)="removeAttachment(attachment)" />
+              }
+              @if (uploadingCount()) {
+                <div class="attachment-uploading">
+                  <span class="spinner"></span>
+                  Enviando {{ uploadingCount() }} {{ uploadingCount() === 1 ? 'arquivo' : 'arquivos' }}...
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if (showChecklist()) {
+          <section>
+            <h3 class="section-label">Checklist</h3>
+            <app-checklist-editor
+              [items]="checklist()"
+              [disabled]="readOnly()"
+              (itemsChange)="checklist.set($event); checklistOpen.set(true); sync()" />
+          </section>
+        }
+
+        <!-- o que a tarefa ainda não tem é só um botão, sem ocupar uma seção -->
+        @if (!readOnly()) {
+          @let noFiles = !attachments().length && !uploadingCount();
+          @if (noFiles || !showChecklist()) {
+            <div class="add-row">
+              @if (noFiles) {
+                <button
+                  type="button"
+                  class="ui-button"
+                  title="PDF, Word, Excel, imagens..."
+                  (click)="fileInput.click()">
+                  <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+                  Anexar arquivo
+                </button>
+              }
+              @if (!showChecklist()) {
+                <button type="button" class="ui-button" (click)="createChecklist()">
+                  <span class="material-symbols-outlined" aria-hidden="true">checklist</span>
+                  Criar checklist
+                </button>
+              }
+              @if (noFiles) {
+                <span class="add-hint">Até {{ maxFiles }} arquivos de {{ maxFileSizeLabel }}</span>
+              }
+            </div>
+          }
+        }
+        <input
+          #fileInput
+          type="file"
+          multiple
+          hidden
+          [accept]="accept"
+          (change)="onFileSelected(fileInput)">
+
+        <section>
+          <h3 class="section-label">Comentários</h3>
+          <app-task-comments [taskId]="task().id" [canWrite]="!readOnly()" [canModerate]="isAdmin()" />
         </section>
       </main>
 
       <!-- Propriedades -->
       <aside class="detail-side">
         <div class="property">
-          <span class="property-label">Status</span>
-          <div class="status-list" role="radiogroup" aria-label="Status">
-            @for (option of statuses(); track option.value) {
-              <button
-                type="button"
-                role="radio"
-                class="status-option"
-                [class.selected]="status() === option.value"
-                [attr.aria-checked]="status() === option.value"
-                [disabled]="readOnly() || option.blocked"
-                (click)="status.set(option.value); sync()">
-                {{ option.label }}
-                @if (status() === option.value) {
-                  <span class="material-symbols-outlined check">check</span>
-                }
-              </button>
+          <span class="property-label" aria-hidden="true">Status</span>
+          <!-- placeholder: coluna que não existe mais (não deveria acontecer) mostra a Key -->
+          <app-filter-select
+            inline
+            pill
+            label="Status"
+            [options]="statuses()"
+            [placeholder]="status()"
+            [disabled]="readOnly()"
+            [value]="status()"
+            (valueChange)="status.set($event); sync()" />
+        </div>
+
+        <div class="property">
+          <span class="property-label" aria-hidden="true">Prioridade</span>
+          <app-filter-select
+            inline
+            [class]="'priority-select ' + priority()"
+            label="Prioridade"
+            [options]="priorities"
+            [disabled]="readOnly()"
+            [value]="priority()"
+            (valueChange)="priority.set($event); sync()" />
+        </div>
+
+        <div class="property">
+          <span class="property-label" aria-hidden="true">Responsável</span>
+          <div class="assignee">
+            @if (assignee(); as person) {
+              <app-avatar [account]="person.avatar" [size]="22" aria-hidden="true" />
             }
+            <app-filter-select
+              inline
+              [class.unset]="assigneeId() === null"
+              label="Responsável"
+              [options]="assignees()"
+              [disabled]="readOnly()"
+              [value]="assigneeId()"
+              (valueChange)="assigneeId.set($event); sync()" />
           </div>
         </div>
 
         <div class="property">
-          <span class="property-label">Prioridade</span>
-          <div class="priority-group" role="radiogroup" aria-label="Prioridade">
-            @for (option of priorities; track option.value) {
-              <button
-                type="button"
-                role="radio"
-                [class]="'priority-chip ' + option.value"
-                [class.selected]="priority() === option.value"
-                [attr.aria-checked]="priority() === option.value"
-                [disabled]="readOnly()"
-                (click)="priority.set(option.value); sync()">
-                {{ option.label }}
-              </button>
-            }
-          </div>
+          <span class="property-label">Etiquetas</span>
+          <app-label-editor
+            inline
+            [labels]="labels()"
+            [suggestions]="labelSuggestions()"
+            [disabled]="readOnly()"
+            (labelsChange)="labels.set($event); sync()" />
         </div>
 
-        <div class="property">
-          <span class="property-label">Criada em</span>
-          <div class="created">
-            <span class="material-symbols-outlined">calendar_today</span>
-            <div>
-              <span class="created-date">{{ createdAtLabel }}</span>
-              <span class="created-ago">{{ createdAgo }}</span>
-            </div>
-          </div>
-        </div>
+        <p class="created">Criada em {{ createdAtLabel }}</p>
       </aside>
     </div>
 
-    <!-- Rodapé: só chama atenção quando há algo pra salvar -->
-    <div class="detail-footer" [class.dirty]="isDirty() && !readOnly()">
-      @if (readOnly()) {
+    <!-- Rodapé: só existe quando há algo pra salvar ou pra avisar -->
+    @if (readOnly()) {
+      <div class="detail-footer">
         <span class="footer-hint">
           <span class="material-symbols-outlined">lock</span>
           Você só pode visualizar as tarefas desta coluna
         </span>
-      } @else if (isDirty()) {
+      </div>
+    } @else if (isDirty()) {
+      <div class="detail-footer dirty">
         <span class="footer-status">
           <span class="unsaved-dot"></span>
           Alterações não salvas
         </span>
         <div class="footer-actions">
-          <button type="button" class="button-secondary" (click)="reset()">Descartar</button>
+          <button type="button" class="button-secondary" [disabled]="saving()" (click)="reset()">Descartar</button>
           <button type="button" class="button-primary" [disabled]="!canSave()" (click)="save()">
-            Salvar
+            {{ saving() ? 'Salvando…' : 'Salvar' }}
             <kbd>Ctrl S</kbd>
           </button>
         </div>
-      } @else {
-        <span class="footer-hint">
-          <span class="material-symbols-outlined">touch_app</span>
-          Clique em qualquer campo para editar
-        </span>
-      }
-    </div>
+      </div>
+    }
   </div>
 </div>

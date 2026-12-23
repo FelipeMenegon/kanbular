@@ -12,6 +12,7 @@ import { AuthService } from './auth.service';
 export interface RealtimeEvents {
   BoardChanged: BoardEvent;
   AttachmentsChanged: number; // id da task
+  CommentsChanged: number; // id da task
   PresenceChanged: BoardPresence;
   ProjectsChanged: void;
   ProjectRemoved: number; // id do projeto
@@ -23,6 +24,7 @@ export interface RealtimeEvents {
 const EVENT_NAMES: (keyof RealtimeEvents)[] = [
   'BoardChanged',
   'AttachmentsChanged',
+  'CommentsChanged',
   'PresenceChanged',
   'ProjectsChanged',
   'ProjectRemoved',

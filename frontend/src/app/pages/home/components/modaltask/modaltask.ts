@@ -1,16 +1,10 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  HostListener,
-  OnDestroy,
-  ViewChild,
-  inject,
-  signal,
-} from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { ProjectService } from '../../../../shared/services/project.service';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
+import { BackgroundClick } from '../../../../shared/directives/background-click';
 import { Task } from '../../../../shared/models/task';
 import { AttachmentChip } from '../attachment-chip/attachment-chip';
 import { DescriptionEditor } from '../description-editor/description-editor';
@@ -31,19 +25,47 @@ interface PendingFile {
 
 @Component({
   selector: 'app-modaltask',
-  imports: [FormsModule, AttachmentChip, DescriptionEditor],
+  imports: [FormsModule, AttachmentChip, BackgroundClick, DescriptionEditor, Dialog],
   templateUrl: './modaltask.html',
-  styleUrl: './modaltask.scss'
+  styleUrl: './modaltask.scss',
+  // Ctrl+S (como no Word) ou Ctrl+Enter criam a tarefa sem pegar o mouse
+  host: {
+    '(document:keydown.escape)': 'close()',
+    '(document:keydown.control.s)': 'submitWithShortcut($event)',
+    '(document:keydown.meta.s)': 'submitWithShortcut($event)',
+    '(document:keydown.control.enter)': 'submitWithShortcut($event)',
+    '(document:keydown.meta.enter)': 'submitWithShortcut($event)',
+  },
 })
 export class Modaltask implements AfterViewInit, OnDestroy {
+  protected taskService = inject(TaskService);
+  private projects = inject(ProjectService);
   private toast = inject(ToastService);
 
-  @ViewChild('titleInput') titleInput?: ElementRef<HTMLInputElement>;
-  @ViewChild('descriptionEditor') descriptionEditor?: DescriptionEditor;
+  private titleInput = viewChild.required<ElementRef<HTMLInputElement>>('titleInput');
+  private descriptionEditor = viewChild.required(DescriptionEditor);
 
-  title: string = '';
-  description: string = '';
-  priority: Task['priority'] = 'medium';
+  readonly title = signal('');
+  readonly description = signal('');
+  readonly priority = signal<Task['priority']>('medium');
+  readonly assigneeId = signal<number | null>(null);
+
+  readonly people = computed(() => this.projects.active()?.people ?? []);
+
+  // esperando a API responder
+  readonly saving = signal(false);
+  // a pergunta "Descartar tarefa?" está aberta
+  readonly asking = signal(false);
+
+  // já tem algo que daria pena de perder?
+  private readonly isDirty = computed(
+    () => !!(this.title().trim() || this.description().trim() || this.files().length),
+  );
+
+  // espera as imagens coladas terminarem de subir
+  readonly canSubmit = computed(
+    () => !!this.title().trim() && !this.saving() && !this.descriptionEditor().uploading(),
+  );
 
   // arquivos do botão "Anexar arquivo": sobem depois que a task é criada
   files = signal<PendingFile[]>([]);
@@ -59,40 +81,44 @@ export class Modaltask implements AfterViewInit, OnDestroy {
     { value: 'high', label: 'Alta' },
   ];
 
-  constructor(public taskService: TaskService) {}
-
   ngAfterViewInit() {
-    setTimeout(() => this.titleInput?.nativeElement.focus());
+    setTimeout(() => this.titleInput().nativeElement.focus());
   }
 
   ngOnDestroy() {
     this.files().forEach((f) => f.previewUrl && URL.revokeObjectURL(f.previewUrl));
   }
 
-  @HostListener('document:keydown.escape')
+  // Esc, clique fora, "X" ou Cancelar: com algo escrito, pergunta antes
   close() {
+    if (this.saving() || this.asking()) return; // a pergunta aberta cuida do próprio Esc
+    if (this.isDirty()) this.asking.set(true);
+    else this.taskService.closeModals();
+  }
+
+  discardAndClose() {
     this.taskService.closeModals();
   }
 
-  submit() {
-    const title = this.title.trim();
-    if (!title || this.descriptionEditor?.uploading()) return;
+  // só fecha quando a API confirma: se falhar, o que foi escrito continua aqui
+  async submit() {
+    if (!this.canSubmit() || this.asking()) return;
 
-    this.taskService.createTask(
-      title,
-      this.description.trim(),
-      this.priority,
+    this.saving.set(true);
+    const ok = await this.taskService.createTask(
+      {
+        title: this.title().trim(),
+        description: this.description().trim(),
+        priority: this.priority(),
+        assigneeId: this.assigneeId(),
+      },
       this.files().map((f) => f.file),
     );
-    this.close();
+    this.saving.set(false);
+    if (ok) this.taskService.closeModals();
   }
 
-  // Ctrl+S (como no Word) ou Ctrl+Enter criam a tarefa sem pegar o mouse;
   // o preventDefault impede o navegador de abrir "Salvar página como"
-  @HostListener('document:keydown.control.s', ['$event'])
-  @HostListener('document:keydown.meta.s', ['$event'])
-  @HostListener('document:keydown.control.enter', ['$event'])
-  @HostListener('document:keydown.meta.enter', ['$event'])
   submitWithShortcut(event: Event) {
     event.preventDefault();
     this.submit();

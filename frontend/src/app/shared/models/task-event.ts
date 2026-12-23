@@ -1,6 +1,6 @@
 import { Task } from './task';
 
-// Uma passagem da task por uma coluna (GET /api/tasks/events).
+// Uma passagem da task por uma coluna (GET /api/tasks/stats).
 // fromStatus null = a task foi criada nesse momento, já em toStatus.
 export interface TaskEvent {
   id: number;

@@ -1,0 +1,96 @@
+:host {
+  display: grid;
+  gap: 14px;
+}
+
+ol {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font-size: 13px;
+
+  time {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+}
+
+.text {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap; // as quebras de linha que a pessoa escreveu
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.delete {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  span {
+    font-size: 18px;
+  }
+
+  &:hover {
+    color: var(--high);
+    background-color: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+  }
+}
+
+.write {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+textarea.ui-input {
+  height: auto;
+  min-height: 40px;
+  max-height: 220px;
+  padding: 9px 12px;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content; // cresce com o texto
+}
+
+.none {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+  textarea.ui-input {
+    font-size: 16px; // evita o zoom automático do iPhone ao focar
+  }
+}

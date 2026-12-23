@@ -11,6 +11,9 @@ const task = (title: string, description = ''): Task => ({
   status: 'todo',
   createdAt: new Date(),
   position: 0,
+  assigneeId: null,
+  labels: [],
+  checklist: [],
 });
 
 describe('search utils', () => {

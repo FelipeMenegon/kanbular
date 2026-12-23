@@ -1,6 +1,6 @@
 import { Project } from '../../shared/models/project';
-import { Task } from '../../shared/models/task';
 import { TaskEvent } from '../../shared/models/task-event';
+import { StatsTask } from '../../shared/services/statistics.service';
 import { DAY, HOUR, Status } from './stats';
 
 // Dados de EXEMPLO pra ver os gráficos cheios enquanto o quadro ainda tem pouco
@@ -9,7 +9,7 @@ import { DAY, HOUR, Status } from './stats';
 
 export interface DemoData {
   projects: Project[];
-  tasks: Task[];
+  tasks: StatsTask[];
   events: TaskEvent[];
 }
 
@@ -71,7 +71,7 @@ export function buildDemoData(now: Date): DemoData {
   ];
   const projectWeights = [0.5, 0.32, 0.18];
 
-  const tasks: Task[] = [];
+  const tasks: StatsTask[] = [];
   const events: TaskEvent[] = [];
   let taskId = 1;
   let eventId = 1;
@@ -157,11 +157,9 @@ export function buildDemoData(now: Date): DemoData {
         id,
         projectId,
         title: TITLES[Math.floor(rand() * TITLES.length)],
-        description: '',
         priority: priorityRoll < 0.2 ? 'high' : priorityRoll < 0.65 ? 'medium' : 'low',
         status: path[path.length - 1].status,
         createdAt: new Date(createdAt),
-        position: 0,
       });
     }
   }

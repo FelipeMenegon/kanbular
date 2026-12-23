@@ -234,6 +234,44 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
   }
 }
 
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+}
+
+// linha de baixo: checklist à esquerda, quem faz à direita
+.task-bottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+
+  &.complete {
+    color: var(--low);
+  }
+}
+
+.assignee {
+  margin-left: auto;
+}
+
 // quem pediu "menos movimento" no sistema: a task arrastada não inclina
 @media (prefers-reduced-motion: reduce) {
   :host(.cdk-drag-preview) .task-container {

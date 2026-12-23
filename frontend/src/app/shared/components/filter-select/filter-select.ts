@@ -16,6 +16,7 @@ export interface FilterOption<T> {
   label: string;
   color?: string; // cor do projeto: vira um quadradinho antes do nome
   icon?: string;
+  disabled?: boolean; // aparece na lista, mas não dá pra escolher
 }
 
 let nextId = 0;
@@ -34,16 +35,22 @@ const MAX_HEIGHT = 320;
   styleUrl: './filter-select.scss',
   host: {
     '[class.field]': 'field()',
+    '[class.inline]': 'inline()',
+    '[class.pill]': 'pill()',
     '(window:resize)': 'close()',
   },
 })
 export class FilterSelect<T> {
   readonly label = input.required<string>(); // só pra leitor de tela
-  readonly icon = input.required<string>();
+  readonly icon = input('');
   readonly options = input.required<FilterOption<T>[]>();
   readonly value = model.required<T>();
 
   readonly field = input(false, { transform: booleanAttribute });
+  // parece texto e só vira botão com o mouse em cima (propriedades da tarefa)
+  readonly inline = input(false, { transform: booleanAttribute });
+  readonly pill = input(false, { transform: booleanAttribute }); // com "inline": em destaque
+  readonly disabled = input(false);
   // o que aparece enquanto nada foi escolhido. Sem ele, vale a primeira opção
   readonly placeholder = input('');
   readonly invalid = input(false);
@@ -120,6 +127,7 @@ export class FilterSelect<T> {
 
   choose(index: number) {
     const option = this.options().at(index);
+    if (option?.disabled) return;
     if (option) this.value.set(option.value);
     this.close();
   }

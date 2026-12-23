@@ -1,8 +1,8 @@
-import { Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { Component, computed, effect, inject, isDevMode, linkedSignal, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Project } from '../../shared/models/project';
 import { ProjectService } from '../../shared/services/project.service';
-import { StatisticsService } from '../../shared/services/statistics.service';
+import { StatisticsService, StatsTask } from '../../shared/services/statistics.service';
 import { TaskService } from '../../shared/services/task.service';
 import { BarList, BarListItem } from './components/bar-list/bar-list';
 import { ChartCard, ChartTable } from './components/chart-card/chart-card';
@@ -25,6 +25,8 @@ import {
   formatDuration,
   formatInteger,
   formatNumber,
+  hasOnlyDefaultColumns,
+  toStandardColumns,
 } from './stats';
 
 // cor de cada coluna nos gráficos (as mesmas em todos)
@@ -82,14 +84,18 @@ export class Statistics {
   readonly rangeOptions = RANGE_OPTIONS;
   readonly granularityOptions = GRANULARITY_OPTIONS;
 
-  // ---- filtros (valem pra página toda) ----
-  readonly projectId = signal<number | null>(null);
-  readonly months = signal<RangeMonths>(6);
-  readonly granularity = signal<Granularity>('month');
-
   // dados de exemplo: só em desenvolvimento
   readonly canUseDemo = isDevMode();
   readonly demo = signal(false);
+
+  // ---- filtros (valem pra página toda) ----
+
+  // null = todos os projetos. Começa no projeto aberto no quadro
+  readonly projectId = linkedSignal<number | null>(() =>
+    this.demo() ? null : untracked(() => this.projects.activeProjectId()),
+  );
+  readonly months = signal<RangeMonths>(6);
+  readonly granularity = signal<Granularity>('month');
 
   private readonly now = signal(new Date());
 
@@ -98,22 +104,39 @@ export class Statistics {
 
   private readonly demoData = computed(() => (this.demo() ? buildDemoData(this.now()) : null));
 
-  // as estatísticas são só do projeto principal (as colunas dele são fixas, então
-  // "concluída", "em andamento" etc. sempre querem dizer a mesma coisa). O
-  // filtro de projeto só existe nos dados de exemplo.
-  readonly scopeProjectId = computed(() =>
-    this.demo() ? this.projectId() : (this.projects.main()?.id ?? null),
-  );
+  // o projeto dos números na tela: logo depois de trocar o filtro, ainda é o anterior
+  readonly scopeProjectId = computed(() => {
+    if (this.demo()) return this.projectId();
+    const data = this.api.data();
+    return data ? data.projectId : this.projectId();
+  });
 
   readonly projectList = computed<Project[]>(
     () => this.demoData()?.projects ?? this.projects.sorted(),
   );
 
+  private readonly tasks = computed(() => this.api.data()?.tasks ?? []);
+
+  // as colunas próprias de cada projeto viram as quatro etapas dos gráficos
+  private readonly standard = computed(() =>
+    toStandardColumns({ tasks: this.tasks(), events: this.api.data()?.events ?? [] }, (id) =>
+      this.projects.columnsOf(id),
+    ),
+  );
+
+  readonly customColumns = computed(() => {
+    if (this.demo()) return false;
+    const id = this.scopeProjectId();
+    return this.projects
+      .projects()
+      .some((project) => (id === null || project.id === id) && !hasOnlyDefaultColumns(project.columns));
+  });
+
   readonly stats = computed(() => {
     const demo = this.demoData();
     return computeStats({
-      tasks: demo?.tasks ?? this.api.tasks(),
-      events: demo?.events ?? this.api.events(),
+      tasks: demo?.tasks ?? this.standard().tasks,
+      events: demo?.events ?? this.standard().events,
       now: this.now(),
       months: this.months(),
       granularity: this.granularity(),
@@ -124,7 +147,15 @@ export class Statistics {
   readonly hasTasks = computed(() => this.stats().total > 0);
 
   constructor() {
-    this.api.load();
+    // espera a lista de projetos: é ela que diz qual está aberto
+    effect(() => {
+      if (!this.projects.loaded() || this.demo()) return;
+      const projectId = this.projectId();
+      untracked(() => {
+        this.now.set(new Date());
+        this.api.load(projectId);
+      });
+    });
   }
 
   // ---- textos ----
@@ -133,8 +164,9 @@ export class Statistics {
 
   readonly scopeText = computed(() => {
     const since = `Desde ${formatDayMonth(this.stats().periodStart)}`;
-    const main = this.projects.main();
-    return this.demo() || !main ? since : `${main.name} · ${since.toLowerCase()}`;
+    const id = this.scopeProjectId();
+    if (this.demo()) return since;
+    return `${id === null ? 'Todos os projetos' : this.projectName(id)} · ${since.toLowerCase()}`;
   });
 
   // ---- KPIs ----
@@ -157,7 +189,7 @@ export class Statistics {
         icon: 'task_alt',
         value: formatInteger(s.completedTotal),
         caption: `≈ ${formatNumber(s.avgCompleted)} por ${unit}`,
-        help: `Tarefas que foram pra Concluído no período. Em média, ${formatNumber(s.avgCompleted)} por ${unit}.`,
+        help: `Tarefas concluídas no período. Em média, ${formatNumber(s.avgCompleted)} por ${unit}.`,
         delta: this.delta(s.completedTotal, s.previousCompleted, 'up-is-good'),
       },
       {
@@ -165,7 +197,7 @@ export class Statistics {
         icon: 'pending',
         value: formatInteger(s.inProgress),
         caption: `De ${formatInteger(s.open)} abertas`,
-        help: 'Tarefas na coluna Em Andamento agora, entre todas as que ainda não foram concluídas.',
+        help: 'Tarefas em andamento agora, entre todas as que ainda não foram concluídas.',
         delta: null,
       },
       {
@@ -335,7 +367,7 @@ export class Statistics {
         value: item.ageMs,
         valueLabel: formatAge(item.ageMs),
         color: STATUS_COLORS[item.status],
-        detail: `${STATUS_LABELS[item.status]}${this.scopeProjectId() === null ? ' · ' + this.projectName(item.task.projectId) : ''}`,
+        detail: `${this.columnName(item.task)}${this.scopeProjectId() === null ? ' · ' + this.projectName(item.task.projectId) : ''}`,
       })),
   );
 
@@ -343,15 +375,21 @@ export class Statistics {
     head: ['Tarefa', 'Coluna', 'Desde', 'Parada há'],
     rows: this.stats().aging.map((item) => [
       item.task.title,
-      STATUS_LABELS[item.status],
+      this.columnName(item.task),
       formatDayMonth(item.since),
       formatAge(item.ageMs),
     ]),
   }));
 
+  // o nome que a pessoa deu pra coluna, e não a etapa dos gráficos
+  private columnName(task: StatsTask) {
+    const original = this.demo() ? null : this.tasks().find((t) => t.id === task.id);
+    return original ? this.projects.columnName(original.projectId, original.status) : STATUS_LABELS[task.status];
+  }
+
   openTask(item: BarListItem) {
     if (this.demo()) return;
-    const task = this.api.tasks().find((t) => t.id === item.id);
+    const task = this.tasks().find((t) => t.id === item.id);
     if (!task) return;
     this.taskService.openTaskInProject(task);
     this.router.navigateByUrl('/');
@@ -479,11 +517,12 @@ export class Statistics {
 
   toggleDemo() {
     this.demo.update((on) => !on);
-    this.projectId.set(null);
     this.now.set(new Date());
   }
 
   goToBoard() {
+    const id = this.projectId();
+    if (id !== null) this.projects.setActive(id);
     this.router.navigateByUrl('/');
   }
 }

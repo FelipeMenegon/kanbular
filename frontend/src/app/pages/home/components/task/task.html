@@ -29,4 +29,33 @@
   @if (description) {
     <p>{{ description }}</p>
   }
+
+  @if (task.labels.length) {
+    <ul class="labels" aria-label="Etiquetas">
+      @for (label of task.labels; track label) {
+        <li class="ui-label" [attr.data-color]="labelColor(label)">{{ label }}</li>
+      }
+    </ul>
+  }
+
+  @if (task.checklist.length || assignee()) {
+    <div class="task-bottom">
+      @if (task.checklist.length) {
+        <span class="fact" [class.complete]="checked === task.checklist.length" title="Itens feitos da checklist">
+          <span class="material-symbols-outlined" aria-hidden="true">checklist</span>
+          <span class="ui-sr-only">Checklist: </span>{{ checked }}/{{ task.checklist.length }}
+        </span>
+      }
+      @if (assignee(); as person) {
+        <app-avatar
+          class="assignee"
+          role="img"
+          [account]="person.avatar"
+          [size]="24"
+          [title]="'Responsável: ' + person.name"
+          [attr.aria-label]="'Responsável: ' + person.name"
+        />
+      }
+    </div>
+  }
 </div>

@@ -233,6 +233,21 @@
   }
 }
 
+// como as colunas próprias entram nos gráficos
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-size: 13px;
+  color: var(--text-muted);
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+}
+
 /* ---------- conteúdo ---------- */
 
 // ao recarregar, mantém os gráficos na tela (mais claros) em vez de piscar

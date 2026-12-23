@@ -251,6 +251,27 @@
   }
 }
 
+/* ---------- etiqueta de tarefa ---------- */
+
+// <span class="ui-label" data-color="blue">: a cor vem de _project-colors.scss.
+// O texto fica na cor do tema (sempre legível); a etiqueta aparece no fundo.
+.ui-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+
+  background-color: color-mix(in srgb, var(--project-solid) 22%, var(--surface));
+  border-radius: 6px;
+}
+
 /* ---------- tecla ---------- */
 
 .ui-kbd {

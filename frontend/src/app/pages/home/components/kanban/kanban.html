@@ -267,6 +267,7 @@
           [task]="task"
           [busy]="board.busy().get(task.id) ?? null"
           [flash]="board.flashing().has(task.id)"
+          [assignee]="assigneeOf(task)"
           cdkDrag
           [cdkDragDisabled]="blocked"
           [cdkDragStartDelay]="dragStartDelay"

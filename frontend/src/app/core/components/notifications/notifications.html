@@ -208,6 +208,11 @@
                             <span class="status">{{ item.to }}</span>
                           </span>
                         }
+                        @case ('assigned') {
+                          <span class="detail">
+                            <span class="status">{{ item.to }}</span>
+                          </span>
+                        }
                         @case ('priority') {
                           <span class="detail">
                             <span class="priority" [attr.data-priority]="item.priority">

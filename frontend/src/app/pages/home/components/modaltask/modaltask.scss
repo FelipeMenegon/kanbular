@@ -129,6 +129,10 @@ $border: var(--border);
   display: flex;
   flex-direction: column;
   gap: 7px;
+
+  .ui-input {
+    height: 42px;
+  }
 }
 
 .field-label {

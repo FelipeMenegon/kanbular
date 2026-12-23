@@ -146,6 +146,16 @@
             <kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> abrir <kbd>esc</kbd> fechar
           </span>
         </div>
+      } @else if (state() === 'searching') {
+        <div class="empty" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <p>Procurando…</p>
+        </div>
+      } @else if (state() === 'failed') {
+        <div class="empty" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+          <p>Não foi possível procurar as tarefas</p>
+        </div>
       } @else {
         <div class="empty">
           <span class="material-symbols-outlined">search_off</span>

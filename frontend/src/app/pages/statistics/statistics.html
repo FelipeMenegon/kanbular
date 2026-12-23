@@ -11,20 +11,17 @@
 
   <!-- filtros: valem pra todos os gráficos abaixo -->
   <div class="filters" role="group" aria-label="Filtros das estatísticas">
-    <!-- com dados reais as estatísticas são só do projeto principal -->
-    @if (demo()) {
-      <label class="select">
-        <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
-        <span class="visually-hidden">Projeto</span>
-        <select [value]="projectId() ?? ''" (change)="onProjectChange($any($event.target).value)">
-          <option value="">Todos os projetos</option>
-          @for (project of projectList(); track project.id) {
-            <option [value]="project.id">{{ project.name }}</option>
-          }
-        </select>
-        <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
-      </label>
-    }
+    <label class="select">
+      <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+      <span class="visually-hidden">Projeto</span>
+      <select (change)="onProjectChange($any($event.target).value)">
+        <option value="" [selected]="projectId() === null">Todos os projetos</option>
+        @for (project of projectList(); track project.id) {
+          <option [value]="project.id" [selected]="project.id === projectId()">{{ project.name }}</option>
+        }
+      </select>
+      <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
+    </label>
 
     <div class="segmented" role="group" aria-label="Período">
       @for (option of rangeOptions; track option.value) {
@@ -74,7 +71,14 @@
     </p>
   }
 
-  @if (loaded() && !hasTasks() && projectId() === null && !demo()) {
+  @if (customColumns() && hasTasks()) {
+    <p class="note">
+      <span class="material-symbols-outlined" aria-hidden="true">info</span>
+      <span>Nas colunas que você criou, a primeira conta como Backlog, a última como Concluído e as outras como Em Andamento.</span>
+    </p>
+  }
+
+  @if (loaded() && !hasTasks() && !demo()) {
     <div class="empty-page">
       <span class="material-symbols-outlined" aria-hidden="true">insights</span>
       <h2>Nada pra mostrar ainda</h2>

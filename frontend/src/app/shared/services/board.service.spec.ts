@@ -48,6 +48,9 @@ const task = (id: number, status: string, position: number, title = `Task ${id}`
   status,
   createdAt: '2026-12-01T00:00:00Z',
   position,
+  assigneeId: null,
+  labels: [],
+  checklist: [],
 });
 
 const SNAPSHOT = {
@@ -192,6 +195,38 @@ describe('BoardService', () => {
     http.expectOne('/api/tasks/1/move').flush(event(5, { moves: [{ id: 1, status: 'todo', position: 99 }] }));
     await settle();
     expect(ids('todo')).toEqual([2, 1]);
+  });
+
+  it('removes a task from the screen only when the server confirms', async () => {
+    const result = board.removeTask(find(1));
+    await settle();
+    expect(ids('todo')).toEqual([1, 2]);
+
+    const request = http.expectOne('/api/tasks/1');
+    expect(request.request.method).toBe('DELETE');
+    request.flush(event(4, { removed: [1] }));
+    await result;
+    expect(ids('todo')).toEqual([2]);
+  });
+
+  it('clears the assignee, instead of leaving the task as it was', async () => {
+    board.editTask(find(1), { assigneeId: null, title: 'Sem dono' });
+    await settle();
+
+    // pra API, null quer dizer "não mexa"
+    const request = http.expectOne('/api/tasks/1');
+    expect(request.request.body).toEqual({ assigneeId: 0, title: 'Sem dono' });
+    request.flush(event(4, { tasks: [task(1, 'todo', 0, 'Sem dono')] }));
+    await settle();
+  });
+
+  it('keeps the loader long enough to be seen, and only for the first time', () => {
+    expect(board.tasks()).toHaveLength(3); // já chegou
+    expect(board.isLoading()).toBe(true);
+    vi.advanceTimersByTime(1399);
+    expect(board.isLoading()).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(board.isLoading()).toBe(false);
   });
 
   it('holds what others do while I drag', () => {

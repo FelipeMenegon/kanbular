@@ -47,6 +47,23 @@ describe('FilterSelect', () => {
     expect(list()).toBeNull();
   });
 
+  it('shows a disabled option but does not choose it', async () => {
+    fixture.componentRef.setInput(
+      'options',
+      OPTIONS.map((option) => ({ ...option, disabled: option.value === 2 })),
+    );
+    trigger.click();
+    await fixture.whenStable();
+    const option = element.querySelectorAll<HTMLElement>('[role="option"]')[2];
+    expect(option.getAttribute('aria-disabled')).toBe('true');
+    option.click();
+    await press('End');
+    await press('Enter');
+
+    expect(fixture.componentInstance.value()).toBeNull();
+    expect(list()).not.toBeNull();
+  });
+
   it('works with the keyboard', async () => {
     await press('ArrowDown');
     expect(activeText()).toContain('Todos');

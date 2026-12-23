@@ -25,6 +25,9 @@ describe('TaskComponent', () => {
       status: 'todo',
       createdAt: new Date(),
       position: 0,
+      assigneeId: null,
+      labels: [],
+      checklist: [],
     };
     await fixture.whenStable();
   });

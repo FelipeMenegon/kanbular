@@ -2,25 +2,36 @@ import {
   Component,
   ElementRef,
   computed,
-  effect,
   inject,
   input,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
 import { TaskService } from '../../../shared/services/task.service';
 import { ShortcutService } from '../../../shared/services/shortcut.service';
 import { ProjectService } from '../../../shared/services/project.service';
 import { Task } from '../../../shared/models/task';
 import { Project } from '../../../shared/models/project';
-import { highlight, matchesProject, matchesTask } from '../../../shared/utils/search';
+import { highlight, matchesProject } from '../../../shared/utils/search';
 import { plainDescription } from '../../../shared/utils/description';
 
 const MAX_RESULTS = 6;
 const MAX_PROJECTS = 3;
+
+// espera a pessoa parar de digitar antes de perguntar pro servidor
+const SEARCH_DELAY_MS = 250;
+
+// o que o servidor achou em todos os projetos
+interface Found {
+  state: 'searching' | 'done' | 'failed';
+  tasks: Task[];
+  total: number;
+}
+
+const NOTHING: Found = { state: 'done', tasks: [], total: 0 };
 
 @Component({
   selector: 'app-search',
@@ -56,14 +67,15 @@ export class Search {
     () => new Map<number, Project>(this.projectService.projects().map((p) => [p.id, p])),
   );
 
-  private readonly matches = computed(() => {
-    if (!this.allProjects()) return this.taskService.filteredTasks();
+  // em "Meus Projetos" quem procura é o servidor; no quadro, as tarefas já estão aqui
+  private readonly found = signal<Found>(NOTHING);
+  readonly state = computed(() => (this.allProjects() ? this.found().state : 'done'));
 
-    const query = this.query();
-    return this.taskService.allTasks().filter((task) => matchesTask(task, query));
-  });
+  private readonly matches = computed(() =>
+    this.allProjects() ? this.found().tasks : this.taskService.filteredTasks(),
+  );
 
-  readonly total = computed(() => this.matches().length);
+  readonly total = computed(() => (this.allProjects() ? this.found().total : this.matches().length));
 
   // projetos cujo nome bate com a busca: aparecem antes das tarefas
   private readonly projectMatches = computed(() => {
@@ -110,10 +122,21 @@ export class Search {
   });
 
   constructor() {
-    // ao entrar em "Meus Projetos" busca as tarefas de todos os projetos
-    effect(() => {
-      if (this.allProjects()) untracked(() => this.taskService.loadAllTasks());
-    });
+    // switchMap: digitou de novo, a busca anterior é cancelada
+    toObservable(computed(() => (this.allProjects() ? this.query().trim() : '')))
+      .pipe(
+        switchMap((query) => {
+          if (!query) return of(NOTHING);
+          return timer(SEARCH_DELAY_MS).pipe(
+            switchMap(() => this.taskService.searchEverywhere(query)),
+            map((result): Found => ({ state: 'done', ...result })),
+            catchError(() => of<Found>({ ...NOTHING, state: 'failed' })),
+            startWith<Found>({ ...NOTHING, state: 'searching' }),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((found) => this.found.set(found));
 
     // atalho B (de Buscar) foca a busca de qualquer lugar da página
     this.shortcuts.focusSearch.pipe(takeUntilDestroyed()).subscribe(() => this.focus());
@@ -121,8 +144,6 @@ export class Search {
 
   onFocus() {
     this.open.set(true);
-    // recarrega pra pegar o que mudou desde que a página abriu
-    if (this.allProjects()) this.taskService.loadAllTasks();
   }
 
   readonly showDropdown = computed(() => this.open() && this.taskService.isSearching());

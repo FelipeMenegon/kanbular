@@ -46,19 +46,16 @@ export class TaskService {
     this.searchQuery.set('');
   }
 
-  // tasks de todos os projetos: o search usa na página "Meus Projetos"
-  allTasks = signal<Task[]>([]);
-
-  // GET /api/tasks (sem projectId = todos os projetos)
-  loadAllTasks() {
-    this.http.get<TaskJson[]>(this.apiUrl).subscribe({
-      next: (tasks) => this.allTasks.set(tasks.map(parseTask)),
-      error: () => this.toast.error('Não foi possível buscar as tarefas dos projetos'),
-    });
+  // GET /api/tasks/search: em todos os projetos (página "Meus Projetos"). Quem
+  // procura é o servidor, que manda só os primeiros resultados e o total.
+  searchEverywhere(query: string) {
+    return this.http
+      .get<{ total: number; tasks: TaskJson[] }>(`${this.apiUrl}/search`, { params: { q: query } })
+      .pipe(map(({ total, tasks }) => ({ total, tasks: tasks.map(parseTask) })));
   }
 
   // abre o projeto da task no quadro; o modal aparece assim que as tasks chegarem
-  openTaskInProject(task: Task) {
+  openTaskInProject(task: Pick<Task, 'id' | 'projectId'>) {
     if (task.projectId !== this.projects.activeProjectId()) this.projects.setActive(task.projectId);
     this.openEditModal(task);
   }
@@ -88,7 +85,7 @@ export class TaskService {
     effect(() => {
       if (this.auth.loggedIn()) return;
       untracked(() => {
-        this.allTasks.set([]);
+        this.clearSearch();
         this.closeModals();
       });
     });
@@ -102,7 +99,7 @@ export class TaskService {
       });
     });
 
-    // a task aberta sumiu do quadro (apagaram a coluna dela com as tarefas)
+    // a task aberta sumiu do quadro (alguém apagou ela, ou a coluna com as tarefas)
     let shown: number | null = null;
     effect(() => {
       const editing = this.editing();
@@ -113,15 +110,20 @@ export class TaskService {
         shown = null;
         untracked(() => {
           this.editing.set(null);
-          this.toast.error('Essa tarefa foi apagada por outra pessoa');
+          if (editing.id !== this.deletingId) this.toast.error('Essa tarefa foi apagada por outra pessoa');
         });
       }
     });
   }
 
   openModal() {
-    if (this.projects.active()?.tasksLocked) {
-      this.toast.error('O criador deste template não permite criar tarefas novas');
+    const project = this.projects.active();
+    if (project?.tasksLocked) {
+      this.toast.error(
+        project.role === 'owner'
+          ? 'Destrave o projeto para criar tarefas'
+          : 'Este projeto está travado: só o dono pode destravar',
+      );
       return;
     }
     if (!this.newTaskColumn() && this.projects.active()) {
@@ -132,7 +134,7 @@ export class TaskService {
     this.openedModal.set(true);
   }
 
-  openEditModal(task: Task) {
+  openEditModal(task: Pick<Task, 'id' | 'projectId'>) {
     this.openedModal.set(false);
     this.editing.set({ id: task.id, projectId: task.projectId });
   }
@@ -142,25 +144,26 @@ export class TaskService {
     this.editing.set(null);
   }
 
-  // cria a task e depois sobe os anexos (um por vez) pra ela
+  // Cria a task e depois sobe os anexos (um por vez) pra ela. Devolve se deu
+  // certo: se não, a janela continua aberta com tudo que a pessoa escreveu.
   async createTask(
-    title: string,
-    description: string,
-    priority: 'low' | 'medium' | 'high',
+    fields: Omit<TaskFields, 'labels' | 'checklist'>,
     files: File[] = [],
-  ) {
+  ): Promise<boolean> {
     // a task vai pro projeto aberto no quadro
     const projectId = this.projects.activeProjectId();
     if (projectId === null) {
       this.toast.error('Crie um projeto antes de adicionar tarefas');
-      return;
+      return false;
     }
 
     try {
-      const { tasks } = await this.board.createTask(projectId, { title, description, priority });
+      const { tasks } = await this.board.createTask(projectId, fields);
       if (files.length) this.uploadAttachments(tasks[0].id, files);
+      return true;
     } catch (error) {
       this.toast.error(this.projects.apiMessage(error, 'Não foi possível criar a tarefa'));
+      return false;
     }
   }
 
@@ -189,21 +192,38 @@ export class TaskService {
 
   // Salva o que mudou no modal de detalhes e avisa com um toast só. "changes"
   // tem só os campos que a pessoa mudou: os outros nem são enviados, pra não
-  // desfazer o que alguém mudou neles nesse meio tempo.
-  async saveTask(task: Task, changes: Partial<TaskFields & Pick<Task, 'status'>>) {
+  // desfazer o que alguém mudou neles nesse meio tempo. Devolve se deu certo.
+  async saveTask(task: Task, changes: Partial<TaskFields & Pick<Task, 'status'>>): Promise<boolean> {
     const { status, ...fields } = changes;
     const requests: Promise<unknown>[] = [];
 
     if (Object.keys(fields).length) requests.push(this.board.editTask(task, fields));
     // mudou de coluna pelo modal: vai pro fim dela, sem mexer na ordenação
     if (status !== undefined) requests.push(this.board.moveTask(task, { status, append: true }));
-    if (!requests.length) return;
+    if (!requests.length) return true;
 
+    // espera todas: se uma falhar, a janela só volta quando as outras terminarem
+    const results = await Promise.allSettled(requests);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) this.toast.error(this.projects.apiMessage(failed.reason, 'Não foi possível salvar a tarefa'));
+    else this.toast.success('Tarefa salva com sucesso');
+    return !failed;
+  }
+
+  // a task que EU estou excluindo: ela sumir do quadro não é novidade pra mim
+  private deletingId: number | null = null;
+
+  // DELETE /api/tasks/{id}. A janela fecha sozinha quando a task sai do quadro
+  async deleteTask(task: Task): Promise<boolean> {
+    this.deletingId = task.id;
     try {
-      await Promise.all(requests);
-      this.toast.success('Tarefa salva com sucesso');
+      await this.board.removeTask(task);
+      this.toast.success('Tarefa excluída');
+      return true;
     } catch (error) {
-      this.toast.error(this.projects.apiMessage(error, 'Não foi possível salvar a tarefa'));
+      this.deletingId = null;
+      this.toast.error(this.projects.apiMessage(error, 'Não foi possível excluir a tarefa'));
+      return false;
     }
   }
 }

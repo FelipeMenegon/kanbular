@@ -4,6 +4,7 @@
   class="trigger"
   role="combobox"
   aria-haspopup="listbox"
+  [disabled]="disabled()"
   [attr.aria-label]="label()"
   [attr.aria-invalid]="invalid() || null"
   [attr.aria-describedby]="describedBy()"
@@ -16,8 +17,8 @@
 >
   @if (selected()?.color; as color) {
     <span class="dot" [attr.data-color]="color" aria-hidden="true"></span>
-  } @else {
-    <span class="icon material-symbols-outlined" aria-hidden="true">{{ selected()?.icon ?? icon() }}</span>
+  } @else if (selected()?.icon ?? icon(); as name) {
+    <span class="icon material-symbols-outlined" aria-hidden="true">{{ name }}</span>
   }
   <span class="label" [class.placeholder]="!selected()">{{ selected()?.label ?? placeholder() }}</span>
   <span class="chevron material-symbols-outlined" aria-hidden="true">expand_more</span>
@@ -40,6 +41,7 @@
         role="option"
         [id]="id + '-' + i"
         [class.active]="active() === i"
+        [attr.aria-disabled]="option.disabled || null"
         [attr.aria-selected]="selectedIndex() === i"
         (pointermove)="active.set(i)"
         (click)="choose(i)"

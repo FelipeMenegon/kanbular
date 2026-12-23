@@ -21,6 +21,9 @@ const task = (id: number, status: string, position: number): Task => ({
   status,
   createdAt: new Date(2026, 0, id), // id maior = mais nova
   position,
+  assigneeId: null,
+  labels: [],
+  checklist: [],
 });
 
 const board = (sort: ColumnSort = 'manual'): BoardState => ({
@@ -100,6 +103,19 @@ describe('board events', () => {
   });
 });
 
+describe('task details', () => {
+  it('notices a change in the labels or in the checklist', () => {
+    const before = board();
+    const [first, second] = before.tasks;
+    const load = (tasks: Task[]) =>
+      fromSnapshot({ ...before, version: 9, tasks: tasks.map(json) }, before).tasks;
+
+    expect(load([{ ...first, labels: ['Bug'] }, second])[0]).not.toBe(first);
+    expect(load([{ ...first, checklist: [{ text: 'A', done: true }] }, second])[0]).not.toBe(first);
+    expect(load([first, second])[0]).toBe(first);
+  });
+});
+
 describe('my changes before the answer', () => {
   it('drops a task right before the one below it', () => {
     const state = applyChange(board(), { kind: 'move', taskId: 4, target: { status: 'todo', beforeId: 2 } });
@@ -147,6 +163,15 @@ describe('my changes before the answer', () => {
     expect(ids(screen, 'done')).toEqual([4, 1]);
     expect(ids(screen, 'todo')).toEqual([3]);
     expect(screen.tasks.find((t) => t.id === 1)!.title).toBe('Renomeada');
+  });
+
+  it('reorders the columns, and a column created meanwhile stays at the end', () => {
+    const before = board();
+    const state = { ...before, columns: [...before.columns, column(3, 'new')] };
+    const after = applyChange(state, { kind: 'reorder', columnIds: [2, 1] });
+
+    expect(after.columns.map((c) => c.id)).toEqual([2, 1, 3]);
+    expect(after.tasks).toBe(state.tasks);
   });
 
   it('does nothing when the task or the column no longer exist', () => {

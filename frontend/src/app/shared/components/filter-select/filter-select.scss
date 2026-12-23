@@ -79,6 +79,13 @@
   margin: 0 4px; // ocupa o mesmo espaço do ícone
   background-color: var(--project-solid);
   border-radius: 2px;
+
+  // prioridades: as mesmas cores do cartão da tarefa
+  @each $priority in low, medium, high {
+    &[data-color='#{$priority}'] {
+      --project-solid: var(--#{$priority});
+    }
+  }
 }
 
 /* ---------- campo de formulário (mesmo visual do .ui-input) ---------- */
@@ -130,7 +137,91 @@
   }
 }
 
+/* ---------- no meio de uma linha, sem cara de campo ---------- */
+
+:host(.inline) {
+  .trigger {
+    max-width: none;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--select-color, var(--text));
+    background-color: transparent;
+
+    &:not([aria-expanded='true'], :focus-visible) {
+      border-color: transparent;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(--surface-hover);
+    }
+
+    &:disabled {
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+  }
+
+  .dot {
+    margin: 0;
+    border-radius: 50%;
+  }
+
+  // a setinha só aparece quando a pessoa vai mexer
+  .chevron {
+    opacity: 0;
+  }
+
+  .trigger:is(:hover, :focus-visible, [aria-expanded='true']):not(:disabled) .chevron {
+    opacity: 1;
+  }
+}
+
+:host(.inline.pill) {
+  padding: 3px 0;
+
+  .trigger {
+    width: fit-content;
+    max-width: 100%;
+    height: 28px;
+    font-weight: 600;
+
+    &:not(:disabled) {
+      color: var(--accent-text);
+      background-color: var(--accent-soft);
+    }
+
+    &:not([aria-expanded='true'], :focus-visible, :disabled) {
+      border-color: var(--accent-border);
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(--accent-tint-hover);
+    }
+  }
+
+  .trigger:not(:disabled) .chevron {
+    color: inherit;
+    opacity: 1;
+  }
+}
+
+// no celular não tem hover: a setinha fica sempre visível
+@media (hover: none) {
+  :host(.inline) .trigger:not(:disabled) .chevron {
+    opacity: 1;
+  }
+}
+
 @media (pointer: coarse) {
+  :host(.inline) .trigger {
+    height: 44px;
+  }
+
+  :host(.inline.pill) .trigger {
+    height: 38px;
+  }
+
   :host(.field) .trigger {
     font-size: 16px;
   }
@@ -184,6 +275,12 @@
   &[aria-selected='true'] {
     font-weight: 600;
     color: var(--accent-text);
+  }
+
+  &[aria-disabled] {
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
   }
 }
 

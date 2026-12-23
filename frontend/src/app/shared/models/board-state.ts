@@ -38,7 +38,10 @@ export interface BoardState {
   tasks: Task[];
 }
 
-export type TaskFields = Pick<Task, 'title' | 'description' | 'priority'>;
+export type TaskFields = Pick<
+  Task,
+  'title' | 'description' | 'priority' | 'assigneeId' | 'labels' | 'checklist'
+>;
 
 // onde a task foi solta: logo antes de uma, logo depois de outra, ou (append)
 // no fim da coluna sem mexer na ordenação dela
@@ -85,8 +88,16 @@ function sameTask(a: Task, b: Task) {
     a.description === b.description &&
     a.priority === b.priority &&
     a.status === b.status &&
-    a.position === b.position
+    a.position === b.position &&
+    a.assigneeId === b.assigneeId &&
+    sameValue(a.labels, b.labels) &&
+    sameValue(a.checklist, b.checklist)
   );
+}
+
+// listas vindas do JSON: o conteúdo é que importa, não o objeto
+export function sameValue(a: unknown, b: unknown) {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 export function applyEvent(state: BoardState, event: BoardEvent): BoardState {

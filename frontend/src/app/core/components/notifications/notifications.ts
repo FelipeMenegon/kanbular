@@ -85,6 +85,9 @@ export class Notifications {
     edited: 'edit',
     priority: 'flag',
     attached: 'attach_file',
+    assigned: 'person_add',
+    commented: 'chat_bubble',
+    deleted: 'delete',
   };
 
   readonly verbs: Record<ActivityType, string> = {
@@ -93,6 +96,9 @@ export class Notifications {
     edited: 'editou',
     priority: 'mudou a prioridade de',
     attached: 'anexou um arquivo em',
+    assigned: 'escolheu o responsável de',
+    commented: 'comentou em',
+    deleted: 'excluiu',
   };
 
   // "Todos" e os projetos que têm alguma notificação, em ordem alfabética

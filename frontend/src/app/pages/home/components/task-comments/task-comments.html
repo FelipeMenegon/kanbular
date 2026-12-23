@@ -1,0 +1,51 @@
+@if (comments().length) {
+  <ol>
+    @for (comment of comments(); track comment.id) {
+      <li>
+        <app-avatar [account]="comment.author.avatar" [size]="30" aria-hidden="true" />
+        <div class="body">
+          <p class="who">
+            <strong>{{ comment.author.name }}</strong>
+            <time [attr.datetime]="comment.createdAt">{{ timeAgo(comment.createdAt) }}</time>
+          </p>
+          <p class="text">{{ comment.text }}</p>
+        </div>
+        @if (canDelete(comment)) {
+          <button
+            type="button"
+            class="delete"
+            title="Excluir comentário"
+            [attr.aria-label]="'Excluir o comentário de ' + comment.author.name"
+            (click)="remove(comment)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          </button>
+        }
+      </li>
+    }
+  </ol>
+} @else if (loaded() && !canWrite()) {
+  <p class="none">Nenhum comentário</p>
+}
+
+@if (canWrite()) {
+  <div class="write">
+    <textarea
+      #field
+      class="ui-input"
+      rows="1"
+      placeholder="Escreva um comentário..."
+      aria-label="Escreva um comentário"
+      [maxLength]="maxLength"
+      [value]="draft()"
+      (input)="draft.set(field.value)"
+      (keydown.control.enter)="sendWithShortcut($event)"
+      (keydown.meta.enter)="sendWithShortcut($event)"
+    ></textarea>
+    @if (hasDraft()) {
+      <button type="button" class="ui-button primary" [disabled]="sending()" (click)="send()">
+        {{ sending() ? 'Enviando…' : 'Comentar' }}
+      </button>
+    }
+  </div>
+}

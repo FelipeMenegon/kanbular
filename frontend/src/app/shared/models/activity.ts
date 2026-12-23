@@ -15,7 +15,10 @@ export type ActivityType =
   | 'moved'
   | 'edited'
   | 'priority'
-  | 'attached';
+  | 'attached'
+  | 'assigned'
+  | 'commented'
+  | 'deleted';
 
 export interface Activity {
   id: number;
@@ -23,7 +26,8 @@ export interface Activity {
   actor: ActivityUser;
   project: { id: number; name: string; color: ProjectColor };
   task: { id: number; title: string };
-  // "moved": nome das colunas de origem e destino
+  // "moved": nome das colunas de origem e destino. "assigned": "to" é o nome
+  // de quem ficou responsável
   from: string | null;
   to: string | null;
   // "priority": nova prioridade
@@ -39,4 +43,7 @@ export const ACTIVITY_TYPES: readonly ActivityType[] = [
   'edited',
   'priority',
   'attached',
+  'assigned',
+  'commented',
+  'deleted',
 ];

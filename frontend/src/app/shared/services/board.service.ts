@@ -41,6 +41,13 @@ interface Pending {
   version: number | null;
 }
 
+// Na API, campo que não veio (ou null) = "não mexi". Pra tirar o responsável vai zero.
+function toRequest(fields: Partial<TaskFields>) {
+  const request: Record<string, unknown> = { ...fields };
+  if (fields.assigneeId === null) request['assigneeId'] = 0;
+  return request;
+}
+
 // o que se sabe de um quadro, além do que está na tela
 interface Sync {
   waiting: BoardEvent[]; // avisos adiantados (ver "receive")
@@ -387,7 +394,7 @@ export class BoardService {
   // Todas devolvem uma Promise que falha se a API recusar; quem chama mostra o
   // erro. A tela já desfez a mudança sozinha.
 
-  createTask(projectId: number, fields: TaskFields): Promise<BoardEvent> {
+  createTask(projectId: number, fields: Omit<TaskFields, 'labels' | 'checklist'>): Promise<BoardEvent> {
     return this.send(projectId, () => this.http.post<BoardEvent>(`${API_URL}/tasks`, { projectId, ...fields }));
   }
 
@@ -395,7 +402,7 @@ export class BoardService {
   editTask(task: Task, fields: Partial<TaskFields>) {
     return this.send(
       task.projectId,
-      () => this.http.put<BoardEvent>(`${API_URL}/tasks/${task.id}`, fields),
+      () => this.http.put<BoardEvent>(`${API_URL}/tasks/${task.id}`, toRequest(fields)),
       { kind: 'edit', taskId: task.id, fields },
     );
   }
@@ -406,6 +413,12 @@ export class BoardService {
       () => this.http.put<BoardEvent>(`${API_URL}/tasks/${task.id}/move`, target),
       { kind: 'move', taskId: task.id, target },
     );
+  }
+
+  // Só sai da tela com a resposta: uma tarefa que some e volta (se a API
+  // recusar) assustaria mais do que esperar um instante.
+  removeTask(task: Pick<Task, 'id' | 'projectId'>) {
+    return this.send(task.projectId, () => this.http.delete<BoardEvent>(`${API_URL}/tasks/${task.id}`));
   }
 
   // columnIds: todas as colunas, na ordem nova

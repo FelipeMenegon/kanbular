@@ -1,8 +1,10 @@
 import {
   Component,
   ElementRef,
-  HostListener,
+  Injector,
   OnInit,
+  WritableSignal,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -20,10 +22,18 @@ import { TaskService } from '../../../../shared/services/task.service';
 import { AttachmentService } from '../../../../shared/services/attachment.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ProjectService } from '../../../../shared/services/project.service';
-import { Task } from '../../../../shared/models/task';
+import { ChecklistItem, Task } from '../../../../shared/models/task';
+import { TaskFields, sameValue } from '../../../../shared/models/board-state';
 import { Attachment } from '../../../../shared/models/attachment';
+import { Avatar } from '../../../../shared/components/avatar/avatar';
+import { FilterOption, FilterSelect } from '../../../../shared/components/filter-select/filter-select';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
+import { BackgroundClick } from '../../../../shared/directives/background-click';
 import { AttachmentChip } from '../attachment-chip/attachment-chip';
+import { ChecklistEditor } from '../checklist-editor/checklist-editor';
 import { DescriptionEditor } from '../description-editor/description-editor';
+import { LabelEditor } from '../label-editor/label-editor';
+import { TaskComments } from '../task-comments/task-comments';
 import {
   ACCEPT_ATTRIBUTE,
   MAX_FILES_PER_TASK,
@@ -34,30 +44,65 @@ import {
 } from '../../../../shared/utils/attachments';
 
 // os campos que a pessoa edita aqui
-type Draft = Pick<Task, 'title' | 'description' | 'priority' | 'status'>;
+type Draft = TaskFields & Pick<Task, 'status'>;
 type Field = keyof Draft;
 
-const FIELDS: readonly Field[] = ['title', 'description', 'priority', 'status'];
+const FIELDS: readonly Field[] = [
+  'title',
+  'description',
+  'priority',
+  'status',
+  'assigneeId',
+  'labels',
+  'checklist',
+];
 
 const FIELD_NAMES: Record<Field, string> = {
   title: 'o título',
   description: 'a descrição',
   priority: 'a prioridade',
   status: 'a coluna',
+  assigneeId: 'o responsável',
+  labels: 'as etiquetas',
+  checklist: 'a checklist',
 };
 
-const draftOf = ({ title, description, priority, status }: Task): Draft => ({
-  title,
-  description,
-  priority,
-  status,
-});
+const draftOf = (from: Draft): Draft =>
+  Object.fromEntries(FIELDS.map((field) => [field, from[field]])) as unknown as Draft;
+
+const EMPTY: Draft = {
+  title: '',
+  description: '',
+  priority: 'medium',
+  status: '',
+  assigneeId: null,
+  labels: [],
+  checklist: [],
+};
 
 @Component({
   selector: 'app-taskdetail',
-  imports: [FormsModule, AttachmentChip, DescriptionEditor],
+  imports: [
+    FormsModule,
+    AttachmentChip,
+    Avatar,
+    BackgroundClick,
+    ChecklistEditor,
+    DescriptionEditor,
+    Dialog,
+    FilterSelect,
+    LabelEditor,
+    TaskComments,
+  ],
   templateUrl: './taskdetail.html',
   styleUrl: './taskdetail.scss',
+  host: {
+    '(document:keydown.escape)': 'close()',
+    '(document:keydown.control.enter)': 'save()',
+    '(document:keydown.meta.enter)': 'save()',
+    '(document:keydown.control.s)': 'saveWithShortcut($event)',
+    '(document:keydown.meta.s)': 'saveWithShortcut($event)',
+  },
 })
 export class Taskdetail implements OnInit {
   private taskService = inject(TaskService);
@@ -66,6 +111,7 @@ export class Taskdetail implements OnInit {
   private projects = inject(ProjectService);
   private board = inject(BoardService);
   private realtime = inject(RealtimeService);
+  private injector = inject(Injector);
 
   // sempre a versão mais nova: muda sozinha quando outra pessoa mexe na task
   task = input.required<Task>();
@@ -80,16 +126,33 @@ export class Taskdetail implements OnInit {
 
   private descriptionEditor = viewChild(DescriptionEditor);
   private descriptionElement = viewChild(DescriptionEditor, { read: ElementRef });
+  private comments = viewChild(TaskComments);
+  private checklistElement = viewChild<ChecklistEditor, ElementRef<HTMLElement>>(ChecklistEditor, {
+    read: ElementRef,
+  });
 
   // o que está escrito nos campos
   readonly title = signal('');
   readonly description = signal('');
   readonly priority = signal<Task['priority']>('medium');
   readonly status = signal<Task['status']>('');
+  readonly assigneeId = signal<number | null>(null);
+  readonly labels = signal<string[]>([]);
+  readonly checklist = signal<ChecklistItem[]>([]);
+
+  private readonly fields: { [F in Field]: WritableSignal<Draft[F]> } = {
+    title: this.title,
+    description: this.description,
+    priority: this.priority,
+    status: this.status,
+    assigneeId: this.assigneeId,
+    labels: this.labels,
+    checklist: this.checklist,
+  };
 
   // O valor de cada campo quando comecei a editar. Campo igual à base = não
   // mexi nele, então ele acompanha a task ao vivo. Só o que mudou é salvo.
-  private readonly base = signal<Draft>({ title: '', description: '', priority: 'medium', status: '' });
+  private readonly base = signal<Draft>(EMPTY);
 
   // campos que eu estou editando e outra pessoa mudou nesse meio tempo
   readonly conflicts = signal<ReadonlySet<Field>>(new Set());
@@ -98,9 +161,34 @@ export class Taskdetail implements OnInit {
     return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : (names[0] ?? '');
   });
 
+  private readonly project = computed(
+    () => this.projects.projects().find((p) => p.id === this.task().projectId) ?? null,
+  );
+
+  // quem pode ficar responsável
+  readonly people = computed(() => this.project()?.people ?? []);
+  readonly assignee = computed(() => this.people().find((p) => p.userId === this.assigneeId()) ?? null);
+  readonly assignees = computed<FilterOption<number | null>[]>(() => [
+    { value: null, label: 'Ninguém' },
+    ...this.people().map((p) => ({ value: p.userId, label: p.name })),
+  ]);
+
+  // sem itens, a checklist é só um botão. Depois de aberta ela fica, mesmo que
+  // a pessoa apague o último item: o campo não pode sumir debaixo dela
+  readonly checklistOpen = signal(false);
+  readonly showChecklist = computed(() => this.checklist().length > 0 || this.checklistOpen());
+
+  // as etiquetas que o quadro já usa, em ordem alfabética
+  readonly labelSuggestions = computed(() =>
+    [...new Set(this.board.tasks().flatMap((task) => task.labels))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+  );
+
+  readonly isAdmin = computed(() => this.project()?.role !== 'member');
+  readonly canDelete = computed(() => !this.readOnly() && !this.project()?.tasksLocked);
+
   // colunas do projeto que eu só visualizo
   private readonly blockedKeys = computed(() => {
-    const project = this.projects.projects().find((p) => p.id === this.task().projectId);
+    const project = this.project();
     const blocked = new Set(project?.blockedColumnIds);
     return new Set(project?.columns.filter((c) => blocked.has(c.id)).map((c) => c.key));
   });
@@ -112,18 +200,18 @@ export class Taskdetail implements OnInit {
   readonly busy = computed(() => this.board.busy().get(this.task().id) ?? null);
 
   // as colunas do projeto da task
-  readonly statuses = computed(() =>
+  readonly statuses = computed<FilterOption<string>[]>(() =>
     this.projects.columnsOf(this.task().projectId).map((c) => ({
       value: c.key,
       label: c.name,
-      blocked: this.blockedKeys().has(c.key),
+      disabled: this.blockedKeys().has(c.key),
     })),
   );
 
-  readonly priorities: { value: Task['priority']; label: string }[] = [
-    { value: 'low', label: 'Baixa' },
-    { value: 'medium', label: 'Média' },
-    { value: 'high', label: 'Alta' },
+  readonly priorities: FilterOption<Task['priority']>[] = [
+    { value: 'low', label: 'Baixa', color: 'low' },
+    { value: 'medium', label: 'Média', color: 'medium' },
+    { value: 'high', label: 'Alta', color: 'high' },
   ];
 
   constructor() {
@@ -148,12 +236,7 @@ export class Taskdetail implements OnInit {
   }
 
   private current(): Draft {
-    return {
-      title: this.title(),
-      description: this.description(),
-      priority: this.priority(),
-      status: this.status(),
-    };
+    return Object.fromEntries(FIELDS.map((field) => [field, this.fields[field]()])) as unknown as Draft;
   }
 
   // Traz pros campos o que mudou na task:
@@ -161,22 +244,26 @@ export class Taskdetail implements OnInit {
   // - campo que estou editando: o meu texto fica, e aparece o aviso.
   // Chamado quando a task muda e a cada tecla (ver o caso da descrição).
   sync() {
+    // Enquanto salva, a tela já mostra a task com as minhas mudanças. Se a API
+    // recusar, elas voltam atrás: o meu texto precisa continuar aqui.
+    if (this.saving()) return;
+
     const latest = draftOf(this.task());
     const mine = this.current();
     const base = { ...this.base() };
     const conflicts = new Set(this.conflicts());
 
     for (const field of FIELDS) {
-      const touched = mine[field] !== base[field];
+      const touched = !sameValue(mine[field], base[field]);
       if (!touched) conflicts.delete(field);
-      if (latest[field] === base[field]) continue;
+      if (sameValue(latest[field], base[field])) continue;
 
       if (!touched) {
         // com o cursor dentro da descrição, trocar o texto faria o cursor
         // pular: espera sair do campo (se ela digitar, vira conflito)
         if (field === 'description' && this.isDescriptionFocused()) continue;
         this.setField(field, latest);
-      } else if (latest[field] !== mine[field]) {
+      } else if (!sameValue(latest[field], mine[field])) {
         conflicts.add(field);
       } else {
         conflicts.delete(field); // as duas escreveram a mesma coisa
@@ -197,16 +284,7 @@ export class Taskdetail implements OnInit {
   }
 
   private setField(field: Field, from: Draft) {
-    switch (field) {
-      case 'title':
-        return this.title.set(from.title);
-      case 'description':
-        return this.description.set(from.description);
-      case 'priority':
-        return this.priority.set(from.priority);
-      case 'status':
-        return this.status.set(from.status);
-    }
+    (this.fields[field] as WritableSignal<unknown>).set(from[field]);
   }
 
   private isDescriptionFocused() {
@@ -287,12 +365,6 @@ export class Taskdetail implements OnInit {
     });
   }
 
-  get currentStatus() {
-    // coluna que não existe mais (não deveria acontecer): mostra a Key
-    const status = this.task().status;
-    return this.statuses().find((s) => s.value === status) ?? { value: status, label: status, blocked: false };
-  }
-
   get createdAtLabel() {
     return new Date(this.task().createdAt).toLocaleString('pt-BR', {
       day: '2-digit',
@@ -303,25 +375,21 @@ export class Taskdetail implements OnInit {
     });
   }
 
-  get createdAgo() {
-    const days = Math.floor((Date.now() - new Date(this.task().createdAt).getTime()) / 86_400_000);
-    if (days <= 0) return 'Hoje';
-    if (days === 1) return 'Ontem';
-    return `Há ${days} dias`;
-  }
-
   // só os campos em que mexi (é o que o Salvar manda)
   readonly changes = computed<Partial<Draft>>(() => {
     const mine: Draft = {
+      ...this.current(),
       title: this.title().trim(),
       description: this.description().trim(),
-      priority: this.priority(),
-      status: this.status(),
+      // um item que a pessoa acabou de esvaziar some ao salvar
+      checklist: this.checklist()
+        .map((item) => ({ ...item, text: item.text.trim() }))
+        .filter((item) => item.text),
     };
     const typed = this.current();
     const base = this.base();
     // typed: um espaço sobrando no texto salvo não conta como mudança minha
-    const changed = FIELDS.filter((f) => typed[f] !== base[f] && mine[f] !== base[f]);
+    const changed = FIELDS.filter((f) => !sameValue(typed[f], base[f]) && !sameValue(mine[f], base[f]));
     return Object.fromEntries(changed.map((f) => [f, mine[f]]));
   });
 
@@ -332,6 +400,7 @@ export class Taskdetail implements OnInit {
     () =>
       this.isDirty() &&
       !this.readOnly() &&
+      !this.saving() &&
       this.title().trim().length > 0 &&
       !this.descriptionEditor()?.uploading(),
   );
@@ -341,27 +410,68 @@ export class Taskdetail implements OnInit {
     FIELDS.forEach((field) => this.setField(field, latest));
     this.base.set(latest);
     this.conflicts.set(new Set());
+    this.checklistOpen.set(false);
   }
 
-  @HostListener('document:keydown.escape')
+  // pergunta aberta por cima da janela
+  readonly asking = signal<'discard' | 'delete' | null>(null);
+  readonly saving = signal(false);
+  readonly deleting = signal(false);
+
+  // Esc, clique fora ou "X": com algo por salvar, pergunta antes de jogar fora
   close() {
+    if (this.saving() || this.asking()) return; // a pergunta aberta cuida do próprio Esc
+    this.commitTyping();
+    const unsaved = (this.isDirty() && !this.readOnly()) || this.comments()?.hasDraft();
+    if (unsaved) this.asking.set('discard');
+    else this.taskService.closeModals();
+  }
+
+  // etiqueta ou item da checklist ainda no campo: eles entram na lista ao sair
+  // do campo, e com o teclado (Esc, Ctrl+S) ninguém saiu
+  private commitTyping() {
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  discardAndClose() {
     this.taskService.closeModals();
   }
 
-  @HostListener('document:keydown.control.enter')
-  @HostListener('document:keydown.meta.enter')
-  save() {
+  // A janela só fecha quando a API confirma. Se falhar, tudo que a pessoa
+  // escreveu continua nos campos, pra tentar de novo.
+  async save() {
+    if (this.asking()) return;
+    this.commitTyping();
     if (!this.canSave()) return;
 
-    this.taskService.saveTask(this.task(), this.changes());
+    this.saving.set(true);
+    const ok = await this.taskService.saveTask(this.task(), this.changes());
+    this.saving.set(false);
 
-    this.close();
+    if (!ok) this.sync();
+    else if (this.comments()?.hasDraft()) this.reset();
+    else this.taskService.closeModals();
+  }
+
+  // some do quadro, e esta janela fecha junto
+  async remove() {
+    this.deleting.set(true);
+    const ok = await this.taskService.deleteTask(this.task());
+    this.deleting.set(false);
+    if (!ok) this.asking.set(null);
+  }
+
+  // "Criar checklist": abre já com o cursor no campo do primeiro item
+  createChecklist() {
+    this.checklistOpen.set(true);
+    afterNextRender(
+      () => this.checklistElement()?.nativeElement.querySelector<HTMLInputElement>('.ui-input')?.focus(),
+      { injector: this.injector },
+    );
   }
 
   // Ctrl+S salva, como no Word; o preventDefault impede o navegador de abrir
   // a janela de "Salvar página como"
-  @HostListener('document:keydown.control.s', ['$event'])
-  @HostListener('document:keydown.meta.s', ['$event'])
   saveWithShortcut(event: Event) {
     event.preventDefault();
     this.save();

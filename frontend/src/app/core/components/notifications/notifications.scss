@@ -486,8 +486,14 @@ $avatar: 34px;
     color: var(--medium);
   }
 
-  &[data-type='attached'] {
+  &[data-type='attached'],
+  &[data-type='assigned'],
+  &[data-type='commented'] {
     color: var(--accent-text);
+  }
+
+  &[data-type='deleted'] {
+    color: var(--high);
   }
 }
 
