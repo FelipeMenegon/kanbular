@@ -136,7 +136,7 @@ h3 {
   border-radius: 10px;
   cursor: pointer;
 
-  i {
+  .material-symbols-outlined {
     font-size: 20px;
   }
 
@@ -195,7 +195,8 @@ h3 {
     padding: 0;
     justify-content: center;
 
-    span {
+    // só o ícone fica; o nome do botão continua no aria-label
+    span:not(.material-symbols-outlined) {
       display: none;
     }
   }

@@ -4,9 +4,12 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "prebuild": "node scripts/icons.mjs --check",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "pretest": "node scripts/icons.mjs --check",
+    "test": "ng test",
+    "icons": "node scripts/icons.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -19,8 +22,6 @@
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
     "@microsoft/signalr": "^10.0.11",
-    "material-icons": "^1.13.14",
-    "material-symbols": "^0.48.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "uqr": "^0.1.3"
