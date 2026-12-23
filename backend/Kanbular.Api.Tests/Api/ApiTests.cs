@@ -37,6 +37,22 @@ public class ApiTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api/auth/google", HttpStatusCode.Redirect)]
+    [InlineData("/api/templates/999", HttpStatusCode.NotFound)] // passa pelo tratador de erros
+    public async Task Every_response_has_the_security_headers(string url, HttpStatusCode expected)
+    {
+        using var factory = new KanbularApiFactory();
+        var browser = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        await RegisterAsync(browser, "ana@kanbular.dev");
+
+        var response = await browser.GetAsync(url);
+
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Contains("default-src 'none'", response.Headers.GetValues("Content-Security-Policy").Single());
+    }
+
     [Fact]
     public async Task After_registering_the_user_is_logged_in_and_has_the_main_project()
     {

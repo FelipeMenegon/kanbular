@@ -221,13 +221,19 @@ app.UseExceptionHandler();
 //   Referrer-Policy: no-referrer -> as URLs da API não vazam pra outros sites.
 //   Content-Security-Policy -> a API só devolve JSON e arquivos, nunca página com
 //       script: 'none' manda o navegador não executar nada e não deixar embutir.
+// OnStarting: carimba só na hora de enviar. Antes disso, o tratador de erros
+// limparia os cabeçalhos e as respostas de erro sairiam sem eles.
 app.Use(async (context, next) =>
 {
-    var headers = context.Response.Headers;
-    headers.XContentTypeOptions = "nosniff";
-    headers.XFrameOptions = "DENY";
-    headers["Referrer-Policy"] = "no-referrer";
-    headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        return Task.CompletedTask;
+    });
     await next();
 });
 
