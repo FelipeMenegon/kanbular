@@ -24,6 +24,10 @@ public class Project
     // as estatísticas usam só ele.
     public bool IsMain { get; set; }
 
+    // Cópia de um template cujo criador não deixa criar tarefas: todos (o dono
+    // também) só movem e editam as que vieram, e as colunas são fixas.
+    public bool TasksLocked { get; set; }
+
     // colunas do quadro, da esquerda pra direita
     public List<BoardColumn> Columns { get; set; } = [];
 

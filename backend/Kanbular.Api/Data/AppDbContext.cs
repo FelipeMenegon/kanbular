@@ -24,6 +24,10 @@ public class AppDbContext : DbContext
     public DbSet<ProjectActivity> Activities => Set<ProjectActivity>();
     public DbSet<ActivityRead> ActivityReads => Set<ActivityRead>();
     public DbSet<AdminLog> AdminLogs => Set<AdminLog>();
+    public DbSet<Template> Templates => Set<Template>();
+    public DbSet<TemplateLike> TemplateLikes => Set<TemplateLike>();
+    public DbSet<TemplateUse> TemplateUses => Set<TemplateUse>();
+    public DbSet<TemplateComment> TemplateComments => Set<TemplateComment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -212,6 +216,77 @@ public class AppDbContext : DbContext
         {
             entity.Property(l => l.Action).HasMaxLength(200);
             entity.Property(l => l.Ip).HasMaxLength(AdminLog.IpMaxLength);
+        });
+
+        // ---------- Marketplace ----------
+        // apagar o template, ou a conta de quem publicou, apaga tudo daqui; os
+        // projetos copiados dele continuam
+
+        modelBuilder.Entity<Template>(entity =>
+        {
+            entity.Property(t => t.Title).HasMaxLength(TemplateRules.MaxTitleLength);
+            entity.Property(t => t.Summary).HasMaxLength(TemplateRules.MaxSummaryLength);
+            entity.Property(t => t.Category).HasMaxLength(20);
+            entity.Property(t => t.Color).HasMaxLength(20);
+            entity.Property(t => t.Style).HasMaxLength(20);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(t => t.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasMany(t => t.Columns)
+                .WithOne()
+                .HasForeignKey(c => c.TemplateId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(t => t.OwnerId);
+            entity.HasIndex(t => t.Category);
+        });
+
+        modelBuilder.Entity<TemplateColumn>(entity =>
+        {
+            entity.ToTable("TemplateColumns");
+            entity.Property(c => c.Key).HasMaxLength(20);
+            entity.Property(c => c.Name).HasMaxLength(ColumnRules.MaxNameLength);
+
+            entity.HasMany(c => c.Tasks)
+                .WithOne()
+                .HasForeignKey(t => t.TemplateColumnId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TemplateTask>(entity =>
+        {
+            entity.ToTable("TemplateTasks");
+            entity.Property(t => t.Title).HasMaxLength(TaskRules.MaxTitleLength);
+            entity.Property(t => t.Description).HasMaxLength(TemplateRules.MaxDescriptionLength);
+            entity.Property(t => t.Priority).HasMaxLength(20);
+        });
+
+        // curtida e uso: a chave é o par, então é um por pessoa em cada template
+        modelBuilder.Entity<TemplateLike>(entity =>
+        {
+            entity.HasKey(l => new { l.TemplateId, l.UserId });
+            entity.HasOne<Template>().WithMany().HasForeignKey(l => l.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TemplateUse>(entity =>
+        {
+            entity.HasKey(u => new { u.TemplateId, u.UserId });
+            entity.HasOne<Template>().WithMany().HasForeignKey(u => u.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(u => u.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TemplateComment>(entity =>
+        {
+            entity.Property(c => c.Text).HasMaxLength(TemplateRules.MaxCommentLength);
+            entity.HasOne<Template>().WithMany().HasForeignKey(c => c.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(c => c.AuthorId).OnDelete(DeleteBehavior.Cascade);
+
+            // "os comentários deste template, do mais novo pro mais antigo"
+            entity.HasIndex(c => new { c.TemplateId, c.Id });
         });
 
         modelBuilder.Entity<BoardColumn>(entity =>
