@@ -400,7 +400,7 @@ public class TaskDetailsTests
     }
 
     [Fact]
-    public async Task Only_the_owner_unlocks_the_project()
+    public async Task In_a_locked_project_not_even_the_owner_deletes_tasks_or_changes_columns()
     {
         using var database = new TestDatabase();
         var team = await SeedAsync(database);
@@ -408,10 +408,8 @@ public class TaskDetailsTests
             await db.Projects.ExecuteUpdateAsync(s => s.SetProperty(p => p.TasksLocked, true));
 
         await Assert.ThrowsAsync<ForbiddenException>(() => database.Tasks().DeleteAsync(team.Ana, team.TaskId));
-        await Assert.ThrowsAsync<ForbiddenException>(() => database.Projects().UnlockAsync(team.Bia, team.ProjectId));
-
-        await database.Projects().UnlockAsync(team.Ana, team.ProjectId);
-        await database.Tasks().DeleteAsync(team.Ana, team.TaskId);
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            database.Projects().ReorderColumnsAsync(team.Ana, team.ProjectId, []));
     }
 
     private static FormFile File(string name, string content)

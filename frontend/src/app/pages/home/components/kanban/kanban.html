@@ -22,26 +22,6 @@
       <span class="material-symbols-outlined" aria-hidden="true">lock</span>
       Só modificar
     </span>
-
-    @if (canUnlock()) {
-      <button type="button" class="ui-button" (click)="unlocking.set('asking')">
-        <span class="material-symbols-outlined" aria-hidden="true">lock_open</span>
-        Destravar
-      </button>
-    }
-  }
-
-  @if (unlocking() !== 'closed') {
-    <app-dialog
-      heading="Destravar projeto?"
-      [subtitle]="projects.active()?.name ?? ''"
-      action="Destravar"
-      [busy]="unlocking() === 'saving'"
-      (confirmed)="unlock()"
-      (closed)="unlocking.set('closed')"
-    >
-      <p>Todos no projeto vão poder criar e excluir tarefas, e as colunas deixam de ser fixas. Não dá para travar de novo.</p>
-    </app-dialog>
   }
 
   <!-- quem mais está com o quadro aberto agora -->

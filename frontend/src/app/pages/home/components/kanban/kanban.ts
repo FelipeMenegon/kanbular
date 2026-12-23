@@ -12,7 +12,6 @@ import {
 import { DragSwing } from './drag-swing';
 import { TaskComponent } from '../task/task';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
-import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { BoardService } from '../../../../shared/services/board.service';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
@@ -49,7 +48,7 @@ const SORT_OPTIONS: { value: ColumnSort; label: string; hint: string }[] = [
 ];
 
 @Component({
-  imports: [Avatar, Dialog, TaskComponent, Modaltask, Taskdetail, DragDropModule],
+  imports: [Avatar, TaskComponent, Modaltask, Taskdetail, DragDropModule],
   selector: 'app-kanban',
   styleUrl: './kanban.scss',
   templateUrl: './kanban.html',
@@ -85,21 +84,6 @@ export class Kanban {
 
   assigneeOf(task: Task) {
     return task.assigneeId === null ? null : (this.people().get(task.assigneeId) ?? null);
-  }
-
-  // cópia travada de um template: só o dono destrava
-  readonly canUnlock = computed(() => {
-    const project = this.projects.active();
-    return !!project?.tasksLocked && project.role === 'owner';
-  });
-  readonly unlocking = signal<'closed' | 'asking' | 'saving'>('closed');
-
-  async unlock() {
-    const id = this.projects.activeProjectId();
-    if (id === null) return;
-    this.unlocking.set('saving');
-    const ok = await this.projects.unlock(id);
-    this.unlocking.set(ok ? 'closed' : 'asking');
   }
 
   // colunas em que eu só visualizo (o dono escolhe nas permissões)

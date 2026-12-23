@@ -21,7 +21,7 @@ export interface Project {
   fromTemplate: boolean;
 
   // cópia de um template cujo criador não deixa criar tarefas: todos só movem e
-  // editam as que vieram, e as colunas são fixas, até o dono da cópia destravar
+  // editam as que vieram, e as colunas são fixas
   tasksLocked: boolean;
 
   // colunas do quadro, da esquerda pra direita

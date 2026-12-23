@@ -220,18 +220,6 @@ public class ProjectService
         return await BuildOneAsync(userId, id);
     }
 
-    // o dono da cópia de um template destrava ela. Não dá pra travar de novo
-    public async Task UnlockAsync(int userId, int id)
-    {
-        var access = await _db.GetAccessAsync(userId, id);
-        access.EnsureOwner();
-
-        await _db.Projects.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.TasksLocked, false));
-        _notifier.ProjectsChanged(access.PeopleIds);
-
-        _logger.LogInformation("Projeto {ProjectId} destravado pelo usuário {UserId}", id, userId);
-    }
-
     // passa o projeto pra alguém que já participa. Quem era o dono fica como admin
     public async Task TransferAsync(int userId, int id, int newOwnerId)
     {

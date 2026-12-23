@@ -296,7 +296,8 @@ public static class OfficialTemplates
         new("final-paper", new(
             "TCC sem desespero",
             "Do tema à banca, com as etapas na ordem e um lugar para o que está com o orientador",
-            "studies", "purple", "dashed", AllowNewTasks: true,
+            // travado ("Só modificar"): as etapas são as mesmas para todo mundo
+            "studies", "purple", "dashed", AllowNewTasks: false,
             [
                 new("todo", "A Fazer",
                 [

@@ -193,20 +193,6 @@ export class ProjectService {
     }
   }
 
-  // POST /api/projects/{id}/unlock: a cópia de um template travado volta a
-  // aceitar tarefas e colunas novas. Não dá pra travar de novo.
-  async unlock(id: number): Promise<boolean> {
-    try {
-      await firstValueFrom(this.http.post(`${this.apiUrl}/${id}/unlock`, {}));
-      this.saved.update((projects) => projects.map((p) => (p.id === id ? { ...p, tasksLocked: false } : p)));
-      this.toast.success('Projeto destravado');
-      return true;
-    } catch (error) {
-      this.toast.error(this.apiMessage(error, 'Não foi possível destravar o projeto'));
-      return false;
-    }
-  }
-
   // entra na lista ou toma o lugar da versão antiga
   private replace(project: Project) {
     this.saved.update((projects) =>

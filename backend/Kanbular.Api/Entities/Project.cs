@@ -27,7 +27,7 @@ public class Project
     public bool FromTemplate { get; set; }
 
     // Cópia de um template cujo criador não deixa criar tarefas: todos só movem e
-    // editam as que vieram, e as colunas são fixas, até o dono da cópia destravar.
+    // editam as que vieram, e as colunas são fixas.
     public bool TasksLocked { get; set; }
 
     // colunas do quadro, da esquerda pra direita

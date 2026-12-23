@@ -21,9 +21,29 @@ public class OfficialTemplatesTests
         Assert.All(OfficialTemplates.All, t => Assert.InRange(t.Key.Length, 1, 40));
         Assert.Equal(OfficialTemplates.All.Count, OfficialTemplates.All.Select(t => t.Key).Distinct().Count());
         Assert.Empty(TemplateRules.Categories.Except(OfficialTemplates.All.Select(t => t.Content.Category)));
+    }
 
-        // quem usa precisa criar as próprias tarefas (as dívidas, as vagas...)
-        Assert.All(OfficialTemplates.All, t => Assert.True(t.Content.AllowNewTasks));
+    // Os travados mostram o "Só modificar" no Marketplace. Neles não dá pra criar
+    // tarefas nem mexer nas colunas, então nenhum texto pode pedir isso
+    [Fact]
+    public void Some_official_template_is_locked_and_never_asks_for_what_it_blocks()
+    {
+        var locked = OfficialTemplates.All.Where(t => !t.Content.AllowNewTasks).ToList();
+
+        Assert.NotEmpty(locked);
+        Assert.All(locked.SelectMany(t => t.Content.Columns).SelectMany(c => c.Tasks), t =>
+            Assert.DoesNotMatch(@"(?i)\b(crie|criar|adicione|renomeie)\b", $"{t.Title} {t.Description}"));
+    }
+
+    [Fact]
+    public async Task Using_a_locked_official_template_gives_a_locked_copy()
+    {
+        using var database = new TestDatabase();
+        var ana = await database.AddUserAsync();
+        await database.Templates().SyncOfficialsAsync(OfficialTemplates.All);
+        var locked = (await database.Templates().ListAsync(ana)).Items.First(t => !t.AllowNewTasks);
+
+        Assert.True((await database.Templates().UseAsync(ana, locked.Id)).TasksLocked);
     }
 
     [Fact]

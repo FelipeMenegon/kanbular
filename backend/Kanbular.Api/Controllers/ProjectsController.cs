@@ -62,14 +62,6 @@ public class ProjectsController : ControllerBase
         return await _projects.UpdateAsync(UserId, id, request);
     }
 
-    // POST /api/projects/5/unlock: destrava a cópia de um template (só o dono)
-    [HttpPost("{id}/unlock")]
-    public async Task<IActionResult> Unlock(int id)
-    {
-        await _projects.UnlockAsync(UserId, id);
-        return NoContent();
-    }
-
     // PUT /api/projects/5/owner  { "userId": 7 }: passa o projeto pra outra pessoa (só o dono)
     [HttpPut("{id}/owner")]
     public async Task<IActionResult> Transfer(int id, TransferProjectRequest request)
