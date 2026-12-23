@@ -43,6 +43,7 @@ builder.Services.AddScoped<AttachmentService>();
 builder.Services.AddScoped<CollaborationService>();
 builder.Services.AddScoped<ProjectInviteService>();
 builder.Services.AddScoped<ActivityService>();
+builder.Services.AddScoped<TemplateService>();
 builder.Services.AddHostedService<ActivityCleanup>();
 
 // Painel de administração (ver a pasta Admin)
@@ -102,6 +103,18 @@ builder.Services.AddRateLimiter(options =>
     // Códigos de colaboração: 20 por minuto por endereço. Folga pra quem erra
     // a digitação, mas inviável pra testar os ~850 bilhões de códigos.
     options.AddPolicy(CollabRules.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+
+    // Marketplace: publicar, usar e comentar, 20 por minuto por endereço. Sobra
+    // pra uma pessoa e atrapalha um robô que queira encher a página de spam.
+    options.AddPolicy(TemplateRules.RateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
             factory: _ => new FixedWindowRateLimiterOptions

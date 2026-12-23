@@ -139,6 +139,55 @@ public class ProjectService
         return await BuildOneAsync(userId, project.Id);
     }
 
+    // A cópia de um template do Marketplace: um projeto comum, sem ligação com o
+    // original. Ou entra tudo (colunas, tarefas e histórico), ou nada.
+    // template: precisa vir com as colunas e as tarefas carregadas.
+    public async Task<ProjectResponse> CreateFromTemplateAsync(int userId, Template template, bool tasksLocked)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        var columns = template.Columns.OrderBy(c => c.Position).ToList();
+        var project = new Project
+        {
+            OwnerId = userId,
+            Name = template.Title,
+            Color = template.Color,
+            Style = template.Style,
+            TasksLocked = tasksLocked,
+            // "manual": por data, as tarefas (criadas todas agora) sairiam da
+            // ordem que o criador montou
+            Columns = columns.Select((c, i) => new BoardColumn
+            {
+                Key = c.Key, Name = c.Name, Position = i, Sort = ColumnRules.SortManual,
+            }).ToList(),
+        };
+        _db.Projects.Add(project);
+        await _db.SaveChangesAsync();
+
+        var tasks = columns
+            .SelectMany(c => c.Tasks.OrderBy(t => t.Position).Select((t, i) => new TaskItem
+            {
+                ProjectId = project.Id,
+                Title = t.Title,
+                Description = t.Description,
+                Priority = t.Priority,
+                Status = c.Key,
+                Position = i * TaskRules.PositionStep,
+            }))
+            .ToList();
+        _db.Tasks.AddRange(tasks);
+        await _db.SaveChangesAsync();
+
+        // os ids só existem depois de salvar
+        _db.TaskEvents.AddRange(tasks.Select(TaskEvent.Created));
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        _logger.LogInformation(
+            "Projeto {ProjectId} criado do template {TemplateId} pelo usuário {UserId}", project.Id, template.Id, userId);
+        return await BuildOneAsync(userId, project.Id);
+    }
+
     public async Task<ProjectResponse> UpdateAsync(int userId, int id, UpdateProjectRequest request)
     {
         var access = await _db.GetAccessAsync(userId, id);

@@ -21,6 +21,13 @@ public static class TestServices
         return new TaskService(db, notifier, new ActivityService(db, notifier), NullLogger<TaskService>.Instance);
     }
 
+    public static TemplateService Templates(this TestDatabase database)
+    {
+        var db = database.CreateContext();
+        var projects = new ProjectService(db, new FakeNotifier(), NullLogger<ProjectService>.Instance);
+        return new TemplateService(db, projects, NullLogger<TemplateService>.Instance);
+    }
+
     public static ProjectInviteService Invites(this TestDatabase database, IBoardNotifier? notifier = null) =>
         new(database.CreateContext(), notifier ?? new FakeNotifier(), NullLogger<ProjectInviteService>.Instance);
 
