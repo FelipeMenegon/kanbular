@@ -430,6 +430,22 @@
 
         <li class="row">
           <span class="row-text">
+            <span class="row-title" id="cookie-device-label">
+              Navegador conhecido <span class="badge muted">Essencial</span>
+            </span>
+            <span class="row-hint">
+              Cookie que lembra por 1 ano que você já entrou por aqui. Se alguém errar a sua senha em
+              outro lugar, você continua conseguindo entrar.
+            </span>
+          </span>
+          <label class="ui-switch" title="Sempre ligado">
+            <input type="checkbox" role="switch" aria-labelledby="cookie-device-label" checked disabled />
+            <span class="ui-switch-track" aria-hidden="true"><span class="ui-switch-thumb"></span></span>
+          </label>
+        </li>
+
+        <li class="row">
+          <span class="row-text">
             <span class="row-title" id="cookie-google-label">
               Login com Google <span class="badge muted">Essencial</span>
             </span>
@@ -477,6 +493,24 @@
       </ul>
     </section>
 
+    <!-- a cópia dos dados, direito de todo titular pela LGPD (art. 18) -->
+    <section class="card" aria-labelledby="export-title">
+      <ul class="rows">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title" id="export-title">Baixar meus dados</span>
+            <span class="row-hint">
+              Um arquivo .zip com o seu perfil, projetos, tarefas, comentários, templates e anexos.
+            </span>
+          </span>
+          <a class="ui-button" [href]="exportUrl" download>
+            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+            Baixar
+          </a>
+        </li>
+      </ul>
+    </section>
+
     <!-- excluir conta: salva na hora e não tem volta, por isso pede confirmação -->
     <section class="card danger-zone" aria-labelledby="delete-title">
       <ul class="rows">
@@ -485,7 +519,8 @@
             <span class="row-text">
               <span class="row-title" id="delete-title">Excluir minha conta</span>
               <span class="row-hint">
-                Os colaboradores perdem o acesso ao que você compartilhou com eles.
+                Um projeto compartilhado passa para outro participante. Os que são só seus são
+                apagados.
               </span>
             </span>
             @if (!deleting()) {

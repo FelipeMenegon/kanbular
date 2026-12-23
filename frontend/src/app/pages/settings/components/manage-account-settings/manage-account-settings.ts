@@ -12,6 +12,7 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AUTH_API } from '../../../../shared/config/api.config';
 import { Device, describeDevice } from '../../../../shared/models/device';
 import { Account, AccountService } from '../../../../shared/services/account.service';
 import { KnownAccountsService } from '../../../../shared/services/known-accounts.service';
@@ -273,6 +274,12 @@ export class ManageAccountSettings {
     }
   }
 
+  // ---------- baixar os dados ----------
+
+  // Um link, e não o HttpClient: o navegador grava o .zip no disco conforme chega
+  // e mostra o andamento, sem guardar tudo na memória da página.
+  readonly exportUrl = `${AUTH_API}/me/export`;
+
   // ---------- excluir conta ----------
 
   readonly deleting = signal(false);
@@ -333,7 +340,7 @@ export class ManageAccountSettings {
       // rascunho pendente não pode segurar a saída da página (canLeave)
       this.draft.discard();
       await this.router.navigateByUrl('/login');
-      this.toast.success('Sua conta e todos os seus dados foram excluídos.');
+      this.toast.success('Sua conta foi excluída.');
       return undefined;
     });
   }

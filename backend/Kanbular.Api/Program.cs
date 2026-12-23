@@ -55,6 +55,7 @@ builder.Services.AddScoped<CollaborationService>();
 builder.Services.AddScoped<ProjectInviteService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<TemplateService>();
+builder.Services.AddScoped<DataExportService>();
 builder.Services.AddHostedService<ActivityCleanup>();
 builder.Services.AddHostedService<OfficialTemplatesSync>();
 
@@ -140,6 +141,14 @@ builder.Services.AddRateLimiter(options =>
         {
             PermitLimit = 200,
             Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
+
+    options.AddPolicy(DataExportService.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(PersonOf(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = DataExportService.MaxPerHour,
+            Window = TimeSpan.FromHours(1),
             QueueLimit = 0,
         }));
 

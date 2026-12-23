@@ -7,8 +7,10 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Net.Http.Headers;
 
 namespace Kanbular.Api.Controllers;
 
@@ -23,6 +25,7 @@ public class AuthController : ControllerBase
     private readonly SessionService _sessions;
     private readonly CaptchaVerifier _captcha;
     private readonly KnownDevices _devices;
+    private readonly DataExportService _export;
     private readonly IAuthenticationSchemeProvider _schemes;
     private readonly IConfiguration _config;
 
@@ -31,6 +34,7 @@ public class AuthController : ControllerBase
         SessionService sessions,
         CaptchaVerifier captcha,
         KnownDevices devices,
+        DataExportService export,
         IAuthenticationSchemeProvider schemes,
         IConfiguration config)
     {
@@ -38,6 +42,7 @@ public class AuthController : ControllerBase
         _sessions = sessions;
         _captcha = captcha;
         _devices = devices;
+        _export = export;
         _schemes = schemes;
         _config = config;
     }
@@ -136,6 +141,24 @@ public class AuthController : ControllerBase
     [HttpPut("me/terms")]
     public Task<UserResponse> AcceptTerms(AcceptTermsRequest request) =>
         _auth.AcceptTermsAsync(User.GetUserId(), request.Version);
+
+    // GET /api/auth/me/export: a cópia dos dados da pessoa, num .zip. Vai sendo
+    // montado enquanto baixa: nunca fica inteiro na memória.
+    [Authorize]
+    [HttpGet("me/export")]
+    [EnableRateLimiting(DataExportService.RateLimitPolicy)]
+    public async Task Export()
+    {
+        var disposition = new ContentDispositionHeaderValue("attachment");
+        disposition.SetHttpFileName($"kanbular-meus-dados-{DateTime.UtcNow:yyyy-MM-dd}.zip");
+        Response.ContentType = "application/zip";
+        Response.Headers.ContentDisposition = disposition.ToString();
+        Response.Headers.CacheControl = "no-store";
+
+        // o ZipArchive escreve os cabeçalhos dele (poucos bytes) de forma síncrona
+        HttpContext.Features.GetRequiredFeature<IHttpBodyControlFeature>().AllowSynchronousIO = true;
+        await _export.WriteAsync(User.GetUserId(), Response.Body, HttpContext.RequestAborted);
+    }
 
     // DELETE /api/auth/me: exclui a conta e tudo que é dela
     // rate limit: como no trocar senha, não dá pra chutar a senha sem parar
