@@ -33,3 +33,44 @@ dotnet run --project Kanbular.Api
 ### Os dois juntos no VS Code
 
 Na aba Run and Debug, escolha **Kanbular (Front + API)** e aperte F5.
+
+## Templates oficiais do Marketplace
+
+Ficam no código, em `backend/Kanbular.Api/Services/OfficialTemplates.cs`. Para criar,
+mudar ou tirar um, edite esse arquivo e reinicie a API: ela acerta o banco sozinha ao
+subir. Mudar um template mantém as curtidas e os comentários; tirar apaga os dois. As
+cópias de quem já usou continuam nos dois casos.
+
+## Painel de administração
+
+Serve para cuidar das contas (editar, trocar senha, bloquear, desconectar,
+excluir), dos projetos e do que é publicado no Marketplace. Fica no próprio
+site e só abre com três coisas juntas: o endereço secreto, a **primeira conta criada
+no site** logada, e a senha do painel.
+Para qualquer outra pessoa o endereço simplesmente não existe.
+
+Este repositório é público: o endereço e a senha **nunca** entram no git. Para
+ligar o painel, ou trocar a senha dele, rode:
+
+```bash
+cd backend/Kanbular.Api
+dotnet ef database update
+dotnet run -- painel
+```
+
+O comando pede a senha que você quer usar (ela não aparece na tela), mostra o
+endereço e já deixa tudo salvo no seu computador (user-secrets). Da senha fica só o
+hash: se esquecer, rode de novo e crie outra. Reinicie a API depois.
+
+No servidor, rode `dotnet Kanbular.Api.dll painel`: ele mostra duas variáveis de
+ambiente (`Admin__Path` e `Admin__PasswordHash`) para você configurar lá. Use um
+endereço e uma senha só do servidor, diferentes dos do seu computador.
+
+- No servidor, crie a sua conta **antes** de divulgar o site: a primeira é a do dono.
+  Se ela for excluída, nenhuma outra assume o lugar.
+- Cinco senhas erradas seguidas travam a entrada por 15 minutos.
+- A sessão cai com 30 minutos parada, em 8 horas ou quando a API reinicia.
+- O site precisa estar em HTTPS.
+- Atrás de um proxy (Nginx etc.), ligue `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`
+  e deixe a API acessível só por ele. Sem isso, todos os visitantes parecem ter o
+  mesmo IP no registro e no limite de tentativas do login.
