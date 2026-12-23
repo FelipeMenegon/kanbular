@@ -81,6 +81,61 @@
   border-radius: 2px;
 }
 
+/* ---------- campo de formulário (mesmo visual do .ui-input) ---------- */
+
+:host(.field) {
+  .trigger {
+    gap: 10px;
+    max-width: none;
+    height: 40px;
+    padding: 0 10px 0 12px;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    background-color: var(--surface-muted);
+
+    &:hover:not([aria-expanded='true'], :focus-visible, [aria-invalid='true']) {
+      border-color: var(--border-hover);
+    }
+
+    &[aria-expanded='true'] {
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--high);
+    }
+  }
+
+  .icon {
+    font-size: 19px;
+  }
+
+  .chevron {
+    font-size: 20px;
+  }
+
+  // nada escolhido: o ícone também fica apagado
+  .icon:has(+ .placeholder),
+  .placeholder {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .option {
+    gap: 10px;
+    min-height: 38px;
+    font-size: 14px;
+  }
+}
+
+@media (pointer: coarse) {
+  :host(.field) .trigger {
+    font-size: 16px;
+  }
+}
+
 /* ---------- lista ---------- */
 
 .list {

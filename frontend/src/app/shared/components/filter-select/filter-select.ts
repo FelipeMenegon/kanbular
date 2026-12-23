@@ -2,7 +2,9 @@ import {
   Component,
   ElementRef,
   afterRenderEffect,
+  booleanAttribute,
   computed,
+  effect,
   input,
   model,
   signal,
@@ -13,15 +15,17 @@ export interface FilterOption<T> {
   value: T;
   label: string;
   color?: string; // cor do projeto: vira um quadradinho antes do nome
+  icon?: string;
 }
 
 let nextId = 0;
 
 const GAP = 6; // espaço entre o botão e a lista
 const EDGE = 8; // respiro até a borda da tela
-const MAX_HEIGHT = 280;
+const MAX_HEIGHT = 320;
 
-// Campo de filtro com a lista no visual do app (a do <select> é do navegador
+// Filtro ou, com "field", campo de formulário (do tamanho de um .ui-input), com a
+// lista no visual do app (a do <select> é do navegador
 // e não aceita estilo). O foco fica sempre no botão; as setas só mudam qual
 // opção está marcada, que é o que o leitor de tela lê (aria-activedescendant).
 @Component({
@@ -29,6 +33,7 @@ const MAX_HEIGHT = 280;
   templateUrl: './filter-select.html',
   styleUrl: './filter-select.scss',
   host: {
+    '[class.field]': 'field()',
     '(window:resize)': 'close()',
   },
 })
@@ -38,17 +43,26 @@ export class FilterSelect<T> {
   readonly options = input.required<FilterOption<T>[]>();
   readonly value = model.required<T>();
 
+  readonly field = input(false, { transform: booleanAttribute });
+  // o que aparece enquanto nada foi escolhido. Sem ele, vale a primeira opção
+  readonly placeholder = input('');
+  readonly invalid = input(false);
+  readonly describedBy = input<string>();
+
   readonly id = `filter-select-${nextId++}`;
   readonly open = signal(false);
   readonly active = signal(0); // opção marcada pelas setas ou pelo mouse
 
+  // -1 = nada escolhido ainda (só com placeholder)
   readonly selectedIndex = computed(() =>
     Math.max(
-      0,
+      this.placeholder() ? -1 : 0,
       this.options().findIndex((o) => o.value === this.value()),
     ),
   );
-  readonly selected = computed(() => this.options().at(this.selectedIndex()));
+  readonly selected = computed<FilterOption<T> | undefined>(
+    () => this.options()[this.selectedIndex()],
+  );
 
   // com quadradinhos na lista, a opção sem cor ("Todos") ganha o ícone pra alinhar
   readonly hasColors = computed(() => this.options().some((o) => o.color));
@@ -63,13 +77,29 @@ export class FilterSelect<T> {
       if (!list) return;
 
       const button = this.trigger().nativeElement.getBoundingClientRect();
-      const top = button.bottom + GAP;
-      list.style.top = `${top}px`;
       list.style.minWidth = `${button.width}px`;
-      list.style.maxHeight = `${Math.min(MAX_HEIGHT, window.innerHeight - top - EDGE)}px`;
+      list.style.maxHeight = `${MAX_HEIGHT}px`;
       list.showPopover?.();
+
+      // abre pra cima quando não cabe embaixo e em cima tem mais espaço
+      const below = window.innerHeight - button.bottom - GAP - EDGE;
+      const above = button.top - GAP - EDGE;
+      const up = list.offsetHeight > below && above > below;
+      list.style.maxHeight = `${Math.min(MAX_HEIGHT, up ? above : below)}px`;
+      list.style.top = `${up ? button.top - GAP - list.offsetHeight : button.bottom + GAP}px`;
+
       const left = Math.min(button.left, window.innerWidth - list.offsetWidth - EDGE);
       list.style.left = `${Math.max(EDGE, left)}px`;
+    });
+
+    // a lista é fixa na tela: se o que está em volta rolar, ela ficaria pra trás
+    effect((onCleanup) => {
+      if (!this.open()) return;
+      const onScroll = (event: Event) => {
+        if (event.target !== this.list()?.nativeElement) this.close();
+      };
+      document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      onCleanup(() => document.removeEventListener('scroll', onScroll, { capture: true }));
     });
 
     // lista comprida: a opção marcada pelas setas rola pra dentro da tela
@@ -116,10 +146,10 @@ export class FilterSelect<T> {
   }
 
   private show() {
-    this.active.set(this.selectedIndex());
+    this.active.set(Math.max(0, this.selectedIndex()));
     this.open.set(true);
     // o Safari não foca o botão no clique, e é o blur que fecha a lista
-    this.trigger().nativeElement.focus();
+    this.trigger().nativeElement.focus({ preventScroll: true });
   }
 
   private move(index: number) {

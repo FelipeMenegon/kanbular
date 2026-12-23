@@ -5,6 +5,8 @@
   role="combobox"
   aria-haspopup="listbox"
   [attr.aria-label]="label()"
+  [attr.aria-invalid]="invalid() || null"
+  [attr.aria-describedby]="describedBy()"
   [attr.aria-expanded]="open()"
   [attr.aria-controls]="open() ? id : null"
   [attr.aria-activedescendant]="open() ? id + '-' + active() : null"
@@ -15,9 +17,9 @@
   @if (selected()?.color; as color) {
     <span class="dot" [attr.data-color]="color" aria-hidden="true"></span>
   } @else {
-    <span class="icon material-symbols-outlined" aria-hidden="true">{{ icon() }}</span>
+    <span class="icon material-symbols-outlined" aria-hidden="true">{{ selected()?.icon ?? icon() }}</span>
   }
-  <span class="label">{{ selected()?.label }}</span>
+  <span class="label" [class.placeholder]="!selected()">{{ selected()?.label ?? placeholder() }}</span>
   <span class="chevron material-symbols-outlined" aria-hidden="true">expand_more</span>
 </button>
 
@@ -44,8 +46,8 @@
       >
         @if (option.color) {
           <span class="dot" [attr.data-color]="option.color" aria-hidden="true"></span>
-        } @else if (hasColors()) {
-          <span class="icon material-symbols-outlined" aria-hidden="true">{{ icon() }}</span>
+        } @else if (option.icon || hasColors()) {
+          <span class="icon material-symbols-outlined" aria-hidden="true">{{ option.icon ?? icon() }}</span>
         }
         <span class="label">{{ option.label }}</span>
         @if (selectedIndex() === i) {

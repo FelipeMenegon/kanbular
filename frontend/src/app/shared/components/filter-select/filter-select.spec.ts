@@ -75,6 +75,32 @@ describe('FilterSelect', () => {
     expect(fixture.componentInstance.value()).toBeNull();
   });
 
+  it('shows the placeholder until something is chosen', async () => {
+    fixture.componentRef.setInput('options', OPTIONS.slice(1));
+    fixture.componentRef.setInput('placeholder', 'Escolha um projeto');
+    await fixture.whenStable();
+    expect(trigger.textContent).toContain('Escolha um projeto');
+
+    await press('ArrowDown');
+    expect(element.querySelector('[aria-selected="true"]')).toBeNull();
+    await press('Enter');
+
+    expect(fixture.componentInstance.value()).toBe(1);
+    expect(trigger.textContent).not.toContain('Escolha um projeto');
+  });
+
+  it('closes when the page around it scrolls', async () => {
+    trigger.click();
+    await fixture.whenStable();
+    list()!.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(list()).not.toBeNull();
+
+    document.body.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(list()).toBeNull();
+  });
+
   it('closes when the focus leaves', async () => {
     trigger.click();
     await fixture.whenStable();
