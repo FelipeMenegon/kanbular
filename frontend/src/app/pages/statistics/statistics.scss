@@ -67,64 +67,6 @@
   gap: 10px;
 }
 
-.select {
-  position: relative;
-  display: flex;
-  align-items: center;
-
-  .material-symbols-outlined {
-    position: absolute;
-    left: 10px;
-    font-size: 18px;
-    color: var(--accent-text);
-    pointer-events: none;
-
-    &.chevron {
-      left: auto;
-      right: 8px;
-      color: var(--text-muted);
-    }
-  }
-
-  select {
-    appearance: none;
-    min-width: 190px;
-    max-width: 260px;
-    height: 36px;
-    padding: 0 32px 0 36px;
-
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text);
-    text-overflow: ellipsis;
-
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    cursor: pointer;
-
-    transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
-
-    &:hover {
-      border-color: var(--border-hover);
-    }
-
-    &:focus-visible {
-      outline: none;
-      border-color: var(--accent-text);
-      box-shadow: 0 0 0 3px var(--accent-ring);
-    }
-
-    option {
-      color: var(--text);
-      background-color: var(--surface);
-    }
-  }
-}
-
 .segmented {
   display: flex;
   gap: 2px;
@@ -233,32 +175,28 @@
   }
 }
 
-// como as colunas próprias entram nos gráficos
-.note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  font-size: 13px;
-  color: var(--text-muted);
-
-  .material-symbols-outlined {
-    flex-shrink: 0;
-    font-size: 18px;
-  }
-}
-
 /* ---------- conteúdo ---------- */
 
-// ao recarregar, mantém os gráficos na tela (mais claros) em vez de piscar
+// ao voltar pra página, os gráficos já vistos ficam como estão enquanto a API
+// confere: clarear eles a cada visita piscava a tela
 .content {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  transition: opacity 0.2s;
+}
 
-  &.refreshing {
-    opacity: 0.55;
+// só aparece se demorar, como no Marketplace. Numa resposta rápida piscaria
+.waiting {
+  padding: 56px 20px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-muted);
+  animation: show 0.2s 0.3s backwards;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
   }
 }
 
@@ -491,12 +429,6 @@
 
   .kpi-value {
     font-size: 24px;
-  }
-
-  .select,
-  .select select {
-    flex: 1;
-    max-width: none;
   }
 
   .demo-toggle {

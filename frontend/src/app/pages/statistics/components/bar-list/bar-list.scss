@@ -57,17 +57,6 @@ button.row {
   min-width: 0;
 }
 
-.swatch {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-
-  &[data-style='dashed'] {
-    border-width: 1.5px;
-  }
-}
-
 .name-text {
   display: flex;
   flex-direction: column;

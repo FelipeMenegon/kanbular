@@ -3,7 +3,7 @@
     <div class="page-heading">
       <span class="page-icon material-symbols-outlined" aria-hidden="true">monitoring</span>
       <div>
-        <h1>Estatísticas</h1>
+        <h1>Estatísticas do projeto principal</h1>
         <p>{{ scopeText() }}</p>
       </div>
     </div>
@@ -11,18 +11,6 @@
 
   <!-- filtros: valem pra todos os gráficos abaixo -->
   <div class="filters" role="group" aria-label="Filtros das estatísticas">
-    <label class="select">
-      <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
-      <span class="visually-hidden">Projeto</span>
-      <select (change)="onProjectChange($any($event.target).value)">
-        <option value="" [selected]="projectId() === null">Todos os projetos</option>
-        @for (project of projectList(); track project.id) {
-          <option [value]="project.id" [selected]="project.id === projectId()">{{ project.name }}</option>
-        }
-      </select>
-      <span class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
-    </label>
-
     <div class="segmented" role="group" aria-label="Período">
       @for (option of rangeOptions; track option.value) {
         <button
@@ -71,22 +59,18 @@
     </p>
   }
 
-  @if (customColumns() && hasTasks()) {
-    <p class="note">
-      <span class="material-symbols-outlined" aria-hidden="true">info</span>
-      <span>Nas colunas que você criou, a primeira conta como Backlog, a última como Concluído e as outras como Em Andamento.</span>
-    </p>
-  }
-
   @if (loaded() && !hasTasks() && !demo()) {
     <div class="empty-page">
       <span class="material-symbols-outlined" aria-hidden="true">insights</span>
       <h2>Nada pra mostrar ainda</h2>
-      <p>Crie e mova tarefas no quadro que os gráficos aparecem aqui.</p>
-      <button type="button" class="purple-button" (click)="goToBoard()">Ir para o quadro</button>
+      <p>Crie e mova tarefas no projeto principal que os gráficos aparecem aqui.</p>
+      <button type="button" class="purple-button" (click)="goToBoard()">Ir para o projeto principal</button>
     </div>
+  } @else if (!loaded() && !demo()) {
+    <!-- primeira visita: sem isso os gráficos apareciam zerados e pulavam com os dados -->
+    <p class="waiting" role="status">Carregando…</p>
   } @else {
-    <div class="content" [class.refreshing]="loading()" [attr.aria-busy]="loading()">
+    <div class="content" [attr.aria-busy]="loading()">
       <!-- números principais -->
       <ul class="kpis">
         @for (kpi of kpis(); track kpi.label) {
@@ -241,7 +225,7 @@
 
         <!-- dia da semana -->
         <app-chart-card
-          [wide]="!showPerProject()"
+          [wide]="true"
           icon="calendar_view_week"
           heading="Dia da semana"
           [subtitle]="bestWeekday() ? 'Melhor dia: ' + bestWeekday() : ''"
@@ -257,23 +241,6 @@
             ariaLabel="Tarefas concluídas por dia da semana"
           ></app-column-chart>
         </app-chart-card>
-
-        <!-- por projeto -->
-        @if (showPerProject()) {
-          <app-chart-card
-            icon="leaderboard"
-            heading="Concluídas por projeto"
-            help="Quantas tarefas cada projeto concluiu no período."
-            [table]="projectTable()"
-            [empty]="!stats().completedTotal"
-            emptyText="Nenhuma concluída ainda"
-          >
-            <app-bar-list
-              [items]="projectItems()"
-              ariaLabel="Tarefas concluídas por projeto"
-            ></app-bar-list>
-          </app-chart-card>
-        }
       </div>
     </div>
   }

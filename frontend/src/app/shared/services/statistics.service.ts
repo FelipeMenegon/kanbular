@@ -10,23 +10,19 @@ import { ToastService } from './toast.service';
 // só o que os gráficos usam: a descrição, que pode ser enorme, nem vem
 export type StatsTask = Pick<Task, 'id' | 'projectId' | 'title' | 'priority' | 'status' | 'createdAt'>;
 
-export interface StatsData {
-  projectId: number | null; // null = todos os projetos
-  tasks: StatsTask[];
-  events: TaskEvent[]; // o histórico de colunas dessas tasks
-}
-
 type StatsJson = { tasks: (Omit<StatsTask, 'createdAt'> & { createdAt: string })[]; events: TaskEvent[] };
 
-// Dados da página Estatísticas, de um projeto ou de todos
+// Dados da página Estatísticas: as tasks do projeto principal e o histórico de
+// colunas delas
 @Service()
 export class StatisticsService {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
 
-  // o que está na tela; ao trocar de projeto, fica até o novo chegar
-  readonly data = signal<StatsData | null>(null);
+  readonly tasks = signal<StatsTask[]>([]);
+  readonly events = signal<TaskEvent[]>([]);
+
   readonly loading = signal(false);
   // true depois da primeira resposta (mesmo com erro)
   readonly loaded = signal(false);
@@ -39,7 +35,8 @@ export class StatisticsService {
       if (this.auth.loggedIn()) return;
       untracked(() => {
         this.request?.unsubscribe();
-        this.data.set(null);
+        this.tasks.set([]);
+        this.events.set([]);
         this.loading.set(false);
         this.loaded.set(false);
       });
@@ -47,19 +44,16 @@ export class StatisticsService {
   }
 
   // GET /api/tasks/stats. Uma busca nova cancela a anterior
-  load(projectId: number | null) {
+  load(projectId: number) {
     this.request?.unsubscribe();
     this.loading.set(true);
 
     this.request = this.http
-      .get<StatsJson>(`${API_URL}/tasks/stats`, { params: projectId === null ? {} : { projectId } })
+      .get<StatsJson>(`${API_URL}/tasks/stats`, { params: { projectId } })
       .subscribe({
         next: ({ tasks, events }) => {
-          this.data.set({
-            projectId,
-            tasks: tasks.map((task) => ({ ...task, createdAt: new Date(task.createdAt) })),
-            events,
-          });
+          this.tasks.set(tasks.map((task) => ({ ...task, createdAt: new Date(task.createdAt) })));
+          this.events.set(events);
           this.finish();
         },
         error: () => {

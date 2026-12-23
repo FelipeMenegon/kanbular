@@ -1,4 +1,3 @@
-import { Project } from '../../shared/models/project';
 import { TaskEvent } from '../../shared/models/task-event';
 import { StatsTask } from '../../shared/services/statistics.service';
 import { DAY, HOUR, Status } from './stats';
@@ -8,7 +7,6 @@ import { DAY, HOUR, Status } from './stats';
 // na tela. Sempre os mesmos números (semente fixa) pra dar pra comparar visuais.
 
 export interface DemoData {
-  projects: Project[];
   tasks: StatsTask[];
   events: TaskEvent[];
 }
@@ -39,37 +37,12 @@ const TITLES = [
   'Responder feedback dos usuários',
 ];
 
-// o que os gráficos não usam
-const EXAMPLE = {
-  isMain: false,
-  fromTemplate: false,
-  tasksLocked: false,
-  columns: [],
-  role: 'owner',
-  canInvite: true,
-  blockedColumnIds: [],
-  people: [],
-  invites: [],
-} satisfies Partial<Project>;
+// as tarefas de exemplo fingem ser do projeto principal
+const PROJECT_ID = -1;
 
 export function buildDemoData(now: Date): DemoData {
   const rand = random(20261206);
   const exp = (mean: number) => -Math.log(1 - rand()) * mean;
-
-  const projects: Project[] = [
-    {
-      id: -1,
-      name: 'Site novo',
-      color: 'purple',
-      style: 'gradient',
-      favorite: true,
-      createdAt: '',
-      ...EXAMPLE,
-    },
-    { id: -2, name: 'App mobile', color: 'teal', style: 'solid', favorite: false, createdAt: '', ...EXAMPLE },
-    { id: -3, name: 'Marketing', color: 'orange', style: 'dashed', favorite: false, createdAt: '', ...EXAMPLE },
-  ];
-  const projectWeights = [0.5, 0.32, 0.18];
 
   const tasks: StatsTask[] = [];
   const events: TaskEvent[] = [];
@@ -109,10 +82,6 @@ export function buildDemoData(now: Date): DemoData {
         rand() * 9 * HOUR;
       if (createdAt > now.getTime()) continue;
 
-      const pick = rand();
-      const projectIndex =
-        pick < projectWeights[0] ? 0 : pick < projectWeights[0] + projectWeights[1] ? 1 : 2;
-      const projectId = projects[projectIndex].id;
       const id = taskId++;
 
       const path: { status: Status; at: number }[] = [{ status: 'backlog', at: createdAt }];
@@ -145,7 +114,7 @@ export function buildDemoData(now: Date): DemoData {
         events.push({
           id: eventId++,
           taskId: id,
-          projectId,
+          projectId: PROJECT_ID,
           fromStatus: i === 0 ? null : path[i - 1].status,
           toStatus: step.status,
           createdAt: new Date(step.at).toISOString(),
@@ -155,7 +124,7 @@ export function buildDemoData(now: Date): DemoData {
       const priorityRoll = rand();
       tasks.push({
         id,
-        projectId,
+        projectId: PROJECT_ID,
         title: TITLES[Math.floor(rand() * TITLES.length)],
         priority: priorityRoll < 0.2 ? 'high' : priorityRoll < 0.65 ? 'medium' : 'low',
         status: path[path.length - 1].status,
@@ -164,5 +133,5 @@ export function buildDemoData(now: Date): DemoData {
     }
   }
 
-  return { projects, tasks, events };
+  return { tasks, events };
 }

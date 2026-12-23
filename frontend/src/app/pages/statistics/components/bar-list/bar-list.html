@@ -17,14 +17,6 @@
 
 <ng-template #content let-row>
   <span class="name">
-    @if (row.swatch) {
-      <span
-        class="swatch project-cover"
-        [attr.data-color]="row.swatch.color"
-        [attr.data-style]="row.swatch.style"
-        aria-hidden="true"
-      ></span>
-    }
     <span class="name-text">
       <span class="label">{{ row.label }}</span>
       @if (row.detail) {

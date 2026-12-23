@@ -1,4 +1,3 @@
-import { BoardColumn } from '../../shared/models/project';
 import { Task } from '../../shared/models/task';
 import { TaskEvent } from '../../shared/models/task-event';
 import { StatsTask } from '../../shared/services/statistics.service';
@@ -12,25 +11,17 @@ import {
   formatDayMonth,
   formatDuration,
   percentile,
-  hasOnlyDefaultColumns,
-  stageOf,
   statusAt,
-  toStandardColumns,
 } from './stats';
 
-const task = (id: number, status: Task['status'], createdAt: Date, projectId = 1): StatsTask => ({
+const task = (id: number, status: Task['status'], createdAt: Date): StatsTask => ({
   id,
-  projectId,
+  projectId: 1,
   title: `Task ${id}`,
   priority: 'medium',
   status,
   createdAt,
 });
-
-const board = (...keys: string[]) =>
-  keys.map(
-    (key, position) => ({ id: position, projectId: 1, key, name: key, position }) as BoardColumn,
-  );
 
 let nextEventId = 1;
 const event = (
@@ -38,11 +29,10 @@ const event = (
   from: Task['status'] | null,
   to: Task['status'],
   at: Date,
-  projectId = 1,
 ): TaskEvent => ({
   id: nextEventId++,
   taskId,
-  projectId,
+  projectId: 1,
   fromStatus: from,
   toStatus: to,
   createdAt: at.toISOString(),
@@ -60,52 +50,6 @@ describe('statistics', () => {
     expect(buckets.at(-1)!.start).toEqual(new Date(2026, 10, 16));
     expect(buckets.at(-1)!.partial).toBe(true);
     expect(buckets.slice(0, -1).every((b) => !b.partial)).toBe(true);
-  });
-
-  it('encaixa as colunas próprias de um projeto nas quatro etapas', () => {
-    const custom = board('c-1', 'c-2', 'c-3', 'c-4');
-    expect(custom.map((c) => stageOf(c.key, custom))).toEqual([
-      'backlog',
-      'in-progress',
-      'in-progress',
-      'done',
-    ]);
-
-    // as de fábrica continuam sendo elas mesmas, com uma coluna a mais no meio
-    const mixed = board('backlog', 'todo', 'c-9', 'done', 'c-10');
-    expect(mixed.map((c) => stageOf(c.key, mixed))).toEqual([
-      'backlog',
-      'todo',
-      'in-progress',
-      'done',
-      'in-progress',
-    ]);
-
-    // coluna que já foi excluída, e quadro de uma coluna só (nada conclui ali)
-    expect(stageOf('c-77', custom)).toBe('in-progress');
-    expect(stageOf('c-1', board('c-1'))).toBe('backlog');
-
-    expect(hasOnlyDefaultColumns(board('backlog', 'done'))).toBe(true);
-    expect(hasOnlyDefaultColumns(mixed)).toBe(false);
-  });
-
-  it('mede a conclusão de um projeto com colunas próprias', () => {
-    const data = toStandardColumns(
-      {
-        tasks: [task(1, 'c-3', daysAgo(5))],
-        events: [
-          event(1, null, 'c-1', daysAgo(5)),
-          event(1, 'c-1', 'c-2', daysAgo(4)),
-          event(1, 'c-2', 'c-3', daysAgo(2)),
-        ],
-      },
-      () => board('c-1', 'c-2', 'c-3'),
-    );
-    const stats = computeStats({ ...data, now, months: 1, granularity: 'month', projectId: null });
-
-    expect(stats.completedTotal).toBe(1);
-    expect(stats.leadTime.median).toBe(3 * DAY);
-    expect(stats.cycleTime.median).toBe(2 * DAY);
   });
 
   it('não começa o período antes da primeira task', () => {
@@ -165,7 +109,7 @@ describe('statistics', () => {
       task(1, 'done', daysAgo(20)),
       task(2, 'done', daysAgo(15)),
       task(3, 'in-progress', daysAgo(12)),
-      task(4, 'backlog', daysAgo(1), 2),
+      task(4, 'backlog', daysAgo(1)),
     ];
     const events = [
       event(1, null, 'backlog', daysAgo(20)),
@@ -175,7 +119,7 @@ describe('statistics', () => {
       event(2, 'backlog', 'done', daysAgo(9)),
       event(3, null, 'backlog', daysAgo(12)),
       event(3, 'backlog', 'in-progress', daysAgo(11)),
-      event(4, null, 'backlog', daysAgo(1), 2),
+      event(4, null, 'backlog', daysAgo(1)),
     ];
 
     const stats = computeStats({
@@ -184,7 +128,6 @@ describe('statistics', () => {
       now,
       months: 1,
       granularity: 'week',
-      projectId: null,
     });
 
     expect(stats.createdTotal).toBe(4);
@@ -197,18 +140,6 @@ describe('statistics', () => {
     expect(stats.aging[0].task.id).toBe(3);
     expect(stats.aging[0].ageMs).toBe(11 * DAY);
     expect(stats.flow.series['done'].at(-1)).toBe(2);
-    expect(stats.perProject.map((p) => p.projectId)).toEqual([1, 2]);
-
-    const onlySecond = computeStats({
-      tasks,
-      events,
-      now,
-      months: 1,
-      granularity: 'week',
-      projectId: 2,
-    });
-    expect(onlySecond.createdTotal).toBe(1);
-    expect(onlySecond.completedTotal).toBe(0);
   });
 
   it('interpola percentis e formata durações', () => {

@@ -1,13 +1,11 @@
-import { BoardColumn, DEFAULT_COLUMN_NAMES } from '../../shared/models/project';
 import { Task } from '../../shared/models/task';
 import { TaskEvent } from '../../shared/models/task-event';
 import { StatsTask } from '../../shared/services/statistics.service';
-import { doneKey } from '../../shared/utils/task-details';
 
 // Cálculos da página Estatísticas. Tudo aqui é função pura (recebe as tasks,
 // o histórico de colunas e o "agora"), pra dar pra testar sem Angular nem API.
 
-export type Status = Task['status']; // depois do toStandardColumns: backlog, todo, in-progress ou done
+export type Status = Task['status']; // no projeto principal: backlog, todo, in-progress ou done
 export type Priority = Task['priority'];
 export type Granularity = 'week' | 'month';
 export type RangeMonths = 1 | 3 | 6 | 12;
@@ -26,43 +24,6 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   medium: 'Média',
   low: 'Baixa',
 };
-
-// ---------------------------------------------------------------------------
-// projetos com colunas próprias
-// ---------------------------------------------------------------------------
-
-// Cada projeto tem as colunas que quiser, mas os gráficos falam de quatro
-// etapas. As colunas de fábrica são elas mesmas; as outras:
-// - a última do quadro é "Concluído" (se a Concluído de fábrica foi excluída);
-// - a primeira é "Backlog";
-// - as do meio, e as que já foram excluídas, são "Em Andamento".
-export function stageOf(key: string, columns: BoardColumn[]): Status {
-  if (key === doneKey(columns)) return 'done';
-  if (key in DEFAULT_COLUMN_NAMES) return key;
-  return key === columns[0]?.key ? 'backlog' : 'in-progress';
-}
-
-// o projeto só tem as colunas de fábrica?
-export function hasOnlyDefaultColumns(columns: BoardColumn[]) {
-  return columns.every((column) => column.key in DEFAULT_COLUMN_NAMES);
-}
-
-export function toStandardColumns(
-  data: { tasks: StatsTask[]; events: TaskEvent[] },
-  columnsOf: (projectId: number) => BoardColumn[],
-) {
-  return {
-    tasks: data.tasks.map((task) => ({ ...task, status: stageOf(task.status, columnsOf(task.projectId)) })),
-    events: data.events.map((event) => {
-      const columns = columnsOf(event.projectId);
-      return {
-        ...event,
-        fromStatus: event.fromStatus === null ? null : stageOf(event.fromStatus, columns),
-        toStatus: stageOf(event.toStatus, columns),
-      };
-    }),
-  };
-}
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
@@ -274,12 +235,6 @@ export interface AgingItem {
   ageMs: number;
 }
 
-export interface ProjectCount {
-  projectId: number;
-  created: number;
-  completed: number;
-}
-
 export interface Stats {
   buckets: Bucket[];
   periodStart: Date;
@@ -311,7 +266,6 @@ export interface Stats {
   weekday: number[]; // conclusões por dia da semana (seg..dom)
   flow: { dates: Date[]; series: Record<Status, number[]> };
   aging: AgingItem[]; // do mais antigo pro mais novo
-  perProject: ProjectCount[];
 }
 
 export interface StatsInput {
@@ -320,7 +274,6 @@ export interface StatsInput {
   now: Date;
   months: RangeMonths;
   granularity: Granularity;
-  projectId: number | null; // null = todos
 }
 
 const LEAD_TIME_BINS: { label: string; title: string; maxDays: number }[] = [
@@ -333,11 +286,9 @@ const LEAD_TIME_BINS: { label: string; title: string; maxDays: number }[] = [
 ];
 
 export function computeStats(input: StatsInput): Stats {
-  const { now, months, granularity, projectId } = input;
+  const { now, months, granularity } = input;
 
-  const tasks =
-    projectId === null ? input.tasks : input.tasks.filter((t) => t.projectId === projectId);
-  const timelines = buildTimelines(tasks, input.events);
+  const timelines = buildTimelines(input.tasks, input.events);
 
   const earliest = timelines.reduce<Date | null>(
     (min, t) => (!min || t.createdAt < min ? t.createdAt : min),
@@ -394,15 +345,6 @@ export function computeStats(input: StatsInput): Stats {
     }))
     .sort((a, b) => b.ageMs - a.ageMs);
 
-  const projects = new Map<number, ProjectCount>();
-  for (const t of timelines) {
-    const id = t.task.projectId;
-    const entry = projects.get(id) ?? { projectId: id, created: 0, completed: 0 };
-    if (inPeriod(t.createdAt)) entry.created++;
-    if (inPeriod(t.completedAt)) entry.completed++;
-    projects.set(id, entry);
-  }
-
   return {
     buckets,
     periodStart,
@@ -425,9 +367,6 @@ export function computeStats(input: StatsInput): Stats {
     weekday,
     flow: buildFlow(timelines, periodStart, now),
     aging,
-    perProject: [...projects.values()]
-      .filter((p) => p.created || p.completed)
-      .sort((a, b) => b.completed - a.completed || b.created - a.created),
   };
 }
 
