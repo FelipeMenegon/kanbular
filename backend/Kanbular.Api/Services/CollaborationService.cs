@@ -78,7 +78,10 @@ public class CollaborationService
             AvatarResponse.From(target.Name, target.AvatarColor, target.PhotoId));
     }
 
-    public async Task<SendCollabResponse> SendRequestAsync(int userId, string code)
+    public Task<SendCollabResponse> SendRequestAsync(int userId, string code) =>
+        SendRequestAsync(userId, code, firstTry: true);
+
+    private async Task<SendCollabResponse> SendRequestAsync(int userId, string code, bool firstTry)
     {
         var target = await FindByCodeAsync(userId, code);
         var name = CollabRules.PublicName(target.Name, target.DisplayName);
@@ -106,7 +109,17 @@ public class CollaborationService
         }
 
         _db.Collaborations.Add(new Collaboration { RequesterId = userId, AddresseeId = target.Id });
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (firstTry)
+        {
+            // Clique duplo, ou os dois pediram no mesmo instante: o índice único só
+            // deixou um entrar. De novo, agora ele aparece na consulta lá de cima.
+            _db.ChangeTracker.Clear();
+            return await SendRequestAsync(userId, code, firstTry: false);
+        }
         _notifier.CollaboratorsChanged(userId, target.Id);
 
         _logger.LogInformation("Usuário {UserId} pediu colaboração ao usuário {OtherId}", userId, target.Id);

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Errors;
 
@@ -42,6 +43,20 @@ public class GlobalExceptionHandler : IExceptionHandler
             _logger.LogInformation(
                 "Pedido recusado com {StatusCode} em {Method} {Path}: {Detail}",
                 status, httpContext.Request.Method, httpContext.Request.Path, detail);
+        }
+        else if (exception is BadHttpRequestException badRequest)
+        {
+            // o ASP.NET recusou antes de chegar no controller (corpo grande demais...)
+            status = badRequest.StatusCode;
+            detail = status == StatusCodes.Status413PayloadTooLarge
+                ? "O que você enviou é grande demais."
+                : "Pedido inválido.";
+        }
+        else if (exception is DbUpdateConcurrencyException)
+        {
+            // a linha sumiu entre ler e gravar: outra pessoa (ou outro clique) chegou antes
+            status = StatusCodes.Status409Conflict;
+            detail = "Isso acabou de mudar em outro lugar. Atualize a página e tente de novo.";
         }
         else
         {

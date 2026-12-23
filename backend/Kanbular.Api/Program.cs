@@ -28,7 +28,8 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 // endereço do Angular: pra onde o login com Google volta e quem o CORS libera
 var frontendUrl = builder.Configuration["FrontendUrl"] ?? "http://localhost:4200";
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new CleanTextConverter()));
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
@@ -246,6 +247,13 @@ app.Use(async (context, next) =>
     });
     await next();
 });
+
+// O caractere nulo no endereço (?q=%00) nunca vem da tela, e o PostgreSQL recusa:
+// 400 em vez de um erro 500 (e de um alerta à toa). No corpo em JSON, quem tira é
+// o CleanTextConverter.
+app.Use((context, next) => context.Request.QueryString.Value?.Contains("%00") == true
+    ? throw new BadHttpRequestException("Caractere nulo no endereço")
+    : next(context));
 
 // HSTS: avisa o navegador "deste site, só aceite HTTPS pelos próximos meses".
 // Só em produção: em desenvolvimento atrapalharia o http://localhost.
