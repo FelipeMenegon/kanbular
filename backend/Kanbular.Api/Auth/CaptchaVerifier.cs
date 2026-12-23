@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Kanbular.Api.Auth;
 
 // Confere o captcha (Cloudflare Turnstile).
@@ -9,6 +11,9 @@ namespace Kanbular.Api.Auth;
 // então um robô não consegue inventar um token que passe.
 public class CaptchaVerifier
 {
+    // o front desiste do login em 15 segundos: a resposta precisa sair antes
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(8);
+
     private const string VerifyUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
     private readonly HttpClient _http;
@@ -58,9 +63,9 @@ public class CaptchaVerifier
             var result = await response.Content.ReadFromJsonAsync<VerifyResponse>();
             return result?.Success == true;
         }
-        catch (HttpRequestException error)
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
         {
-            // Cloudflare fora do ar: na dúvida, não deixa passar
+            // Cloudflare fora do ar, lenta demais ou respondendo outra coisa: na dúvida, não deixa passar
             _logger.LogError(error, "Não foi possível conferir o captcha.");
             return false;
         }

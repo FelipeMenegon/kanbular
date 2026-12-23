@@ -1,3 +1,4 @@
+using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
@@ -19,6 +20,7 @@ public class AuthService
     private const string InvalidCredentials = "E-mail ou senha incorretos";
 
     private const string Blocked = "Esta conta está bloqueada";
+    private const string EmailTaken = "Esse email já está cadastrado";
 
     // Usado quando não há senha pra conferir (e-mail não existe, ou conta do
     // Google sem senha): o hasher ignora os dados do usuário, só precisa de um
@@ -33,6 +35,7 @@ public class AuthService
     private readonly IPasswordHasher<User> _hasher;
     private readonly IBoardNotifier _notifier;
     private readonly PresenceTracker _presence;
+    private readonly LoginAttempts _attempts;
     private readonly ILogger<AuthService> _logger;
 
     // IPasswordHasher<User>: quem faz o hash da senha. Vem pronto do Program.cs
@@ -42,12 +45,14 @@ public class AuthService
         IPasswordHasher<User> hasher,
         IBoardNotifier notifier,
         PresenceTracker presence,
+        LoginAttempts attempts,
         ILogger<AuthService> logger)
     {
         _db = db;
         _hasher = hasher;
         _notifier = notifier;
         _presence = presence;
+        _attempts = attempts;
         _logger = logger;
     }
 
@@ -59,8 +64,7 @@ public class AuthService
         var email = AuthRules.NormalizeEmail(request.Email);
 
         // por último, porque é a única checagem que precisa ir no banco
-        if (await _db.Users.AnyAsync(u => u.Email == email))
-            throw new ConflictException("Esse email já está cadastrado");
+        if (await _db.Users.AnyAsync(u => u.Email == email)) throw new ConflictException(EmailTaken);
 
         // criar a conta é aceitar os termos (o aviso fica embaixo do botão)
         var user = new User
@@ -73,19 +77,26 @@ public class AuthService
 
         user.PasswordHash = _hasher.HashPassword(user, request.Password);
         _db.Users.Add(user);
-        await _db.SaveChangesAsync();
+        await SaveNewEmailAsync();
 
         _logger.LogInformation("Conta {UserId} criada com e-mail e senha", user.Id);
         return UserResponse.From(user);
     }
 
-    public async Task<UserResponse> LoginAsync(LoginRequest request)
+    // device: o que este navegador lembra (null = nunca entrou em conta nenhuma)
+    public async Task<UserResponse> LoginAsync(LoginRequest request, KnownDevices.Device? device = null)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             throw new UnauthorizedException(InvalidCredentials);
 
         var email = AuthRules.NormalizeEmail(request.Email);
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        // quem já entrou nesta conta por aqui tem a própria contagem (ver KnownDevices)
+        var attempt = user is not null && device?.UserIds.Contains(user.Id) == true
+            ? $"navegador {device.Id} conta {user.Id}"
+            : email;
+        _attempts.Start(attempt);
 
         if (user is null)
         {
@@ -103,6 +114,8 @@ public class AuthService
             _logger.LogWarning("Login recusado: e-mail ou senha incorretos");
             throw new UnauthorizedException(InvalidCredentials);
         }
+
+        _attempts.Succeeded(attempt);
 
         // só depois de acertar a senha: quem está chutando não descobre nada
         if (user.BlockedAt is not null) throw new ForbiddenException(Blocked);
@@ -173,8 +186,8 @@ public class AuthService
         var user = await FindUserAsync(userId);
 
         // conta do Google sem senha ainda: pode criar a primeira sem a atual
-        if (!string.IsNullOrEmpty(user.PasswordHash) && !PasswordMatches(user, request.CurrentPassword))
-            throw new BadRequestException("Senha atual incorreta", code: "password");
+        if (!string.IsNullOrEmpty(user.PasswordHash))
+            ConfirmPassword(user, request.CurrentPassword, "Senha atual incorreta");
 
         if (AuthRules.ValidatePassword(request.NewPassword) is { } error)
             throw new BadRequestException(error);
@@ -195,8 +208,7 @@ public class AuthService
         if (string.IsNullOrEmpty(user.PasswordHash))
             throw new BadRequestException("Crie uma senha antes de trocar o e-mail");
 
-        if (!PasswordMatches(user, request.Password))
-            throw new BadRequestException("Senha incorreta", code: "password");
+        ConfirmPassword(user, request.Password);
 
         if (AuthRules.ValidateEmail(request.NewEmail) is { } error)
             throw new BadRequestException(error);
@@ -204,12 +216,11 @@ public class AuthService
         var email = AuthRules.NormalizeEmail(request.NewEmail);
         if (email == user.Email) return UserResponse.From(user);
 
-        if (await _db.Users.AnyAsync(u => u.Email == email))
-            throw new ConflictException("Esse email já está cadastrado");
+        if (await _db.Users.AnyAsync(u => u.Email == email)) throw new ConflictException(EmailTaken);
 
         user.Email = email;
         user.EmailConfirmedAt = null; // o novo ainda não foi provado
-        await _db.SaveChangesAsync();
+        await SaveNewEmailAsync();
 
         _logger.LogInformation("Usuário {UserId} trocou o e-mail", user.Id);
         return UserResponse.From(user);
@@ -241,9 +252,17 @@ public class AuthService
                 TermsAcceptedAt = DateTime.UtcNow,
             };
             _db.Users.Add(user);
-            await _db.SaveChangesAsync();
-
-            _logger.LogInformation("Conta {UserId} criada pelo Google", user.Id);
+            try
+            {
+                await _db.SaveChangesAsync();
+                _logger.LogInformation("Conta {UserId} criada pelo Google", user.Id);
+            }
+            catch (DbUpdateException)
+            {
+                // duas abas (ou um cadastro com senha) no mesmo instante: a conta já existe
+                _db.ChangeTracker.Clear();
+                user = await _db.Users.FirstAsync(u => u.Email == email);
+            }
         }
 
         if (user.BlockedAt is not null) throw new ForbiddenException(Blocked);
@@ -274,8 +293,7 @@ public class AuthService
 
         if (!string.IsNullOrEmpty(user.PasswordHash))
         {
-            if (!PasswordMatches(user, request.Password))
-                throw new BadRequestException("Senha incorreta", code: "password");
+            ConfirmPassword(user, request.Password);
         }
         else if (AuthRules.NormalizeEmail(request.Email ?? "") != user.Email)
         {
@@ -327,6 +345,29 @@ public class AuthService
     }
 
     // ---------- ajudantes (private: só esta classe usa) ----------
+
+    // Dois cadastros iguais ao mesmo tempo passam os dois pela consulta; quem
+    // decide é o índice único do banco, e o segundo recebe a mesma mensagem.
+    private async Task SaveNewEmailAsync()
+    {
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            throw new ConflictException(EmailTaken);
+        }
+    }
+
+    // a senha de quem já está logado, pra confirmar algo importante
+    private void ConfirmPassword(User user, string? password, string message = "Senha incorreta")
+    {
+        var attempt = $"conta {user.Id}";
+        _attempts.Start(attempt);
+        if (!PasswordMatches(user, password)) throw new BadRequestException(message, code: "password");
+        _attempts.Succeeded(attempt);
+    }
 
     // com quem a pessoa colabora ou tem pedido sem resposta
     private Task<List<int>> CollaboratorIdsAsync(int userId) =>

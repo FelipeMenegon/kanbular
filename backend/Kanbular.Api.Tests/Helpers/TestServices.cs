@@ -1,3 +1,4 @@
+using Kanbular.Api.Auth;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Realtime;
@@ -47,7 +48,7 @@ public static class TestServices
 
     public static AuthService Auth(this TestDatabase database) =>
         new(database.CreateContext(), new PasswordHasher<User>(), new FakeNotifier(), new PresenceTracker(),
-            NullLogger<AuthService>.Instance);
+            new LoginAttempts(TimeProvider.System), NullLogger<AuthService>.Instance);
 
     // as duas pessoas viram colaboradoras (pedido já aceito)
     public static async Task CollaborateAsync(this TestDatabase database, int a, int b)

@@ -15,7 +15,7 @@ public class TemplatesApiTests
     {
         var browser = factory.CreateBrowser();
         var response = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest(name, email, "senha1!", CaptchaToken: "token"));
+            new RegisterRequest(name, email, "senha123!", CaptchaToken: "token"));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return browser;
     }

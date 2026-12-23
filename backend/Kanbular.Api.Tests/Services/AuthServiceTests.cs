@@ -19,11 +19,11 @@ public class AuthServiceTests
     {
         using var database = new TestDatabase();
 
-        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
         using var db = database.CreateContext();
         var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
-        Assert.NotEqual("senha1!", saved.PasswordHash);
+        Assert.NotEqual("senha123!", saved.PasswordHash);
         Assert.NotEmpty(saved.PasswordHash);
     }
 
@@ -31,30 +31,30 @@ public class AuthServiceTests
     public async Task The_same_email_cannot_register_twice_even_with_other_casing()
     {
         using var database = new TestDatabase();
-        await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            CreateService(database).RegisterAsync(new RegisterRequest("Outra Ana", "  ANA@Kanbular.dev ", "senha2!")));
+            CreateService(database).RegisterAsync(new RegisterRequest("Outra Ana", "  ANA@Kanbular.dev ", "senha234!")));
     }
 
     [Fact]
     public async Task The_right_password_logs_in()
     {
         using var database = new TestDatabase();
-        await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
-        var user = await CreateService(database).LoginAsync(new LoginRequest("Ana@Kanbular.dev", "senha1!"));
+        var user = await CreateService(database).LoginAsync(new LoginRequest("Ana@Kanbular.dev", "senha123!"));
 
         Assert.Equal("Ana", user.Name);
     }
 
     [Theory]
     [InlineData("ana@kanbular.dev", "senhaErrada1!")]
-    [InlineData("ninguem@kanbular.dev", "senha1!")]
+    [InlineData("ninguem@kanbular.dev", "senha123!")]
     public async Task Wrong_email_or_password_gets_the_same_message(string email, string password)
     {
         using var database = new TestDatabase();
-        await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
         var error = await Assert.ThrowsAsync<UnauthorizedException>(() =>
             CreateService(database).LoginAsync(new LoginRequest(email, password)));
@@ -66,7 +66,7 @@ public class AuthServiceTests
     public async Task The_profile_keeps_fields_that_were_not_sent()
     {
         using var database = new TestDatabase();
-        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana Souza", "ana@kanbular.dev", "senha1!"));
+        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana Souza", "ana@kanbular.dev", "senha123!"));
         await CreateService(database).UpdateProfileAsync(user.Id, new UpdateProfileRequest("Ana Souza", "Aninha", "ela/dela", "Dev"));
 
         var updated = await CreateService(database).UpdateProfileAsync(user.Id, new UpdateProfileRequest(" Ana Clara Souza "));
@@ -81,13 +81,13 @@ public class AuthServiceTests
     public async Task Changing_the_password_needs_the_current_one()
     {
         using var database = new TestDatabase();
-        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
         var error = await Assert.ThrowsAsync<BadRequestException>(() =>
             CreateService(database).ChangePasswordAsync(user.Id, new ChangePasswordRequest("errada1!", "nova123!")));
         Assert.Equal("Senha atual incorreta", error.Message);
 
-        await CreateService(database).ChangePasswordAsync(user.Id, new ChangePasswordRequest("senha1!", "nova123!"));
+        await CreateService(database).ChangePasswordAsync(user.Id, new ChangePasswordRequest("senha123!", "nova123!"));
         await CreateService(database).LoginAsync(new LoginRequest("ana@kanbular.dev", "nova123!"));
     }
 
@@ -108,13 +108,13 @@ public class AuthServiceTests
     public async Task The_new_email_cannot_belong_to_another_account()
     {
         using var database = new TestDatabase();
-        var ana = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
-        await CreateService(database).RegisterAsync(new RegisterRequest("Bia", "bia@kanbular.dev", "senha1!"));
+        var ana = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
+        await CreateService(database).RegisterAsync(new RegisterRequest("Bia", "bia@kanbular.dev", "senha123!"));
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            CreateService(database).ChangeEmailAsync(ana.Id, new ChangeEmailRequest("BIA@kanbular.dev", "senha1!")));
+            CreateService(database).ChangeEmailAsync(ana.Id, new ChangeEmailRequest("BIA@kanbular.dev", "senha123!")));
 
-        var updated = await CreateService(database).ChangeEmailAsync(ana.Id, new ChangeEmailRequest(" Ana.Souza@kanbular.dev", "senha1!"));
+        var updated = await CreateService(database).ChangeEmailAsync(ana.Id, new ChangeEmailRequest(" Ana.Souza@kanbular.dev", "senha123!"));
         Assert.Equal("ana.souza@kanbular.dev", updated.Email);
     }
 
@@ -122,7 +122,7 @@ public class AuthServiceTests
     public async Task Changing_the_email_needs_the_password()
     {
         using var database = new TestDatabase();
-        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
         await Assert.ThrowsAsync<BadRequestException>(() =>
             CreateService(database).ChangeEmailAsync(user.Id, new ChangeEmailRequest("nova@kanbular.dev", "errada1!")));
@@ -143,7 +143,7 @@ public class AuthServiceTests
     public async Task Whoever_registered_with_someone_elses_email_loses_access_when_the_owner_arrives()
     {
         using var database = new TestDatabase();
-        var account = await CreateService(database).RegisterAsync(new RegisterRequest("Invasor", "ana@gmail.com", "senha1!"));
+        var account = await CreateService(database).RegisterAsync(new RegisterRequest("Invasor", "ana@gmail.com", "senha123!"));
         using (var db = database.CreateContext())
         {
             db.Sessions.Add(new UserSession { UserId = account.Id });
@@ -154,7 +154,7 @@ public class AuthServiceTests
 
         Assert.Equal((account.Id, true, false), (login.User.Id, login.PasswordRemoved, login.User.HasPassword));
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            CreateService(database).LoginAsync(new LoginRequest("ana@gmail.com", "senha1!")));
+            CreateService(database).LoginAsync(new LoginRequest("ana@gmail.com", "senha123!")));
         using var check = database.CreateContext();
         Assert.False(await check.Sessions.AnyAsync());
     }
@@ -188,7 +188,7 @@ public class AuthServiceTests
     public async Task Creating_an_account_records_which_terms_were_accepted()
     {
         using var database = new TestDatabase();
-        var withPassword = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var withPassword = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
         var withGoogle = (await CreateService(database).FindOrCreateGoogleUserAsync("bia@gmail.com", "Bia")).User;
 
         using var db = database.CreateContext();
@@ -204,7 +204,7 @@ public class AuthServiceTests
     public async Task Deleting_the_account_removes_everything_it_owns()
     {
         using var database = new TestDatabase();
-        var ana = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var ana = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
         var bia = await database.AddUserAsync("bia@kanbular.dev");
 
         using (var db = database.CreateContext())
@@ -218,7 +218,7 @@ public class AuthServiceTests
             await db.SaveChangesAsync();
         }
 
-        await CreateService(database).DeleteAccountAsync(ana.Id, new DeleteAccountRequest(Password: "senha1!"));
+        await CreateService(database).DeleteAccountAsync(ana.Id, new DeleteAccountRequest(Password: "senha123!"));
 
         using var check = database.CreateContext();
         Assert.False(await check.Users.AnyAsync(u => u.Id == ana.Id));
@@ -234,7 +234,7 @@ public class AuthServiceTests
     public async Task Deleting_the_account_needs_the_password()
     {
         using var database = new TestDatabase();
-        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
+        var user = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"));
 
         await Assert.ThrowsAsync<BadRequestException>(() =>
             CreateService(database).DeleteAccountAsync(user.Id, new DeleteAccountRequest(Password: "errada1!")));

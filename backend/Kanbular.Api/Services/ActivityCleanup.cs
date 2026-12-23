@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Services;
 
-// Apaga as notificações e os registros do painel antigos, uma vez por dia. BackgroundService: roda
-// sozinho enquanto a API estiver de pé, sem ninguém chamar.
+// Apaga o que já venceu, uma vez por dia: notificações, registros do painel, sessões
+// e imagens coladas em descrições que ninguém salvou. BackgroundService: roda sozinho
+// enquanto a API estiver de pé, sem ninguém chamar.
 public class ActivityCleanup : BackgroundService
 {
     private readonly IServiceScopeFactory _scopes;
@@ -34,7 +35,7 @@ public class ActivityCleanup : BackgroundService
         }
     }
 
-    private async Task CleanAsync(CancellationToken stoppingToken)
+    public async Task CleanAsync(CancellationToken stoppingToken)
     {
         try
         {
@@ -49,10 +50,15 @@ public class ActivityCleanup : BackgroundService
             // guardam o IP de quem tentou entrar: não ficam pra sempre
             var logLimit = DateTime.UtcNow.AddDays(-180);
             await db.AdminLogs.Where(l => l.At < logLimit).ExecuteDeleteAsync(stoppingToken);
+
+            var sessionLimit = DateTime.UtcNow - SessionService.Lifetime;
+            await db.Sessions.Where(s => s.LastSeenAt < sessionLimit).ExecuteDeleteAsync(stoppingToken);
+
+            await InlineImages.DeleteAbandonedAsync(db);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
-            _logger.LogError(error, "Não deu pra apagar as notificações antigas; tenta de novo amanhã");
+            _logger.LogError(error, "Não deu pra apagar o que venceu; tenta de novo amanhã");
         }
     }
 }

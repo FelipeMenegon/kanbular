@@ -111,7 +111,7 @@ public class AdminPanelTests
     private static async Task<UserResponse> RegisterAsync(HttpClient browser, string email)
     {
         var response = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest("Ana", email, "senha1!", CaptchaToken: "token"));
+            new RegisterRequest("Ana", email, "senha123!", CaptchaToken: "token"));
         return (await response.Content.ReadFromJsonAsync<UserResponse>(JsonSerializerOptions.Web))!;
     }
 
@@ -421,7 +421,7 @@ public class AdminPanelTests
         var created = await response.Content.ReadFromJsonAsync<PanelNewPassword>();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await ana.GetAsync("/api/auth/me")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha1!")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha123!")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SiteLoginAsync(ana, "ana@kanbular.dev", created!.Password)).StatusCode);
     }
 
@@ -450,12 +450,12 @@ public class AdminPanelTests
         await admin.PutAsJsonAsync($"/api/panel/users/{user.Id}/blocked", new PanelBlockRequest(true));
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await ana.GetAsync("/api/projects")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha1!")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha123!")).StatusCode);
         // quem erra a senha não fica sabendo do bloqueio
         Assert.Equal(HttpStatusCode.Unauthorized, (await SiteLoginAsync(ana, "ana@kanbular.dev", "chute1!")).StatusCode);
 
         await admin.PutAsJsonAsync($"/api/panel/users/{user.Id}/blocked", new PanelBlockRequest(false));
-        Assert.Equal(HttpStatusCode.OK, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha1!")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha123!")).StatusCode);
     }
 
     [Fact]

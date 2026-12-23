@@ -10,7 +10,7 @@ public static class AuthRules
     public const int PronounsMaxLength = 30;
     public const int JobTitleMaxLength = 80;
     public const int EmailMaxLength = 254;
-    public const int PasswordMinLength = 6;
+    public const int PasswordMinLength = 8;
 
     // o teto evita que alguém mande uma senha gigante só pra pesar no hash
     public const int PasswordMaxLength = 128;
@@ -75,6 +75,6 @@ public static class AuthRules
     {
         var name = googleName?.Trim();
         if (string.IsNullOrEmpty(name)) name = email.Split('@')[0];
-        return name.Length > NameMaxLength ? name[..NameMaxLength] : name;
+        return TextRules.Cut(name, NameMaxLength);
     }
 }

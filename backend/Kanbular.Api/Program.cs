@@ -48,9 +48,14 @@ builder.Services.AddScoped<TemplateService>();
 builder.Services.AddHostedService<ActivityCleanup>();
 builder.Services.AddHostedService<OfficialTemplatesSync>();
 
+builder.Services.AddSingleton(TimeProvider.System);
+
+// senhas erradas por conta: na memória, uma lista só pro servidor inteiro
+builder.Services.AddSingleton<LoginAttempts>();
+builder.Services.AddSingleton<KnownDevices>();
+
 // Painel de administração (ver a pasta Admin)
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AdminPanel>();
 builder.Services.AddScoped<AdminService>();
 
@@ -83,11 +88,12 @@ builder.Services.AddCors(options =>
 
 // captcha: o CaptchaVerifier pergunta à Cloudflare se o token do Turnstile é
 // de uma pessoa. AddHttpClient dá a ele um HttpClient pronto pra isso.
-builder.Services.AddHttpClient<CaptchaVerifier>();
+builder.Services.AddHttpClient<CaptchaVerifier>(http => http.Timeout = CaptchaVerifier.Timeout);
 
 // Limite de tentativas: cada endereço (IP) pode tentar entrar ou criar conta
-// 5 vezes por minuto. A 6ª recebe 429 ("Too Many Requests"). Isso atrapalha
-// quem tenta adivinhar senhas na força bruta, testando milhares por minuto.
+// 20 vezes por minuto. A 21ª recebe 429 ("Too Many Requests"). Folga pra um
+// escritório inteiro, que divide o mesmo endereço; quem insiste numa conta só para
+// antes, no limite por conta (LoginAttempts).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -97,7 +103,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
             }));
@@ -134,7 +140,7 @@ var authentication = builder.Services
         options.Cookie.Name = "kanbular_session";
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.ExpireTimeSpan = SessionService.Lifetime;
         options.SlidingExpiration = true;
 
         options.Events.OnRedirectToLogin = context =>

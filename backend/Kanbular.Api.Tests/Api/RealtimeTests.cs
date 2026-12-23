@@ -41,7 +41,7 @@ public class RealtimeTests
     {
         var browser = factory.CreateBrowser();
         var register = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest(name, $"{name}@kanbular.dev", "senha1!", CaptchaToken: "token"));
+            new RegisterRequest(name, $"{name}@kanbular.dev", "senha123!", CaptchaToken: "token"));
         var user = (await register.Content.ReadFromJsonAsync<UserResponse>())!;
         var cookie = register.Headers.GetValues("Set-Cookie").First(c => c.StartsWith("kanbular_session=")).Split(';')[0];
 

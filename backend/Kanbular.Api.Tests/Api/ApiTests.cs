@@ -1,8 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
+using Kanbular.Api.Services;
 using Kanbular.Api.Tests.Helpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kanbular.Api.Tests.Api;
 
@@ -20,7 +25,7 @@ public class ApiTests
     private static async Task<HttpResponseMessage> RegisterAsync(HttpClient browser, string email)
     {
         var response = await browser.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest("Ana", email, "senha1!", CaptchaToken: "token"));
+            new RegisterRequest("Ana", email, "senha123!", CaptchaToken: "token"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return response;
@@ -104,7 +109,7 @@ public class ApiTests
         var browser = factory.CreateBrowser();
 
         var response = await browser.PostAsJsonAsync("/api/auth/login",
-            new LoginRequest("ana@kanbular.dev", "senha1!", CaptchaToken: "token"));
+            new LoginRequest("ana@kanbular.dev", "senha123!", CaptchaToken: "token"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<Problem>(JsonSerializerOptions.Web);
@@ -154,7 +159,7 @@ public class ApiTests
 
         var phone = factory.CreateBrowser();
         var login = await phone.PostAsJsonAsync("/api/auth/login",
-            new LoginRequest("ana@kanbular.dev", "senha1!", CaptchaToken: "token"));
+            new LoginRequest("ana@kanbular.dev", "senha123!", CaptchaToken: "token"));
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
         return (notebook, phone);
@@ -195,7 +200,7 @@ public class ApiTests
         var (notebook, phone) = await TwoSessionsAsync(factory);
 
         var change = await notebook.PutAsJsonAsync("/api/auth/me/password",
-            new ChangePasswordRequest("senha1!", "nova123!"));
+            new ChangePasswordRequest("senha123!", "nova123!"));
 
         Assert.Equal(HttpStatusCode.OK, change.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await phone.GetAsync("/api/auth/me")).StatusCode);
@@ -215,6 +220,24 @@ public class ApiTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<Problem>(JsonSerializerOptions.Web);
         Assert.Equal("password", problem!.Error);
+    }
+
+    [Fact]
+    public async Task An_expired_session_does_not_work_and_is_erased()
+    {
+        using var factory = new KanbularApiFactory();
+        var browser = factory.CreateBrowser();
+        await RegisterAsync(browser, "ana@kanbular.dev");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var expired = DateTime.UtcNow - SessionService.Lifetime - TimeSpan.FromMinutes(1);
+        await db.Sessions.ExecuteUpdateAsync(s => s.SetProperty(x => x.LastSeenAt, expired));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/projects")).StatusCode);
+
+        await new ActivityCleanup(factory.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<ActivityCleanup>.Instance)
+            .CleanAsync(CancellationToken.None);
+        Assert.Empty(await db.Sessions.ToListAsync());
     }
 
     [Fact]

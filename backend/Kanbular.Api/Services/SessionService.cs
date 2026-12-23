@@ -3,6 +3,7 @@ using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
 using Kanbular.Api.Realtime;
+using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Services;
@@ -16,6 +17,10 @@ public class SessionService
     // de quanto em quanto tempo atualiza o "visto por último". Gravar a cada
     // requisição pesaria no banco à toa: a tela só mostra "há 5 min", "há 2 h"...
     private static readonly TimeSpan LastSeenStep = TimeSpan.FromMinutes(5);
+
+    // Quanto uma sessão dura sem uso. É o mesmo tempo do cookie (Program.cs): passou
+    // disso, o navegador já não consegue entrar com ela.
+    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
     private const int UserAgentMaxLength = 300;
 
@@ -31,11 +36,10 @@ public class SessionService
     // chamado no login, no cadastro e no Google: devolve o id da sessão nova
     public async Task<Guid> CreateAsync(int userId, string? userAgent)
     {
-        var agent = userAgent ?? "";
         var session = new UserSession
         {
             UserId = userId,
-            UserAgent = agent.Length > UserAgentMaxLength ? agent[..UserAgentMaxLength] : agent,
+            UserAgent = TextRules.Cut(userAgent ?? "", UserAgentMaxLength),
         };
 
         _db.Sessions.Add(session);
@@ -50,9 +54,9 @@ public class SessionService
     {
         var session = await _db.Sessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId
             && !_db.Users.Any(u => u.Id == userId && u.BlockedAt != null));
-        if (session is null) return false;
-
         var now = DateTime.UtcNow;
+        if (session is null || now - session.LastSeenAt > Lifetime) return false;
+
         if (now - session.LastSeenAt > LastSeenStep)
         {
             session.LastSeenAt = now;
@@ -65,8 +69,10 @@ public class SessionService
     // a mais usada primeiro; "Current" marca a deste navegador
     public async Task<List<SessionResponse>> ListAsync(int userId, Guid currentSessionId)
     {
+        // as vencidas saem do banco na limpeza diária (ActivityCleanup); até lá, não aparecem
+        var limit = DateTime.UtcNow - Lifetime;
         var sessions = await _db.Sessions
-            .Where(s => s.UserId == userId)
+            .Where(s => s.UserId == userId && s.LastSeenAt >= limit)
             .ToListAsync();
 
         return sessions

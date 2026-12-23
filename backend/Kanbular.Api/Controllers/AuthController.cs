@@ -22,6 +22,7 @@ public class AuthController : ControllerBase
     private readonly AuthService _auth;
     private readonly SessionService _sessions;
     private readonly CaptchaVerifier _captcha;
+    private readonly KnownDevices _devices;
     private readonly IAuthenticationSchemeProvider _schemes;
     private readonly IConfiguration _config;
 
@@ -29,18 +30,20 @@ public class AuthController : ControllerBase
         AuthService auth,
         SessionService sessions,
         CaptchaVerifier captcha,
+        KnownDevices devices,
         IAuthenticationSchemeProvider schemes,
         IConfiguration config)
     {
         _auth = auth;
         _sessions = sessions;
         _captcha = captcha;
+        _devices = devices;
         _schemes = schemes;
         _config = config;
     }
 
     // POST /api/auth/register
-    // [EnableRateLimiting]: no máximo 5 tentativas por minuto (ver Program.cs)
+    // [EnableRateLimiting]: no máximo 20 tentativas por minuto (ver Program.cs)
     [HttpPost("register")]
     [EnableRateLimiting(AuthSchemes.RateLimitPolicy)]
     public async Task<IActionResult> Register(RegisterRequest request)
@@ -62,7 +65,7 @@ public class AuthController : ControllerBase
     {
         await EnsureHumanAsync(request.CaptchaToken);
 
-        var user = await _auth.LoginAsync(request);
+        var user = await _auth.LoginAsync(request, _devices.Read(Request.Cookies[KnownDevices.Cookie]));
         await StartSession(user);
 
         return user;
@@ -252,6 +255,16 @@ public class AuthController : ControllerBase
     {
         var sessionId = await _sessions.CreateAsync(user.Id, Request.Headers.UserAgent.ToString());
         await SignIn(user, sessionId);
+
+        // Lax, e não Strict: na volta do Google o navegador também precisa mandar
+        Response.Cookies.Append(
+            KnownDevices.Cookie,
+            _devices.Remember(Request.Cookies[KnownDevices.Cookie], user.Id),
+            new CookieOptions
+            {
+                HttpOnly = true, Secure = true, SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+                Path = "/api/auth", MaxAge = KnownDevices.Lifetime, IsEssential = true,
+            });
     }
 
     // Monta o crachá do usuário e grava no cookie. Também usado quando o nome

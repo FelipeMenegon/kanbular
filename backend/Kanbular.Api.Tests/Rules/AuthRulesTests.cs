@@ -10,16 +10,16 @@ public class AuthRulesTests
     [Fact]
     public void A_valid_registration_has_no_error()
     {
-        var error = AuthRules.ValidateRegister("Ana", "ana@kanbular.dev", "senha1!");
+        var error = AuthRules.ValidateRegister("Ana", "ana@kanbular.dev", "senha123!");
 
         Assert.Null(error);
     }
 
     [Theory]
-    [InlineData("", "ana@kanbular.dev", "senha1!", "Nome é obrigatório")]
-    [InlineData("Ana", "", "senha1!", "Email é obrigatório")]
-    [InlineData("Ana", "isso-nao-e-email", "senha1!", "Email inválido")]
-    [InlineData("Ana", "ana@kanbular.dev", "a1!", "Senha deve ter pelo menos 6 caracteres")]
+    [InlineData("", "ana@kanbular.dev", "senha123!", "Nome é obrigatório")]
+    [InlineData("Ana", "", "senha123!", "Email é obrigatório")]
+    [InlineData("Ana", "isso-nao-e-email", "senha123!", "Email inválido")]
+    [InlineData("Ana", "ana@kanbular.dev", "a1!", "Senha deve ter pelo menos 8 caracteres")]
     [InlineData("Ana", "ana@kanbular.dev", "semnumero!", "Senha precisa ter pelo menos um número")]
     [InlineData("Ana", "ana@kanbular.dev", "semespecial1", "Senha precisa ter pelo menos um caractere especial")]
     public void An_invalid_registration_says_what_is_wrong(string name, string email, string password, string expected)
