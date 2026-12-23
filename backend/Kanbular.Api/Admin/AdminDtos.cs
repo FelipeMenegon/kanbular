@@ -1,0 +1,25 @@
+namespace Kanbular.Api.Admin;
+
+public record PanelStatus(bool SignedIn);
+public record PanelLoginRequest(string? Password);
+
+public record PanelSummary(int Users, int NewUsers, int ActiveUsers, int BlockedUsers, int Projects, int Tasks);
+
+// uma página da lista, e quantos existem no total
+public record PanelPage<T>(List<T> Items, int Total);
+
+public record PanelUser(
+    int Id, string Name, string Email, DateTime CreatedAt, DateTime? LastSeenAt,
+    bool Blocked, bool HasPassword, int Projects, int Sessions, bool IsOwner);
+
+public record PanelProject(
+    int Id, string Name, bool IsMain, DateTime CreatedAt,
+    int OwnerId, string OwnerName, string OwnerEmail, int Tasks, int Members);
+
+public record PanelLogEntry(int Id, DateTime At, string Action, string Ip);
+
+public record PanelUpdateUserRequest(string? Name, string? Email);
+public record PanelBlockRequest(bool Blocked);
+
+// a senha nova aparece uma vez só, pra ser passada pra pessoa
+public record PanelNewPassword(string Password);

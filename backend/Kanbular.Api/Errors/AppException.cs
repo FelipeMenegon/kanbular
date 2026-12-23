@@ -58,6 +58,15 @@ public class NotFoundException : AppException
     }
 }
 
+// 429: tentativas demais em pouco tempo
+public class TooManyRequestsException : AppException
+{
+    public TooManyRequestsException(string message)
+        : base(message, StatusCodes.Status429TooManyRequests)
+    {
+    }
+}
+
 // 409: conflito com o que já existe (e-mail já cadastrado)
 public class ConflictException : AppException
 {

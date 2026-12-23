@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Kanbular.Api.Admin;
 using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
 using Kanbular.Api.Entities;
@@ -12,6 +13,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// "dotnet run -- painel": cria o endereço e a senha do painel e termina aqui
+if (args is [AdminSetup.Command])
+{
+    AdminSetup.Run(builder.Configuration, builder.Environment);
+    return;
+}
 
 // Esconde o cabeçalho "Server: Kestrel" das respostas: é uma pista a menos
 // sobre a tecnologia por baixo pra quem fica procurando falha conhecida.
@@ -36,6 +44,12 @@ builder.Services.AddScoped<CollaborationService>();
 builder.Services.AddScoped<ProjectInviteService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddHostedService<ActivityCleanup>();
+
+// Painel de administração (ver a pasta Admin)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AdminPanel>();
+builder.Services.AddScoped<AdminService>();
 
 // Ao vivo (ver a pasta Realtime). AddSingleton = um objeto só pro servidor
 // inteiro: o PresenceTracker precisa lembrar de todas as conexões.

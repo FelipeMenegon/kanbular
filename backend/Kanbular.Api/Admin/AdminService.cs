@@ -1,0 +1,210 @@
+using System.Linq.Expressions;
+using Kanbular.Api.Data;
+using Kanbular.Api.Entities;
+using Kanbular.Api.Errors;
+using Kanbular.Api.Rules;
+using Kanbular.Api.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kanbular.Api.Admin;
+
+// O que o painel faz com as contas e os projetos. Ele nunca devolve senha (nem o
+// hash) e não mostra o conteúdo dos quadros, só os números.
+public class AdminService
+{
+    public const int PageSize = 50;
+    private const int LogSize = 200;
+
+    private readonly AppDbContext _db;
+    private readonly AuthService _auth;
+    private readonly SessionService _sessions;
+    private readonly ProjectService _projects;
+    private readonly IPasswordHasher<User> _hasher;
+    private readonly string _ip;
+
+    public AdminService(
+        AppDbContext db,
+        AuthService auth,
+        SessionService sessions,
+        ProjectService projects,
+        IPasswordHasher<User> hasher,
+        IHttpContextAccessor http)
+    {
+        _db = db;
+        _auth = auth;
+        _sessions = sessions;
+        _projects = projects;
+        _hasher = hasher;
+
+        var ip = http.HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "";
+        _ip = ip.Length > AdminLog.IpMaxLength ? ip[..AdminLog.IpMaxLength] : ip;
+    }
+
+    public async Task<PanelSummary> SummaryAsync()
+    {
+        var week = DateTime.UtcNow.AddDays(-7);
+        return new PanelSummary(
+            await _db.Users.CountAsync(),
+            await _db.Users.CountAsync(u => u.CreatedAt >= week),
+            await _db.Sessions.Where(s => s.LastSeenAt >= week).Select(s => s.UserId).Distinct().CountAsync(),
+            await _db.Users.CountAsync(u => u.BlockedAt != null),
+            await _db.Projects.CountAsync(),
+            await _db.Tasks.CountAsync());
+    }
+
+    // ---------- contas ----------
+
+    public async Task<PanelPage<PanelUser>> UsersAsync(string? search, int page)
+    {
+        var (term, id) = ParseSearch(search);
+        Expression<Func<User, bool>> match =
+            u => term == "" || u.Id == id || u.Name.ToLower().Contains(term) || u.Email.Contains(term);
+
+        var users = await _db.Users
+            .Where(match)
+            .OrderByDescending(u => u.Id)
+            .Skip(Offset(page))
+            .Take(PageSize)
+            .Select(u => new PanelUser(
+                u.Id, u.Name, u.Email, u.CreatedAt,
+                _db.Sessions.Where(s => s.UserId == u.Id).Max(s => (DateTime?)s.LastSeenAt),
+                u.BlockedAt != null,
+                u.PasswordHash != "",
+                _db.Projects.Count(p => p.OwnerId == u.Id),
+                _db.Sessions.Count(s => s.UserId == u.Id),
+                u.Id == AdminPanel.OwnerId))
+            .ToListAsync();
+
+        return new PanelPage<PanelUser>(users, await _db.Users.CountAsync(match));
+    }
+
+    public async Task UpdateUserAsync(int id, PanelUpdateUserRequest request)
+    {
+        if ((AuthRules.ValidateName(request.Name) ?? AuthRules.ValidateEmail(request.Email)) is { } error)
+            throw new BadRequestException(error);
+
+        var user = await FindUserAsync(id);
+        var email = AuthRules.NormalizeEmail(request.Email!);
+        var emailChanged = email != user.Email;
+
+        if (emailChanged && await _db.Users.AnyAsync(u => u.Email == email))
+            throw new ConflictException("Esse email já está cadastrado");
+
+        user.Name = request.Name!.Trim();
+        user.Email = email;
+        await SaveAsync(emailChanged ? $"Trocou o e-mail da conta #{id}" : $"Editou a conta #{id}");
+
+        if (emailChanged) await _sessions.EndAllAsync(id);
+    }
+
+    // sorteia uma senha nova e tira a pessoa de todos os lugares
+    public async Task<PanelNewPassword> ResetPasswordAsync(int id)
+    {
+        var user = await FindUserAsync(id);
+        var password = Secrets.NewUserPassword();
+
+        user.PasswordHash = _hasher.HashPassword(user, password);
+        await SaveAsync($"Trocou a senha da conta #{id}");
+        await _sessions.EndAllAsync(id);
+
+        return new PanelNewPassword(password);
+    }
+
+    public async Task SetBlockedAsync(int id, bool blocked)
+    {
+        var user = await FindUserAsync(id);
+        user.BlockedAt = blocked ? user.BlockedAt ?? DateTime.UtcNow : null;
+        await SaveAsync(blocked ? $"Bloqueou a conta #{id}" : $"Desbloqueou a conta #{id}");
+
+        if (blocked) await _sessions.EndAllAsync(id);
+    }
+
+    public async Task EndSessionsAsync(int id)
+    {
+        await FindUserAsync(id);
+        await _sessions.EndAllAsync(id);
+        await LogAsync($"Desconectou a conta #{id}");
+    }
+
+    public async Task DeleteUserAsync(int id)
+    {
+        await _auth.RemoveAccountAsync(await FindUserAsync(id));
+        await LogAsync($"Excluiu a conta #{id}");
+    }
+
+    // ---------- projetos ----------
+
+    public async Task<PanelPage<PanelProject>> ProjectsAsync(string? search, int page)
+    {
+        var (term, id) = ParseSearch(search);
+        var matches =
+            from project in _db.Projects
+            join owner in _db.Users on project.OwnerId equals owner.Id
+            where term == "" || project.Id == id
+                || project.Name.ToLower().Contains(term)
+                || owner.Name.ToLower().Contains(term)
+                || owner.Email.Contains(term)
+            orderby project.Id descending
+            select new PanelProject(
+                project.Id, project.Name, project.IsMain, project.CreatedAt,
+                owner.Id, owner.Name, owner.Email,
+                _db.Tasks.Count(t => t.ProjectId == project.Id),
+                _db.ProjectMembers.Count(m => m.ProjectId == project.Id));
+
+        return new PanelPage<PanelProject>(
+            await matches.Skip(Offset(page)).Take(PageSize).ToListAsync(),
+            await matches.CountAsync());
+    }
+
+    // como se o dono tivesse excluído: avisa quem participa e respeita as mesmas
+    // regras (o projeto principal não sai)
+    public async Task DeleteProjectAsync(int id)
+    {
+        var ownerId = await _db.Projects.Where(p => p.Id == id).Select(p => (int?)p.OwnerId).FirstOrDefaultAsync()
+            ?? throw new NotFoundException("Projeto não encontrado.");
+
+        await _projects.DeleteAsync(ownerId, id);
+        await LogAsync($"Excluiu o projeto #{id} (da conta #{ownerId})");
+    }
+
+    // ---------- registro ----------
+
+    public Task<List<PanelLogEntry>> LogEntriesAsync() =>
+        _db.AdminLogs
+            .OrderByDescending(l => l.Id)
+            .Take(LogSize)
+            .Select(l => new PanelLogEntry(l.Id, l.At, l.Action, l.Ip))
+            .ToListAsync();
+
+    public Task LogAsync(string action) => SaveAsync(action);
+
+    // ---------- ajudantes ----------
+
+    // grava a mudança e o registro dela juntos: ou ficam os dois, ou nenhum
+    private async Task SaveAsync(string action)
+    {
+        _db.AdminLogs.Add(new AdminLog { Action = action, Ip = _ip });
+        await _db.SaveChangesAsync();
+    }
+
+    // A conta em que a mudança vai ser feita. A do dono fica de fora: um clique
+    // errado trancaria ele mesmo do lado de fora do painel.
+    private async Task<User> FindUserAsync(int id)
+    {
+        if (id == AdminPanel.OwnerId)
+            throw new BadRequestException("Esta é a sua conta: mude ela em Configurações.");
+
+        return await _db.Users.FindAsync(id) ?? throw new NotFoundException("Conta não encontrada.");
+    }
+
+    // "#12" ou "12" também acha pelo número
+    private static (string Term, int Id) ParseSearch(string? search)
+    {
+        var term = (search ?? "").Trim().ToLowerInvariant();
+        return (term, int.TryParse(term.TrimStart('#'), out var id) ? id : 0);
+    }
+
+    // a página vem da URL: Clamp evita número negativo e conta que estoura
+    private static int Offset(int page) => Math.Clamp(page, 0, 100_000) * PageSize;
+}
