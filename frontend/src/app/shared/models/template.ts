@@ -32,6 +32,7 @@ export interface TemplateCard {
   createdAt: string;
   updatedAt: string;
   author: TemplateAuthor;
+  official: boolean; // é do próprio Kanbular
   mine: boolean;
   likes: number;
   liked: boolean; // eu curti

@@ -28,6 +28,7 @@ const card = (change: Partial<TemplateCard> = {}): TemplateCard => ({
   createdAt: '2026-12-22T10:00:00Z',
   updatedAt: '2026-12-22T10:00:00Z',
   author: { name: 'Bia', avatar: { initials: 'B', color: 'pink', photo: null } },
+  official: false,
   mine: false,
   likes: 3,
   liked: false,
@@ -123,6 +124,19 @@ describe('Marketplace', () => {
     expect(request.params.get('search')).toBe('vida');
     expect(page.text()).toContain('Mudar de vida');
     expect(page.text()).toContain('Só modificar');
+  });
+
+  it('marks only the templates made by Kanbular as official', async () => {
+    const page = await open('/marketplace');
+    const author = { ...card().author, name: 'Kanbular' }; // qualquer um pode usar esse nome
+    await page.answer('GET', '', {
+      items: [card({ official: true, author }), card({ id: 8, author })],
+      total: 2,
+    });
+
+    const [official, community] = page.all('app-template-card').map((c) => c.textContent);
+    expect(official).toContain('Oficial');
+    expect(community).not.toContain('Oficial');
   });
 
   it('likes from the card without opening the template', async () => {

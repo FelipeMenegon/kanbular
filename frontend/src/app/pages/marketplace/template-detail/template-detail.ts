@@ -13,13 +13,14 @@ import {
 } from '../../../shared/models/template';
 import { TemplateService } from '../../../shared/services/template.service';
 import { ToastService } from '../../../shared/services/toast.service';
+import { OfficialBadge } from '../components/official-badge/official-badge';
 import { TemplateBoard } from '../components/template-board/template-board';
 import { TemplateComments } from '../components/template-comments/template-comments';
 
 // Um template: o quadro inteiro pra ver antes de usar, curtir e comentar
 @Component({
   selector: 'app-template-detail',
-  imports: [Avatar, Dialog, RouterLink, TemplateBoard, TemplateComments],
+  imports: [Avatar, Dialog, OfficialBadge, RouterLink, TemplateBoard, TemplateComments],
   templateUrl: './template-detail.html',
   styleUrl: './template-detail.scss',
 })

@@ -29,8 +29,12 @@
 
   <div class="footer">
     <span class="author">
-      <app-avatar [account]="item.author.avatar" [size]="22" aria-hidden="true" />
-      <span>{{ item.mine ? 'Você' : item.author.name }}</span>
+      @if (item.official) {
+        <app-official-badge />
+      } @else {
+        <app-avatar [account]="item.author.avatar" [size]="22" aria-hidden="true" />
+        <span>{{ item.mine ? 'Você' : item.author.name }}</span>
+      }
     </span>
     <span class="uses" [title]="usesLabel(item.uses)">
       <span class="material-symbols-outlined" aria-hidden="true">group</span>{{ item.uses }}

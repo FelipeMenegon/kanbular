@@ -3,13 +3,14 @@ import { RouterLink } from '@angular/router';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { CoverPreview } from '../../../../shared/components/cover-preview/cover-preview';
 import { TemplateCard, categoryOf, likesLabel, usesLabel } from '../../../../shared/models/template';
+import { OfficialBadge } from '../official-badge/official-badge';
 
 // Um template na grade: a capa mostra o formato real do quadro (uma barra por
 // coluna, na altura de quantas tarefas ela tem). O link é tudo menos o
 // rodapé: um botão (o de curtir) não pode ficar dentro de um link.
 @Component({
   selector: 'app-template-card',
-  imports: [Avatar, CoverPreview, RouterLink],
+  imports: [Avatar, CoverPreview, OfficialBadge, RouterLink],
   templateUrl: './template-card.html',
   styleUrl: './template-card.scss',
 })

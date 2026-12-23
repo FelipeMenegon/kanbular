@@ -38,8 +38,12 @@
       <p>{{ card.summary }}</p>
 
       <span class="author">
-        <app-avatar [account]="card.author.avatar" [size]="26" aria-hidden="true" />
-        {{ card.mine ? 'Publicado por você' : 'Por ' + card.author.name }}
+        @if (card.official) {
+          <app-official-badge [size]="26" />
+        } @else {
+          <app-avatar [account]="card.author.avatar" [size]="26" aria-hidden="true" />
+          {{ card.mine ? 'Publicado por você' : 'Por ' + card.author.name }}
+        }
       </span>
     </header>
 
