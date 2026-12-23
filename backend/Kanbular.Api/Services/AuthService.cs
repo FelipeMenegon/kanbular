@@ -238,10 +238,7 @@ public class AuthService
         return UserResponse.From(user);
     }
 
-    // Apaga a conta e tudo que é dela. O banco faz a limpeza em cascata (ver
-    // OnDelete no AppDbContext): projetos, colunas, tasks, histórico, anexos,
-    // sessões e colaborações saem junto com a linha do usuário.
-    // Confirmação: a senha, se a conta tem uma; senão (conta do Google), o
+    // A própria pessoa excluindo a conta. Confirmação: a senha, se a conta tem uma; senão (conta do Google), o
     // próprio e-mail digitado. Assim um clique sem querer não apaga nada.
     public async Task DeleteAccountAsync(int userId, DeleteAccountRequest request)
     {
@@ -256,6 +253,17 @@ public class AuthService
         {
             throw new BadRequestException("Digite o e-mail da conta para confirmar", code: "email");
         }
+
+        await RemoveAccountAsync(user);
+    }
+
+    // Apaga a conta e tudo que é dela, sem pedir confirmação (quem chama já pediu).
+    // O banco faz a limpeza em cascata (ver OnDelete no AppDbContext): projetos,
+    // colunas, tasks, histórico, anexos, sessões e colaborações saem junto com a
+    // linha do usuário.
+    public async Task RemoveAccountAsync(User user)
+    {
+        var userId = user.Id;
 
         // antes de apagar, anota quem precisa saber: depois as ligações já sumiram
         var owned = await _db.ProjectMembers
@@ -287,7 +295,7 @@ public class AuthService
         _notifier.CollaboratorsChanged([.. collaborators]);
         invited.ForEach(_notifier.InvitesChanged);
 
-        _logger.LogInformation("Conta {UserId} excluída pela própria pessoa", userId);
+        _logger.LogInformation("Conta {UserId} excluída", userId);
     }
 
     // ---------- ajudantes (private: só esta classe usa) ----------
