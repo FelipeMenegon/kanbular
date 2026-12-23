@@ -24,7 +24,7 @@ export class ShortcutSettings {
       title: 'Geral',
       items: [
         { action: 'Buscar tarefas e projetos', keys: [['B']] },
-        { action: 'Nova tarefa (em Meus Projetos, novo projeto)', keys: [['N']] },
+        { action: 'Nova tarefa (em Meus Projetos, novo projeto; no Marketplace, novo template)', keys: [['N']] },
         { action: 'Abrir ou recolher o menu lateral', keys: [['M']] },
         { action: 'Fechar janela ou painel aberto', keys: [['Esc']] },
       ],
@@ -34,6 +34,7 @@ export class ShortcutSettings {
       items: [
         { action: 'Quadro', keys: [['Q']] },
         { action: 'Meus Projetos', keys: [['P']] },
+        { action: 'Marketplace de templates', keys: [['T']] },
         { action: 'Estatísticas', keys: [['E']] },
         { action: 'Configurações', keys: [['C']] },
         { action: 'Esta lista de atalhos', keys: [['A']] },

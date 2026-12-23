@@ -15,6 +15,7 @@ import { TaskService } from './task.service';
 const PAGES: Record<string, string> = {
   q: '/', // Quadro
   p: '/my-projects', // Projetos
+  t: '/marketplace', // Templates (o M já é do menu)
   e: '/statistics', // Estatísticas
   c: '/settings', // Configurações
   a: '/settings/shortcuts', // Atalhos
@@ -71,11 +72,16 @@ export class ShortcutService {
     }
   }
 
-  // N: em "Meus Projetos" cria um projeto; nas outras páginas, uma tarefa no quadro
+  // N: em "Meus Projetos" cria um projeto, no Marketplace um template; nas outras
+  // páginas, uma tarefa no quadro
   private async create() {
     const path = this.router.url.split(/[?#]/)[0];
     if (path.startsWith('/my-projects')) {
       this.projects.openCreate();
+      return;
+    }
+    if (path.startsWith('/marketplace')) {
+      this.router.navigateByUrl('/marketplace/new');
       return;
     }
     // fora do quadro, vai pra ele antes (pode falhar: Configurações com algo não salvo)

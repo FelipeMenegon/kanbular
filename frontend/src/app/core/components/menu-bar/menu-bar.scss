@@ -570,7 +570,7 @@ $item-padding-collapsed: 13.5px;
     overflow: visible;
   }
 
-  // na barra do rodapé só cabem as 3 páginas
+  // na barra do rodapé só cabem as páginas
   .section-label,
   .projects,
   .menu-footer {
@@ -583,7 +583,7 @@ $item-padding-collapsed: 13.5px;
   }
 
   .nav-item {
-    flex: 1; // os 3 itens dividem a largura igualmente
+    flex: 1; // os itens dividem a largura igualmente
     flex-direction: column;
     justify-content: center;
     gap: 2px;

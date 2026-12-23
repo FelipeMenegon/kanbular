@@ -39,11 +39,15 @@ export class Header {
   readonly create = computed<{ label: string; run: () => void } | null>(() => {
     const path = this.url().split(/[?#]/)[0];
 
-    // settings e estatísticas não criam nada
+    // settings e estatísticas não criam nada, e o editor já é a criação
     if (/^\/(settings|statistics)/.test(path)) return null;
+    if (/^\/marketplace\/(new|\d+\/edit)$/.test(path)) return null;
 
     if (path.startsWith('/my-projects')) {
       return { label: 'Novo Projeto', run: () => this.projects.openCreate() };
+    }
+    if (path.startsWith('/marketplace')) {
+      return { label: 'Novo Template', run: () => this.router.navigateByUrl('/marketplace/new') };
     }
     // cópia de um template que não deixa criar tarefas
     if (this.projects.active()?.tasksLocked) return null;

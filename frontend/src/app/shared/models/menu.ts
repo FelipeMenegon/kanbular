@@ -1,7 +1,7 @@
 // Itens fixos do menu lateral e o layout que a pessoa escolhe em
 // Configurações > Menu lateral (ordem, quais aparecem, atalhos de projeto).
 
-export type MenuItemId = 'projects' | 'statistics' | 'settings';
+export type MenuItemId = 'projects' | 'marketplace' | 'statistics' | 'settings';
 
 export interface MenuItem {
   id: MenuItemId;
@@ -14,6 +14,12 @@ export interface MenuItem {
 
 export const MENU_ITEMS: Record<MenuItemId, MenuItem> = {
   projects: { id: 'projects', label: 'Meus Projetos', icon: 'grid_view', route: '/my-projects' },
+  marketplace: {
+    id: 'marketplace',
+    label: 'Marketplace',
+    icon: 'storefront',
+    route: '/marketplace',
+  },
   statistics: { id: 'statistics', label: 'Estatísticas', icon: 'bar_chart', route: '/statistics' },
   settings: {
     id: 'settings',
@@ -42,6 +48,7 @@ export const SHORTCUT_OPTIONS = [3, 5, 8] as const;
 export const DEFAULT_MENU_LAYOUT: MenuLayout = {
   items: [
     { id: 'projects', visible: true },
+    { id: 'marketplace', visible: true },
     { id: 'statistics', visible: true },
     { id: 'settings', visible: true },
   ],
@@ -53,19 +60,23 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
 
 // Garante um layout válido a partir de qualquer coisa (ex.: JSON antigo do
 // localStorage): cada item aparece uma vez, os travados ficam visíveis e
-// itens novos entram no fim.
+// itens novos entram no lugar padrão deles.
 export function normalizeMenuLayout(value: unknown): MenuLayout {
   const raw = (value && typeof value === 'object' ? value : {}) as Partial<MenuLayout>;
-  const ids = Object.keys(MENU_ITEMS) as MenuItemId[];
+  const ids = DEFAULT_MENU_LAYOUT.items.map((item) => item.id);
 
   const items: MenuItemPref[] = [];
   for (const item of Array.isArray(raw.items) ? raw.items : []) {
     if (!ids.includes(item?.id) || items.some((i) => i.id === item.id)) continue;
     items.push({ id: item.id, visible: MENU_ITEMS[item.id].locked || item.visible !== false });
   }
-  for (const id of ids) {
-    if (!items.some((i) => i.id === id)) items.push({ id, visible: true });
-  }
+  // item que ainda não existia quando a pessoa salvou: logo depois do que vem
+  // antes dele no menu padrão, e não perdido embaixo de Configurações
+  ids.forEach((id, index) => {
+    if (items.some((i) => i.id === id)) return;
+    const previous = items.findIndex((i) => i.id === ids[index - 1]);
+    items.splice(previous + 1, 0, { id, visible: true });
+  });
 
   const shortcuts = SHORTCUT_OPTIONS.find((n) => n === raw.shortcuts);
 
