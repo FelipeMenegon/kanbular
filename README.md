@@ -41,6 +41,32 @@ mudar ou tirar um, edite esse arquivo e reinicie a API: ela acerta o banco sozin
 subir. Mudar um template mantém as curtidas e os comentários; tirar apaga os dois. As
 cópias de quem já usou continuam nos dois casos.
 
+## Publicar o site
+
+Em produção a API **não sobe** se faltar uma destas configurações (e diz qual):
+
+| Variável             | Valor                                                              |
+| -------------------- | ------------------------------------------------------------------ |
+| `FrontendUrl`        | endereço do site, com `https://`                                   |
+| `Captcha__SecretKey` | chave secreta do captcha, criada em Cloudflare › Turnstile          |
+
+A chave **do site** do captcha, que faz par com a secreta, vai em
+`frontend/src/app/shared/config/captcha.config.ts`. Trocar só uma das duas faz todo
+login ser recusado.
+
+Estas proteções só funcionam como cabeçalho, então quem entrega o site precisa mandar.
+No Nginx:
+
+```nginx
+add_header Content-Security-Policy "frame-ancestors 'none'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Strict-Transport-Security "max-age=31536000" always;
+```
+
+O site e a API ficam no mesmo endereço: o servidor repassa `/api`, inclusive
+WebSocket, para a API.
+
 ## Painel de administração
 
 Serve para cuidar das contas (editar, trocar senha, bloquear, desconectar,

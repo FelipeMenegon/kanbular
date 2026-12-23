@@ -208,6 +208,13 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+if (app.Environment.IsProduction() && ProductionChecks.Problems(app.Configuration) is { Count: > 0 } problems)
+{
+    app.Logger.LogCritical("A API não subiu porque falta configurar:\n- {Problems}", string.Join("\n- ", problems));
+    Environment.ExitCode = 1;
+    return;
+}
+
 // o primeiro da fila: assim ele pega o erro de qualquer etapa que vem depois
 app.UseExceptionHandler();
 
