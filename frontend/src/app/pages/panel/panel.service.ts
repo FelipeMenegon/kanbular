@@ -43,6 +43,28 @@ export interface PanelProject {
   members: number;
 }
 
+export interface PanelTemplate {
+  id: number;
+  title: string;
+  summary: string;
+  createdAt: string;
+  ownerName: string;
+  ownerEmail: string;
+  uses: number;
+  likes: number;
+  comments: number;
+}
+
+export interface PanelComment {
+  id: number;
+  text: string;
+  createdAt: string;
+  authorName: string;
+  authorEmail: string;
+  templateId: number;
+  templateTitle: string;
+}
+
 export interface PanelLogEntry {
   id: number;
   at: string;
@@ -106,6 +128,12 @@ export class PanelService {
     this.call<PanelPage<PanelProject>>('GET', '/projects', undefined, { search, page });
   deleteProject = (id: number) => this.call('DELETE', `/projects/${id}`);
 
+  templates = (search: string, page: number) =>
+    this.call<PanelPage<PanelTemplate>>('GET', '/templates', undefined, { search, page });
+  deleteTemplate = (id: number) => this.call('DELETE', `/templates/${id}`);
+  comments = (search: string, page: number) =>
+    this.call<PanelPage<PanelComment>>('GET', '/comments', undefined, { search, page });
+  deleteComment = (id: number) => this.call('DELETE', `/comments/${id}`);
 
   private async call<T = void>(
     method: string,

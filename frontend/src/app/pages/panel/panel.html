@@ -38,7 +38,7 @@
     <header>
       <div>
         <h1>Administração</h1>
-        <p class="subtitle">Contas e projetos do Kanbular</p>
+        <p class="subtitle">Contas, projetos e Marketplace do Kanbular</p>
       </div>
       <button type="button" class="ui-button" (click)="logout()">
         <span class="material-symbols-outlined" aria-hidden="true">logout</span>
@@ -95,6 +95,12 @@
         }
         @case ('projects') {
           <app-panel-projects (changed)="loadSummary()" />
+        }
+        @case ('templates') {
+          <app-panel-templates />
+        }
+        @case ('comments') {
+          <app-panel-comments />
         }
         @case ('log') {
           <app-panel-log />

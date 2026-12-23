@@ -1,15 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
+import { PanelComments } from './components/panel-comments';
 import { PanelLog } from './components/panel-log';
 import { PanelProjects } from './components/panel-projects';
+import { PanelTemplates } from './components/panel-templates';
 import { PanelUsers } from './components/panel-users';
 import { PanelService, PanelSummary, panelErrorMessage } from './panel.service';
 
-type Tab = 'users' | 'projects' | 'log';
+type Tab = 'users' | 'projects' | 'templates' | 'comments' | 'log';
 
 @Component({
   selector: 'app-panel',
-  imports: [PanelUsers, PanelProjects, PanelLog],
+  imports: [PanelUsers, PanelProjects, PanelTemplates, PanelComments, PanelLog],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
 })
@@ -19,6 +21,8 @@ export class Panel {
   protected readonly tabs: { value: Tab; label: string }[] = [
     { value: 'users', label: 'Contas' },
     { value: 'projects', label: 'Projetos' },
+    { value: 'templates', label: 'Templates' },
+    { value: 'comments', label: 'Comentários' },
     { value: 'log', label: 'Registro' },
   ];
   protected readonly tab = signal<Tab>('users');
