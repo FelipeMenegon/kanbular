@@ -23,6 +23,9 @@ public class PresenceTracker
         public string? Kind { get; set; }
     }
 
+    // abas abertas ao mesmo tempo, por pessoa. Ninguém chega nisso; um script, sim
+    public const int MaxConnectionsPerPerson = 30;
+
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Connection> _connections = [];
 
@@ -30,10 +33,16 @@ public class PresenceTracker
     private readonly Dictionary<int, HashSet<string>> _boards = [];
 
     // abort: derruba a conexão (usado quando a sessão é encerrada)
-    public void Connect(string connectionId, int userId, Guid? sessionId, Action abort)
+    // false = a pessoa já tem conexões demais, e esta não entrou
+    public bool Connect(string connectionId, int userId, Guid? sessionId, Action abort)
     {
         lock (_lock)
+        {
+            if (_connections.Values.Count(c => c.UserId == userId) >= MaxConnectionsPerPerson) return false;
+
             _connections[connectionId] = new Connection { UserId = userId, SessionId = sessionId, Abort = abort };
+            return true;
+        }
     }
 
     // devolve o quadro em que a conexão estava, pra avisar quem ficou

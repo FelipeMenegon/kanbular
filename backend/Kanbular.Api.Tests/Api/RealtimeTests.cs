@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Threading.Channels;
 using Kanbular.Api.Dtos;
+using Kanbular.Api.Realtime;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
@@ -205,6 +206,35 @@ public class RealtimeTests
         await Task.Delay(200);
         Assert.False(bia.Board.Reader.TryRead(out _));
         await Assert.ThrowsAsync<HubException>(() => bia.Hub.InvokeAsync<BoardJoined>("JoinBoard", projectId));
+    }
+
+    // um script avisando sem parar inundaria a tela de todo mundo no quadro
+    [Fact]
+    public async Task Too_many_calls_through_the_live_connection_are_refused()
+    {
+        using var factory = new KanbularApiFactory();
+        await using var ana = await LoginAsync(factory, "ana");
+        var calls = Enumerable.Range(0, HubLimits.PerMinute + 5).Select(async _ =>
+        {
+            try { await ana.Hub.InvokeAsync("LeaveBoard"); return true; }
+            catch (HubException) { return false; }
+        });
+
+        Assert.Equal(HubLimits.PerMinute, (await Task.WhenAll(calls)).Count(ok => ok));
+        Assert.Equal(HubConnectionState.Connected, ana.Hub.State);
+    }
+
+    [Fact]
+    public void Each_person_has_a_limit_of_open_tabs()
+    {
+        var tracker = new PresenceTracker();
+        bool Open(int tab, int user) => tracker.Connect($"{user}-{tab}", user, null, () => { });
+
+        Assert.All(Enumerable.Range(0, PresenceTracker.MaxConnectionsPerPerson), tab => Assert.True(Open(tab, 1)));
+        Assert.False(Open(99, 1));
+        Assert.True(Open(0, 2));
+        tracker.Disconnect("1-0");
+        Assert.True(Open(99, 1));
     }
 
     [Fact]

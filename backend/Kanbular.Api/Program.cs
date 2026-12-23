@@ -10,6 +10,7 @@ using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,7 +24,15 @@ if (args is [AdminSetup.Command])
 
 // Esconde o cabeçalho "Server: Kestrel" das respostas: é uma pista a menos
 // sobre a tecnologia por baixo pra quem fica procurando falha conhecida.
-builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+
+    // Tamanho máximo de um pedido. Sobra pra qualquer tela; só o envio de arquivos
+    // aceita mais (ver AttachmentsController). O padrão seria 30 MB.
+    options.Limits.MaxRequestBodySize = 1024 * 1024;
+});
+
 
 // endereço do Angular: pra onde o login com Google volta e quem o CORS libera
 var frontendUrl = builder.Configuration["FrontendUrl"] ?? "http://localhost:4200";
@@ -63,8 +72,11 @@ builder.Services.AddScoped<AdminService>();
 // inteiro: o PresenceTracker precisa lembrar de todas as conexões.
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<IBoardNotifier, BoardNotifier>();
+builder.Services.AddSingleton<HubLimits>();
 builder.Services.AddSignalR(options =>
 {
+    options.AddFilter<HubLimits>();
+
     // o front só manda pedidos minúsculos ("abri o quadro 5")
     options.MaximumReceiveMessageSize = 4 * 1024;
 });
@@ -97,6 +109,29 @@ builder.Services.AddHttpClient<CaptchaVerifier>(http => http.Timeout = CaptchaVe
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Quem está pedindo: a conta ou, sem login, o endereço
+    static string PersonOf(HttpContext context) => context.User.Identity?.IsAuthenticated == true
+        ? $"conta {context.User.GetUserId()}"
+        : $"ip {context.Connection.RemoteIpAddress}";
+
+    // Vale pra API toda: por minuto, cada pessoa pode fazer 240 mudanças e 600
+    // leituras. Ninguém chega nisso usando a tela; um script, sim.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var method = context.Request.Method;
+        if (HttpMethods.IsOptions(method)) return RateLimitPartition.GetNoLimiter("");
+
+        var reading = HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            (reading ? "ler " : "mudar ") + PersonOf(context),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = reading ? 600 : 240,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+    });
 
     options.AddPolicy(AuthSchemes.RateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -283,9 +318,10 @@ var webSockets = new WebSocketOptions();
 webSockets.AllowedOrigins.Add(frontendUrl);
 app.UseWebSockets(webSockets);
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
+
+// depois do login: o limite de mudanças é por pessoa
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

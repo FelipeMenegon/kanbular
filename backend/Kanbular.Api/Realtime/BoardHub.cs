@@ -31,7 +31,8 @@ public class BoardHub : Hub
 
     public override Task OnConnectedAsync()
     {
-        _presence.Connect(Context.ConnectionId, UserId, Context.User!.GetSessionId(), Context.Abort);
+        if (!_presence.Connect(Context.ConnectionId, UserId, Context.User!.GetSessionId(), Context.Abort))
+            Context.Abort();
         return base.OnConnectedAsync();
     }
 
