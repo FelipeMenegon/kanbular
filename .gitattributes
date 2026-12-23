@@ -1,0 +1,4 @@
+# estes rodam dentro do Linux dos containers: com o fim de linha do Windows, quebram
+*.sh       text eol=lf
+Caddyfile  text eol=lf
+Dockerfile text eol=lf
