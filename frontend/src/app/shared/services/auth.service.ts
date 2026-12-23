@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DOCUMENT, Service, computed, inject, signal } from '@angular/core';
 import { TimeoutError, firstValueFrom, timeout } from 'rxjs';
 import { AUTH_API } from '../config/api.config';
+import { CONTACT_EMAIL } from '../config/contact.config';
 
 // Login no jeito padrão:
 // 1. o navegador manda e-mail e senha pro servidor. Quem protege o caminho é o
@@ -72,7 +73,7 @@ const MESSAGES = {
   credentials: 'E-mail ou senha incorretos.',
   register: 'Não foi possível criar a conta com esses dados.',
   throttled: 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
-  blocked: 'Esta conta está bloqueada. Fale com o suporte.',
+  blocked: `Esta conta está bloqueada. Fale com o suporte: ${CONTACT_EMAIL}`,
   captcha: 'Não conseguimos confirmar que você não é um robô. Tente de novo.',
   unknown: 'Algo deu errado. Tente de novo.',
 };
@@ -87,8 +88,6 @@ export class AuthError extends Error {
 // se o servidor não responder nesse tempo, o login desiste e avisa a pessoa
 // (sem isso, um servidor travado deixaria o botão em "Entrando…" pra sempre)
 export const AUTH_TIMEOUT_MS = 15_000;
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 @Service()
 export class AuthService {
@@ -196,30 +195,21 @@ export class AuthService {
     this.document.location.assign(`${AUTH_API}/google`);
   }
 
-  // stepDelay: tempo mínimo por etapa, só pra animação do quadro dar pra ver
-  login(credentials: LoginCredentials, stepDelay = 0) {
-    return this.run(
-      'login',
-      {
-        email: normalizeEmail(credentials.email),
-        password: credentials.password,
-        captchaToken: credentials.captchaToken,
-      },
-      stepDelay,
-    );
+  login(credentials: LoginCredentials) {
+    return this.run('login', {
+      email: normalizeEmail(credentials.email),
+      password: credentials.password,
+      captchaToken: credentials.captchaToken,
+    });
   }
 
-  register(credentials: RegisterCredentials, stepDelay = 0) {
-    return this.run(
-      'register',
-      {
-        name: credentials.name.trim(),
-        email: normalizeEmail(credentials.email),
-        password: credentials.password,
-        captchaToken: credentials.captchaToken,
-      },
-      stepDelay,
-    );
+  register(credentials: RegisterCredentials) {
+    return this.run('register', {
+      name: credentials.name.trim(),
+      email: normalizeEmail(credentials.email),
+      password: credentials.password,
+      captchaToken: credentials.captchaToken,
+    });
   }
 
   reset() {
@@ -227,12 +217,11 @@ export class AuthService {
     this.failedStep.set(null);
   }
 
-  private async run(purpose: AuthPurpose, body: Record<string, string>, stepDelay: number) {
+  private async run(purpose: AuthPurpose, body: Record<string, string>) {
     this.failedStep.set(null);
 
     try {
       this.progress.set('send');
-      if (stepDelay) await wait(stepDelay);
 
       // POST /api/auth/login (ou /register). Se der certo, a resposta traz o
       // cookie de sessão (o navegador guarda sozinho) e os dados de quem entrou.
@@ -243,15 +232,17 @@ export class AuthService {
       );
       this.user.set(user);
 
-      this.progress.set('session');
-      if (stepDelay) await wait(stepDelay);
-
       this.progress.set('done');
     } catch (error) {
       this.failedStep.set('send');
       throw toAuthError(error, purpose);
     }
   }
+}
+
+function detailOf(error: HttpErrorResponse): string | null {
+  const detail: unknown = error.error?.detail;
+  return typeof detail === 'string' ? detail : null;
 }
 
 // "Ana@Email.com " e "ana@email.com" são o mesmo e-mail
@@ -268,7 +259,8 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
     // 0 = nem chegou no servidor; 5xx = o servidor quebrou
     if (error.status === 0 || error.status >= 500) return new AuthError(MESSAGES.unavailable);
     // 429 = "Too Many Requests": o servidor está barrando tentativas demais
-    if (error.status === 429) return new AuthError(MESSAGES.throttled);
+    // (senhas erradas demais numa conta: a API diz quanto esperar)
+    if (error.status === 429) return new AuthError(detailOf(error) ?? MESSAGES.throttled);
     // 403 = a senha está certa, mas a conta foi bloqueada
     if (error.status === 403) return new AuthError(MESSAGES.blocked);
     // a API marca o erro do captcha com { error: "captcha" }
@@ -295,7 +287,7 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
 export function accountErrorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0 || error.status >= 500) return MESSAGES.unavailable;
-    if (error.status === 429) return MESSAGES.throttled;
+    if (error.status === 429) return detailOf(error) ?? MESSAGES.throttled;
 
     const detail = error.error?.detail;
     if ((error.status === 400 || error.status === 409) && typeof detail === 'string') {

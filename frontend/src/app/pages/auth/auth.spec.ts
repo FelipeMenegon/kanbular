@@ -77,7 +77,7 @@ describe('Auth page', () => {
     expect(el.querySelectorAll('.field-error').length).toBe(2);
   });
 
-  it('asks for name, a 6+ char password and a matching confirmation on sign up', () => {
+  it('asks for name, an 8+ char password and a matching confirmation on sign up', () => {
     const { fixture, el, type } = setup();
 
     [...el.querySelectorAll<HTMLButtonElement>('.mode button')][1].click();
@@ -89,7 +89,7 @@ describe('Auth page', () => {
     type('#auth-confirm', 'outra');
     const errors = [...el.querySelectorAll('.field-error')].map((e) => e.textContent?.trim());
     expect(errors).toContain('Como podemos te chamar?');
-    expect(errors.some((e) => e?.startsWith('Use pelo menos 6 caracteres'))).toBe(true);
+    expect(errors.some((e) => e?.startsWith('Use pelo menos 8 caracteres'))).toBe(true);
     expect(errors).toContain('As senhas não são iguais.');
   });
 
@@ -171,6 +171,22 @@ describe('Auth page', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('says how long to wait when the account has too many wrong passwords', async () => {
+    const { fixture, el, submitLogin } = setup();
+
+    submitLogin().flush(
+      {
+        status: 429,
+        detail: 'Muitas senhas erradas nesta conta. Espere 15 minutos e tente de novo.',
+      },
+      { status: 429, statusText: 'Too Many Requests' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.form-error')?.textContent).toContain('Espere 15 minutos');
   });
 
   it('does not say whether the e-mail or the password was wrong', async () => {

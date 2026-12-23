@@ -3,6 +3,7 @@ import { FieldTree, FormField, submit } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Captcha } from '../../../../shared/components/captcha/captcha';
 import { CAPTCHA_SITE_KEY } from '../../../../shared/config/captcha.config';
+import { CONTACT_EMAIL } from '../../../../shared/config/contact.config';
 import { AuthError, AuthService } from '../../../../shared/services/auth.service';
 import { ThemeService } from '../../../../shared/services/theme.service';
 import {
@@ -13,10 +14,8 @@ import {
   PASSWORD_MIN,
 } from '../../auth-form.model';
 
-// tempo mínimo de cada etapa no quadro ao lado, pra dar pra ver os cards andando
-const STEP_DELAY_MS = 450;
-// depois do último card chegar em Concluído: o quadro comemora antes de sair
-const CELEBRATE_MS = 1500;
+// só o tempo de ver o último card chegar em Concluído no quadro ao lado
+const CELEBRATE_MS = 400;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -30,7 +29,7 @@ const STATUS: Record<string, string> = {
 const GOOGLE_ERRORS: Record<string, string> = {
   indisponivel: 'O login com Google ainda não foi configurado no servidor.',
   erro: 'Não foi possível entrar com o Google. Tente de novo.',
-  bloqueada: 'Esta conta está bloqueada. Fale com o suporte.',
+  bloqueada: `Esta conta está bloqueada. Fale com o suporte: ${CONTACT_EMAIL}`,
 };
 
 @Component({
@@ -110,8 +109,6 @@ export class AuthForm {
     this.error.set(null);
     this.attempted.set(true);
 
-    const delay = this.reduceMotion() ? 0 : STEP_DELAY_MS;
-
     await submit(this.form(), async (form) => {
       const { name, email, password } = form().value();
       const captchaToken = this.captchaToken();
@@ -123,15 +120,15 @@ export class AuthForm {
       }
 
       try {
-        if (this.mode() === 'login') await this.auth.login({ email, password, captchaToken }, delay);
-        else await this.auth.register({ name, email, password, captchaToken }, delay);
+        if (this.mode() === 'login') await this.auth.login({ email, password, captchaToken });
+        else await this.auth.register({ name, email, password, captchaToken });
 
         // a senha não fica no estado do app depois de usada. reset('') apaga o
         // valor e também o "tocado/alterado", senão o campo vazio acusaria erro
         this.attempted.set(false);
         form.password().reset('');
         form.confirm().reset('');
-        if (delay) await wait(CELEBRATE_MS);
+        if (!this.reduceMotion()) await wait(CELEBRATE_MS);
         await this.router.navigateByUrl('/my-projects');
       } catch (error) {
         this.error.set(
