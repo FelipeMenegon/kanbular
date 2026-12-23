@@ -15,13 +15,21 @@ import { TemplateService } from '../../../shared/services/template.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { OfficialBadge } from '../components/official-badge/official-badge';
 import { ReportDialog } from '../components/report-dialog/report-dialog';
+import { TemplateBoardSkeleton } from '../components/template-board-skeleton/template-board-skeleton';
 import { TemplateBoard } from '../components/template-board/template-board';
-import { TemplateComments } from '../components/template-comments/template-comments';
 
-// Um template: o quadro inteiro pra ver antes de usar, curtir e comentar
+// Um template: o quadro inteiro pra ver antes de usar e curtir
 @Component({
   selector: 'app-template-detail',
-  imports: [Avatar, Dialog, OfficialBadge, ReportDialog, RouterLink, TemplateBoard, TemplateComments],
+  imports: [
+    Avatar,
+    Dialog,
+    OfficialBadge,
+    ReportDialog,
+    RouterLink,
+    TemplateBoard,
+    TemplateBoardSkeleton,
+  ],
   templateUrl: './template-detail.html',
   styleUrl: './template-detail.scss',
 })
@@ -53,15 +61,21 @@ export class TemplateDetail {
 
   protected async load() {
     const id = this.id();
-    this.state.set('loading');
+    // já vi este template: mostra na hora e confere por trás
+    const seen = this.templates.seen(id);
+    if (seen) this.template.set(seen);
+    this.state.set(seen ? 'ready' : 'loading');
+    const version = this.templates.version;
     try {
       const template = await this.templates.get(id);
       if (id !== this.id()) return;
+      if (seen && version !== this.templates.version) return; // curti enquanto conferia
       this.template.set(template);
       this.state.set('ready');
     } catch (error) {
       if (id !== this.id()) return;
       const missing = error instanceof HttpErrorResponse && error.status === 404;
+      if (seen && !missing) return;
       this.state.set(missing ? 'missing' : 'error');
     }
   }
@@ -81,10 +95,6 @@ export class TemplateDetail {
 
   protected toggleLike(card: TemplateCard) {
     this.templates.toggleLike(card, (change) => this.patch(card.id, change));
-  }
-
-  protected setComments(id: number, comments: number) {
-    this.patch(id, (card) => ({ ...card, comments }));
   }
 
   private patch(id: number, change: (card: TemplateCard) => TemplateCard) {

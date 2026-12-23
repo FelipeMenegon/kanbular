@@ -6,8 +6,9 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { Template, TemplateCard } from '../../shared/models/template';
-import { AuthService } from '../../shared/services/auth.service';
+import { AuthService, SessionUser } from '../../shared/services/auth.service';
 import { ProjectService } from '../../shared/services/project.service';
+import { TemplateService } from '../../shared/services/template.service';
 import { Marketplace } from './marketplace';
 import { TemplateDetail } from './template-detail/template-detail';
 import { TemplateEditor } from './template-editor/template-editor';
@@ -184,6 +185,68 @@ describe('Marketplace', () => {
     expect(page.all('app-template-card')).toHaveLength(3);
   });
 
+  it('shows gray cards while loading, and never together with the real ones', async () => {
+    const page = await open('/marketplace');
+    expect(page.el('[role="status"]').getAttribute('aria-label')).toBe('Carregando templates');
+    expect(page.all('app-template-card-skeleton').length).toBeGreaterThan(0);
+
+    await page.answer('GET', '', { items: [card()], total: 1 });
+    expect(page.all('app-template-card-skeleton')).toHaveLength(0);
+    expect(page.all('app-template-card')).toHaveLength(1);
+  });
+
+  it('turns the old cards gray only when the new filter takes a while', async () => {
+    const page = await open('/marketplace');
+    await page.answer('GET', '', { items: [card()], total: 1 });
+
+    await page.click('Estudos');
+    expect(page.all('app-template-card')).toHaveLength(1); // resposta rápida não pisca
+
+    await vi.waitFor(() => expect(page.all('app-template-card')).toHaveLength(0));
+    expect(page.all('app-template-card-skeleton').length).toBeGreaterThan(0);
+
+    await page.answer('GET', '', { items: [card({ id: 8 })], total: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 200)); // o atraso não apaga o que chegou
+    await page.settle();
+    expect(page.all('app-template-card')).toHaveLength(1);
+  });
+
+  it('shows a list already seen right away, and updates it when the API answers', async () => {
+    const page = await open('/marketplace');
+    await page.answer('GET', '', { items: [card()], total: 1 });
+    await page.click('Estudos');
+    await page.answer('GET', '', { items: [], total: 0 });
+
+    await page.click('Todas');
+    expect(page.all('app-template-card')).toHaveLength(1);
+    await page.answer('GET', '', { items: [card({ likes: 9 })], total: 1 });
+    expect(page.el('.like').textContent).toContain('9');
+  });
+
+  it('keeps a like made while the seen list was being updated', async () => {
+    const page = await open('/marketplace');
+    await page.answer('GET', '', { items: [card()], total: 1 });
+    await page.click('Estudos');
+    await page.answer('GET', '', { items: [], total: 0 });
+    await page.click('Todas');
+
+    page.el('.like').click();
+    await page.answer('GET', '', { items: [card()], total: 1 }); // saiu antes da curtida
+    await page.answer('PUT', '/7/like', null);
+    expect(page.el('.like').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('does not show to one account what another one saw', async () => {
+    const page = await open('/marketplace');
+    await page.answer('GET', '', { items: [card({ liked: true })], total: 1 });
+    const templates = TestBed.inject(TemplateService);
+    const filters = { search: '', category: '', sort: 'popular', mine: false } as const;
+    expect(templates.seenPage(filters)).toBeDefined();
+
+    TestBed.inject(AuthService).user.set({ id: 2 } as SessionUser);
+    expect(templates.seenPage(filters)).toBeUndefined();
+  });
+
   it('offers to try again when loading fails', async () => {
     const page = await open('/marketplace');
     await page.answer('GET', '', null, 500);
@@ -196,6 +259,15 @@ describe('Marketplace', () => {
 });
 
 describe('TemplateDetail', () => {
+  it('shows the page in gray while loading', async () => {
+    const page = await open('/marketplace/7');
+    expect(page.el('[role="status"]').getAttribute('aria-label')).toBe('Carregando template');
+    expect(page.el('app-template-board-skeleton')).not.toBeNull();
+
+    await page.answer('GET', '/7', template());
+    expect(page.el('app-template-board-skeleton')).toBeNull();
+  });
+
   it('likes right away and goes back if the API refuses', async () => {
     const page = await open('/marketplace/7');
     await page.answer('GET', '/7', template());
@@ -253,25 +325,6 @@ describe('TemplateDetail', () => {
       await page.answer('GET', '/7', template(change));
       expect(page.text()).not.toContain('Denunciar');
     }
-  });
-
-  it('reports a comment from someone else, and only offers to delete what I can', async () => {
-    const page = await open('/marketplace/7');
-    await page.answer('GET', '/7', template({ comments: 2 }));
-    const comment = { text: 'Oi', createdAt: '2026-12-22T10:00:00Z', author: card().author };
-    await page.answer('GET', '/7/comments', [
-      { ...comment, id: 1, canDelete: false },
-      { ...comment, id: 2, canDelete: true },
-    ]);
-    const labels = page.all('app-template-comments li button').map((b) => b.title);
-    expect(labels).toEqual(['Denunciar comentário', 'Excluir comentário']);
-
-    await page.click('Denunciar comentário de Bia');
-    page.el<HTMLInputElement>('app-report-dialog input').click();
-    await page.settle();
-    page.el('app-report-dialog [type="submit"]').click();
-    const { body } = await page.answer('POST', '/7/comments/1/report', null, 204);
-    expect(body).toEqual({ reason: 'spam', details: '' });
   });
 
   it('says when the template no longer exists', async () => {

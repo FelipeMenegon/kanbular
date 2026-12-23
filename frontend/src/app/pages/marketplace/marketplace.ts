@@ -10,10 +10,15 @@ import {
   TemplateFilters,
   TemplateSort,
 } from '../../shared/models/template';
-import { TemplateService } from '../../shared/services/template.service';
+import { TemplatePage, TemplateService } from '../../shared/services/template.service';
+import { TemplateCardSkeleton } from './components/template-card-skeleton/template-card-skeleton';
 import { TemplateCardComponent } from './components/template-card/template-card';
 
 const SEARCH_DELAY = 300;
+
+// Ao trocar de filtro, os cards antigos ficam esse tempo antes de virar
+// esqueleto: se a resposta vier logo, a troca é direta, sem piscar em cinza
+const SKELETON_DELAY = 150;
 
 // os filtros ficam no endereço: voltar de um template mantém a busca, e dá pra
 // mandar o link dela pra alguém. Valor desconhecido cai no padrão.
@@ -31,7 +36,7 @@ function filtersOf(params: ParamMap): TemplateFilters {
 // O Marketplace: os templates do Kanbular e os que a comunidade publicou
 @Component({
   selector: 'app-marketplace',
-  imports: [FilterSelect, RouterLink, TemplateCardComponent],
+  imports: [FilterSelect, RouterLink, TemplateCardComponent, TemplateCardSkeleton],
   templateUrl: './marketplace.html',
   styleUrl: './marketplace.scss',
 })
@@ -42,6 +47,7 @@ export class Marketplace {
 
   protected readonly categories = TEMPLATE_CATEGORIES;
   protected readonly sorts = TEMPLATE_SORTS;
+  protected readonly skeletons = Array.from({ length: 12 }); // linhas completas com 2, 3 ou 4 por linha
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly filters = computed(() => filtersOf(this.params()), {
@@ -60,6 +66,7 @@ export class Marketplace {
   private page = 0;
   private request = 0;
   private timer?: ReturnType<typeof setTimeout>;
+  private skeletonTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     effect(() => {
@@ -71,25 +78,38 @@ export class Marketplace {
   // page 0 troca a lista; as seguintes ("Ver mais") entram no fim
   protected async load(page: number) {
     const request = ++this.request;
-    this.state.set('loading');
+    clearTimeout(this.skeletonTimer);
+    // já vi esta lista: mostra ela na hora e confere por trás
+    const seen = page ? undefined : this.templates.seenPage(this.filters());
+    if (seen) {
+      this.show(seen, 0);
+    } else {
+      this.state.set('loading');
+      // sem cards e carregando, a página mostra o esqueleto
+      if (!page) this.skeletonTimer = setTimeout(() => this.items.set([]), SKELETON_DELAY);
+    }
+    const version = this.templates.version;
     try {
-      const { items, total } = await this.templates.list(this.filters(), page);
+      const result = await this.templates.list(this.filters(), page);
       if (request !== this.request) return; // já pediram outra coisa depois
-
-      // alguém publicou entre uma página e outra: um card já mostrado pode voltar
-      const shown = new Set(page ? this.items().map((t) => t.id) : []);
-      this.items.update((list) => [
-        ...(page ? list : []),
-        ...items.filter((t) => !shown.has(t.id)),
-      ]);
-      this.page = page;
-      this.total.set(total);
-      this.state.set('ready');
+      if (seen && version !== this.templates.version) return; // curti enquanto conferia
+      clearTimeout(this.skeletonTimer);
+      this.show(result, page);
     } catch {
-      if (request !== this.request) return;
+      if (request !== this.request || seen) return; // com a lista na tela, não incomoda
+      clearTimeout(this.skeletonTimer);
       if (!page) this.items.set([]);
       this.state.set('error');
     }
+  }
+
+  private show({ items, total }: TemplatePage, page: number) {
+    // alguém publicou entre uma página e outra: um card já mostrado pode voltar
+    const shown = new Set(page ? this.items().map((t) => t.id) : []);
+    this.items.update((list) => [...(page ? list : []), ...items.filter((t) => !shown.has(t.id))]);
+    this.page = page;
+    this.total.set(total);
+    this.state.set('ready');
   }
 
   protected loadMore() {
@@ -99,6 +119,10 @@ export class Marketplace {
   // depois de um erro no "Ver mais", continua de onde parou
   protected retry() {
     this.load(this.items().length ? this.page + 1 : 0);
+  }
+
+  protected preload({ id }: TemplateCard) {
+    this.templates.preloadTemplate(id);
   }
 
   protected toggleLike(template: TemplateCard) {
@@ -145,5 +169,6 @@ export class Marketplace {
 
   ngOnDestroy() {
     clearTimeout(this.timer);
+    clearTimeout(this.skeletonTimer);
   }
 }

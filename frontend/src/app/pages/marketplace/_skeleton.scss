@@ -1,0 +1,59 @@
+// Esqueleto: o desenho da página em cinza enquanto ela carrega. Cada .bone fica
+// no lugar de um texto ou botão, do mesmo tamanho, pra nada pular quando chega.
+
+.bone {
+  display: block;
+  flex-shrink: 0;
+  height: 10px;
+  background-color: color-mix(in srgb, var(--text) 11%, transparent);
+  border-radius: 6px;
+
+  &.round {
+    border-radius: 999px;
+  }
+}
+
+// aparece aos poucos: numa resposta rápida mal dá pra ver
+.skeleton {
+  animation: skeleton-in 0.25s ease-in;
+}
+
+// o brilho que passa por cima. --shine é a cor do fundo: só as peças clareiam
+.shimmer {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+
+    background: linear-gradient(
+      100deg,
+      transparent 25%,
+      color-mix(in srgb, var(--shine, var(--surface)) 60%, transparent) 50%,
+      transparent 75%
+    );
+    transform: translateX(-100%);
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .shimmer::after {
+    animation: none;
+  }
+}

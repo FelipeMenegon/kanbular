@@ -1,3 +1,5 @@
+@use '../../skeleton';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -22,20 +24,76 @@ h2 {
   border-radius: 999px;
 }
 
-textarea.ui-input {
+// a mesma linha dos comentários: foto à esquerda, texto à direita
+form {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  app-avatar {
+    margin-top: 3px; // no meio do campo de uma linha
+  }
+}
+
+// parece o .ui-input, mas com o botão dentro
+.box {
+  flex: 1;
+  min-width: 0;
+
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: text;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+
+  &:has(textarea:focus) {
+    background-color: var(--surface);
+    border-color: var(--accent-text);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+textarea {
   display: block;
-  height: auto;
-  min-height: 64px;
-  padding: 10px 12px;
-  line-height: 1.45;
-  resize: vertical;
+  width: 100%;
+  min-height: 38px;
+  max-height: 220px;
+  padding: 8px 12px;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+
+  background: none;
+  border: none;
+  outline: none; // o foco aparece na caixa
+  resize: none;
+  field-sizing: content; // cresce com o texto
+
+  &::placeholder {
+    color: var(--text-faint);
+  }
 }
 
 .form-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 6px 10px 10px;
+
+  .ui-button {
+    height: 34px;
+  }
 }
 
 .hint {
@@ -113,17 +171,52 @@ li > .ui-button {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  margin-left: 46px; // alinhado com o campo e com o texto dos comentários
   font-size: 14px;
   color: var(--text-muted);
 }
 
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .photo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 4px 0;
+  }
+
+  .author {
+    width: 120px;
+  }
+
+  // no lugar do "Ninguém comentou ainda"
+  .empty {
+    width: 170px;
+    margin: 4px 0 4px 46px;
+  }
+}
+
 .more {
   align-self: flex-start;
+  margin-left: 46px;
 }
 
 // evita o zoom automático do iPhone ao focar o campo (fonte < 16px)
 @media (pointer: coarse) {
-  textarea.ui-input {
+  textarea {
     font-size: 16px;
   }
 }

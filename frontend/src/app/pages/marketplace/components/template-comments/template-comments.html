@@ -6,23 +6,30 @@
 </h2>
 
 <form (submit)="send($event)">
-  <textarea
-    #field
-    class="ui-input"
-    rows="2"
-    placeholder="Conte o que achou ou como você usa"
-    aria-label="Escreva um comentário"
-    [maxLength]="maxLength"
-    [value]="text()"
-    (input)="text.set(field.value)"
-    (keydown.control.enter)="send($event)"
-    (keydown.meta.enter)="send($event)"
-  ></textarea>
-  <div class="form-footer">
-    <span class="hint">{{ text().length }}/{{ maxLength }}</span>
-    <button type="submit" class="ui-button primary" [disabled]="!text().trim() || sending()">
-      Comentar
-    </button>
+  <app-avatar [account]="account.account()" [size]="34" aria-hidden="true" />
+  <!-- o clique nas bordas da caixa também leva pro campo -->
+  <div class="box" (click)="field.focus()">
+    <textarea
+      #field
+      rows="1"
+      placeholder="Conte o que achou ou como você usa"
+      aria-label="Escreva um comentário"
+      [maxLength]="maxLength"
+      [value]="text()"
+      (input)="text.set(field.value)"
+      (keydown.control.enter)="send($event)"
+      (keydown.meta.enter)="send($event)"
+    ></textarea>
+    @if (text().trim()) {
+      <div class="form-footer">
+        @if (nearLimit()) {
+          <span class="hint">{{ text().length }}/{{ maxLength }}</span>
+        }
+        <button type="submit" class="ui-button primary" [disabled]="sending()">
+          {{ sending() ? 'Enviando…' : 'Comentar' }}
+        </button>
+      </div>
+    }
   </div>
 </form>
 
@@ -80,7 +87,19 @@
 
 @switch (state()) {
   @case ('loading') {
-    <p class="note" role="status">Carregando comentários…</p>
+    <div class="loading skeleton" role="status" aria-label="Carregando comentários">
+      @for (row of skeletons(); track $index) {
+        <div class="row">
+          <span class="bone round photo"></span>
+          <div class="content">
+            <span class="bone author"></span>
+            <span class="bone"></span>
+          </div>
+        </div>
+      } @empty {
+        <span class="bone empty"></span>
+      }
+    </div>
   }
   @case ('error') {
     <p class="note" role="alert">
@@ -90,7 +109,7 @@
   }
   @default {
     @if (!comments().length) {
-      <p class="note">Ninguém comentou ainda. Que tal ser a primeira pessoa?</p>
+      <p class="note">Ninguém comentou ainda</p>
     } @else if (hasMore()) {
       <button type="button" class="ui-button more" (click)="load()">Ver mais comentários</button>
     }

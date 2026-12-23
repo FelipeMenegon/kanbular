@@ -1,5 +1,4 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
-import { Kanban } from './pages/home/components/kanban/kanban';
 import { panelGuard } from './pages/panel/panel.guard';
 import { authGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
 
@@ -13,9 +12,19 @@ const leaveSettings: CanDeactivateFn<{ canLeave(): boolean }> = (page, _route, _
 const leaveEditor: CanDeactivateFn<{ canLeave(): boolean | Promise<boolean> }> = (page) =>
   page.canLeave();
 
+// as páginas do menu são baixadas por trás (ver preload-pages.ts): o clique abre na hora
+const PRELOAD = { preload: true };
+
 // canActivate: [authGuard] = só abre com login (ver shared/guards/auth.guard.ts)
 export const routes: Routes = [
-  { path: '', component: Kanban, canActivate: [authGuard], title: 'Kanbular' },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/home/components/kanban/kanban').then((m) => m.Kanban),
+    canActivate: [authGuard],
+    data: PRELOAD,
+    title: 'Kanbular',
+  },
   {
     path: 'login',
     loadComponent: () => import('./pages/auth/auth').then((m) => m.Auth),
@@ -26,12 +35,14 @@ export const routes: Routes = [
     path: 'my-projects',
     loadComponent: () => import('./pages/my-projects/my-projects').then((m) => m.MyProjects),
     canActivate: [authGuard],
+    data: PRELOAD,
     title: 'Meus Projetos | Kanbular',
   },
   {
     path: 'marketplace',
     loadComponent: () => import('./pages/marketplace/marketplace').then((m) => m.Marketplace),
     canActivate: [authGuard],
+    data: PRELOAD,
     title: 'Marketplace | Kanbular',
   },
   {
@@ -47,6 +58,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/marketplace/template-detail/template-detail').then((m) => m.TemplateDetail),
     canActivate: [authGuard],
+    data: PRELOAD,
     title: 'Template | Kanbular',
   },
   {
@@ -61,6 +73,7 @@ export const routes: Routes = [
     path: 'statistics',
     loadComponent: () => import('./pages/statistics/statistics').then((m) => m.Statistics),
     canActivate: [authGuard],
+    data: PRELOAD,
     title: 'Estatísticas | Kanbular',
   },
   { path: 'settings', redirectTo: 'settings/account', pathMatch: 'full' },
@@ -69,6 +82,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
     canActivate: [authGuard],
     canDeactivate: [leaveSettings],
+    data: PRELOAD,
     title: 'Configurações | Kanbular',
   },
   // o QR code do "Gere um código" abre aqui (ver pages/invite)

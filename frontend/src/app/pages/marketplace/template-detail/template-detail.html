@@ -6,7 +6,26 @@
 
   @switch (state()) {
     @case ('loading') {
-      <p class="state" role="status">Carregando template…</p>
+      <div class="loading skeleton" role="status" aria-label="Carregando template">
+        <div class="cover shimmer">
+          <span class="bone title"></span>
+          <span class="bone summary"></span>
+          <span class="bone by"></span>
+        </div>
+        <div class="actions">
+          <span class="bone use"></span>
+          <span class="bone like"></span>
+        </div>
+        <div class="facts">
+          <span class="bone"></span>
+          <span class="bone"></span>
+          <span class="bone"></span>
+        </div>
+        <div class="preview">
+          <h2>Prévia do quadro</h2>
+          <app-template-board-skeleton />
+        </div>
+      </div>
     }
     @case ('missing') {
       <div class="state error-text">
@@ -107,18 +126,9 @@
     </ul>
 
     <section class="preview" aria-labelledby="preview-title">
-      <div>
-        <h2 id="preview-title">Prévia do quadro</h2>
-        <p>Usar cria uma cópia só sua. O que você mudar nela não aparece aqui</p>
-      </div>
+      <h2 id="preview-title">Prévia do quadro</h2>
       <app-template-board [columns]="template.columns" />
     </section>
-
-    <app-template-comments
-      [templateId]="card.id"
-      [count]="card.comments"
-      (countChange)="setComments(card.id, $event)"
-    />
 
     @if (reporting()) {
       <app-report-dialog [templateId]="card.id" [subject]="card.title" (closed)="reporting.set(false)" />
@@ -135,8 +145,7 @@
         (closed)="deleting.set(false)"
       >
         <p>
-          Ele sai do Marketplace com as curtidas e os comentários. Quem já usou continua com a própria
-          cópia.
+          Ele sai do Marketplace com as curtidas. Quem já usou continua com a própria cópia.
         </p>
       </app-dialog>
     }

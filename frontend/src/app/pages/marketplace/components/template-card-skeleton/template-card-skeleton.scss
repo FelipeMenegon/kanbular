@@ -1,0 +1,83 @@
+@use '../../skeleton';
+
+:host {
+  pointer-events: none; // sem o efeito de passar o mouse do card
+}
+
+// as medidas da capa (cover-preview.ts)
+.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 120px;
+  margin: -1px -1px 0;
+  padding: 16px;
+  box-sizing: border-box;
+  background-color: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.title {
+  width: 48%;
+  height: 14px;
+}
+
+.columns {
+  display: flex;
+  gap: 8px;
+  height: 52px;
+
+  .bone {
+    flex: 1;
+
+    &:nth-child(1) {
+      height: 42px;
+    }
+
+    &:nth-child(2) {
+      height: 52px;
+    }
+
+    &:nth-child(3) {
+      height: 28px;
+    }
+
+    &:nth-child(4) {
+      height: 14px;
+    }
+  }
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+
+  .bone:last-child {
+    width: 62%;
+  }
+}
+
+.tag-bone {
+  width: 92px;
+  height: 20px;
+}
+
+.footer {
+  height: 48px;
+  box-sizing: border-box;
+}
+
+.avatar {
+  width: 22px;
+  height: 22px;
+}
+
+.name {
+  width: 96px;
+  margin-left: 4px;
+}
+
+.numbers {
+  width: 54px;
+  margin: 0 8px 0 auto;
+}

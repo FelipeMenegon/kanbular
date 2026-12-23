@@ -10,7 +10,7 @@
     <router-outlet />
   </div>
 
-  @if (taskService.isLoading()) {
+  @if (boardLoading()) {
     <app-board-loader animate.leave="leaving"></app-board-loader>
   }
 }

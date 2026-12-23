@@ -79,7 +79,9 @@
   @if (items().length) {
     <ul class="grid" [attr.aria-busy]="state() === 'loading'">
       @for (template of items(); track template.id) {
-        <li><app-template-card [template]="template" (likeToggled)="toggleLike(template)" /></li>
+        <li (pointerenter)="preload(template)" (focusin)="preload(template)">
+          <app-template-card [template]="template" (likeToggled)="toggleLike(template)" />
+        </li>
       }
     </ul>
   }
@@ -105,7 +107,11 @@
       </button>
     }
   } @else if (state() === 'loading') {
-    <p class="state" role="status">Carregando templates…</p>
+    <div class="grid skeleton" role="status" aria-label="Carregando templates">
+      @for (card of skeletons; track $index) {
+        <app-template-card-skeleton />
+      }
+    </div>
   } @else if (filtering()) {
     <div class="state">
       <span class="material-symbols-outlined" aria-hidden="true">search_off</span>

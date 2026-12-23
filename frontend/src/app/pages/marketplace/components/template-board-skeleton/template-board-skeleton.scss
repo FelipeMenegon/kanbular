@@ -1,0 +1,36 @@
+@use '../../board';
+@use '../../skeleton';
+
+.board {
+  overflow-x: hidden; // não tem nada pra rolar ainda
+}
+
+.heading {
+  width: 45%;
+  height: 13px;
+  margin: 5px 4px;
+}
+
+// as medidas da tarefa (template-task.ts)
+.task {
+  --shine: var(--card);
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.priority {
+  width: 58px;
+  height: 20px;
+}
+
+.short {
+  width: 60%;
+}

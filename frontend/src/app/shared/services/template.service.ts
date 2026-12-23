@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Service, inject } from '@angular/core';
+import { Service, effect, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import { Project } from '../models/project';
@@ -11,46 +11,177 @@ import {
   TemplateComment,
   TemplateFilters,
 } from '../models/template';
+import { AuthService } from './auth.service';
 import { ProjectService } from './project.service';
 import { ToastService } from './toast.service';
 
-// As chamadas do Marketplace. O estado fica em cada página: nada daqui precisa
-// sobreviver a sair dela.
+export interface TemplatePage {
+  items: TemplateCard[];
+  total: number;
+}
+
+// a lista que abre junto com o Marketplace, sem nenhum filtro
+const FIRST: TemplateFilters = { search: '', category: '', sort: 'popular', mine: false };
+const FIRST_KEY = JSON.stringify(FIRST);
+
+// Ela também fica neste navegador, pra aparecer na hora ao recarregar. Mudou o
+// formato do TemplateCard? Aumente o "v": o que foi guardado antes é ignorado.
+const STORAGE_KEY = 'kanbular-marketplace';
+const STORAGE_VERSION = 1;
+
+// As chamadas do Marketplace. O estado fica em cada página; daqui só sobrevive o
+// que já foi visto, pra voltar mostrar na hora enquanto a API confere de novo.
 @Service()
 export class TemplateService {
   private http = inject(HttpClient);
   private projects = inject(ProjectService);
   private toast = inject(ToastService);
+  private auth = inject(AuthService);
   private apiUrl = `${API_URL}/templates`;
 
+  private readonly pages = new Map<string, TemplatePage>(); // só a primeira página de cada filtro
+  private readonly boards = new Map<number, Template>();
+  // pedidos a caminho: quem pedir o mesmo espera o mesmo
+  private readonly loadingPages = new Map<string, Promise<TemplatePage>>();
+  private readonly loadingBoards = new Map<number, Promise<Template>>();
+  private owner?: number; // de quem é o que está guardado
+
+  // Muda quando algo muda aqui (curtida, edição...). Uma resposta pedida antes
+  // disso está velha: não é guardada nem troca o que está na tela.
+  version = 0;
+
+  constructor() {
+    // saiu da conta: não deixa a lista guardada no navegador
+    let wasIn = false;
+    effect(() => {
+      const loggedIn = this.auth.loggedIn();
+      if (wasIn && !loggedIn) localStorage.removeItem(STORAGE_KEY);
+      wasIn = loggedIn;
+    });
+  }
+
+  seenPage(filters: TemplateFilters) {
+    this.checkOwner();
+    const key = JSON.stringify(filters);
+    return this.pages.get(key) ?? (key === FIRST_KEY ? this.stored() : undefined);
+  }
+
+  // Busca a lista antes de abrirem o Marketplace: o clique já encontra ela pronta
+  preload() {
+    this.checkOwner();
+    if (this.owner !== undefined && !this.pages.has(FIRST_KEY)) this.list(FIRST, 0).catch(() => {});
+  }
+
+  // o mouse passou no card: adianta o template, que costuma ser o próximo clique
+  preloadTemplate(id: number) {
+    if (!this.seen(id)) this.get(id).catch(() => {});
+  }
+
+  seen(id: number) {
+    this.checkOwner();
+    return this.boards.get(id);
+  }
+
+  // entrou outra conta: "curtido" e "meu" eram da anterior
+  private checkOwner() {
+    const owner = this.auth.user()?.id;
+    if (owner === this.owner) return;
+    this.owner = owner;
+    this.forget();
+  }
+
+  private forget() {
+    this.version++;
+    this.pages.clear();
+    this.boards.clear();
+    this.loadingPages.clear();
+    this.loadingBoards.clear();
+  }
+
+  // eu mudei algo: o que estava guardado ficou velho
+  private changed() {
+    this.forget();
+    localStorage.removeItem(STORAGE_KEY);
+  }
+
+  private stored(): TemplatePage | undefined {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+      return saved?.v === STORAGE_VERSION && saved.owner === this.owner ? saved.page : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private store(page: TemplatePage) {
+    if (this.owner === undefined) return;
+    try {
+      const saved = { v: STORAGE_VERSION, owner: this.owner, page };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch {
+      // sem espaço no navegador: só não aparece na hora ao recarregar
+    }
+  }
+
   list(filters: TemplateFilters, page: number) {
-    return firstValueFrom(
-      this.http.get<{ items: TemplateCard[]; total: number }>(this.apiUrl, {
-        params: { ...filters, page },
-      }),
-    );
+    this.checkOwner();
+    if (page) return this.fetchPage(filters, page);
+    return share(this.loadingPages, JSON.stringify(filters), () => this.fetchPage(filters, 0));
   }
 
   get(id: number) {
-    return firstValueFrom(this.http.get<Template>(`${this.apiUrl}/${id}`));
+    this.checkOwner();
+    return share(this.loadingBoards, id, () => this.fetchTemplate(id));
+  }
+
+  private async fetchPage(filters: TemplateFilters, page: number) {
+    const version = this.version;
+    const result = await firstValueFrom(
+      this.http.get<TemplatePage>(this.apiUrl, { params: { ...filters, page } }),
+    );
+    if (!page && version === this.version) {
+      const key = JSON.stringify(filters);
+      this.pages.set(key, result);
+      if (key === FIRST_KEY) this.store(result);
+    }
+    return result;
+  }
+
+  private async fetchTemplate(id: number) {
+    const version = this.version;
+    try {
+      const template = await firstValueFrom(this.http.get<Template>(`${this.apiUrl}/${id}`));
+      if (version === this.version) this.boards.set(id, template);
+      return template;
+    } catch (error) {
+      this.boards.delete(id); // pode ter sido excluído
+      throw error;
+    }
   }
 
   // id null = publica um novo
-  save(id: number | null, template: SaveTemplate) {
-    return firstValueFrom(
+  async save(id: number | null, template: SaveTemplate) {
+    const saved = await firstValueFrom(
       id === null
         ? this.http.post<Template>(this.apiUrl, template)
         : this.http.put<Template>(`${this.apiUrl}/${id}`, template),
     );
+    this.changed();
+    this.preload();
+    return saved;
   }
 
-  remove(id: number) {
-    return firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
+  async remove(id: number) {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
+    this.changed();
+    this.preload();
   }
 
   // cria a cópia em "Meus Projetos" e já deixa ela como o projeto aberto
   async use(id: number) {
     const project = await firstValueFrom(this.http.post<Project>(`${this.apiUrl}/${id}/use`, null));
+    this.changed(); // o contador de quem usou
+    this.preload();
     this.projects.open(project);
     return project;
   }
@@ -68,8 +199,11 @@ export class TemplateService {
       );
 
     show(!liked);
+    this.changed();
     try {
       await firstValueFrom(liked ? this.http.delete<void>(url) : this.http.put<void>(url, null));
+      this.changed(); // uma busca feita no meio pode ter vindo sem a curtida
+      this.preload();
     } catch (error) {
       show(liked);
       this.toast.error(this.errorMessage(error, 'Não foi possível curtir'));
@@ -109,4 +243,16 @@ export class TemplateService {
     }
     return this.projects.apiMessage(error, fallback);
   }
+}
+
+// se já tem um pedido igual a caminho, devolve ele em vez de fazer outro
+function share<K, T>(loading: Map<K, Promise<T>>, key: K, start: () => Promise<T>) {
+  const current = loading.get(key);
+  if (current) return current;
+
+  const request = start().finally(() => {
+    if (loading.get(key) === request) loading.delete(key);
+  });
+  loading.set(key, request);
+  return request;
 }

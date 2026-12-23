@@ -1,6 +1,7 @@
-import { Component, ElementRef, effect, inject, input, model, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, model, signal, untracked, viewChild } from '@angular/core';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { TEMPLATE_LIMITS, TemplateComment } from '../../../../shared/models/template';
+import { AccountService } from '../../../../shared/services/account.service';
 import { TemplateService } from '../../../../shared/services/template.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { timeAgo } from '../../../../shared/utils/time';
@@ -16,6 +17,7 @@ import { ReportDialog } from '../report-dialog/report-dialog';
 export class TemplateComments {
   private templates = inject(TemplateService);
   private toast = inject(ToastService);
+  protected readonly account = inject(AccountService);
 
   readonly templateId = input.required<number>();
   readonly count = model.required<number>(); // o total, que a página também mostra
@@ -26,7 +28,13 @@ export class TemplateComments {
   protected readonly comments = signal<TemplateComment[]>([]);
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly hasMore = signal(false);
+  // carregando: uma linha cinza por comentário que falta, no máximo 3
+  protected readonly skeletons = computed(() =>
+    Array.from({ length: Math.min(3, Math.max(0, this.count() - this.comments().length)) }),
+  );
   protected readonly text = signal('');
+  // o contador só aparece quando falta pouco pro limite
+  protected readonly nearLimit = computed(() => this.text().length >= this.maxLength * 0.8);
   protected readonly sending = signal(false);
   // comentário esperando a confirmação de exclusão
   protected readonly confirming = signal<number | null>(null);

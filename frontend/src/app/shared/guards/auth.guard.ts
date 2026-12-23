@@ -9,11 +9,16 @@ import { CollaborationService } from '../services/collaboration.service';
 // páginas do app: só com sessão. Sem sessão, vai pro login.
 // Acabou de entrar com um convite (QR) guardado? Volta pra ele primeiro.
 // Vale pro login com senha e pro do Google, que voltam pra /my-projects.
-export const authGuard: CanActivateFn = async () => {
+export const authGuard: CanActivateFn = async (route) => {
   // inject() antes do await: depois dele o Angular já não sabe de onde injetar
   const auth = inject(AuthService);
   const router = inject(Router);
   const collab = inject(CollaborationService);
+
+  // O Angular só baixaria o código da página depois da resposta. Pedindo já, os
+  // dois vêm juntos (o navegador não baixa duas vezes). Se falhar, quem avisa é o
+  // próprio Angular, quando pedir de novo.
+  if (!auth.user()) Promise.resolve(route.routeConfig?.loadComponent?.()).catch(() => {});
 
   if (!(await auth.checkSession())) return router.parseUrl('/login');
 
