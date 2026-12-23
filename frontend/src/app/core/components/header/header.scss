@@ -116,6 +116,14 @@ h3 {
   }
 }
 
+// cabe o nome mais comprido ("Novo Template")
+.create-slot {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  width: 166px;
+}
+
 .new-task-button {
   display: inline-flex;
   align-items: center;
@@ -189,6 +197,10 @@ h3 {
   }
 
   // só o ícone de "+" no mobile
+  .create-slot {
+    width: 40px;
+  }
+
   .new-task-button {
     width: 40px;
     height: 40px;

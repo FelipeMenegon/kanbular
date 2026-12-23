@@ -11,6 +11,24 @@
 
   <app-search [allProjects]="onProjectsPage()"></app-search>
 
+  <!-- cria uma tarefa, um projeto ou um template, conforme a página. O espaço dele
+       é fixo: o nome muda e em algumas páginas ele some, mas o resto não se mexe -->
+  <div class="create-slot">
+    @if (create(); as create) {
+      <button
+        type="button"
+        class="new-task-button"
+        [attr.aria-label]="create.label"
+        title="Atalho: N"
+        aria-keyshortcuts="N"
+        (click)="create.run()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span>{{ create.label }}</span>
+      </button>
+    }
+  </div>
+
   <button
     type="button"
     #themeButton
@@ -23,21 +41,6 @@
   </button>
 
   <app-notifications></app-notifications>
-
-  <!-- cria uma tarefa, um projeto ou um template, conforme a página -->
-  @if (create(); as create) {
-    <button
-      type="button"
-      class="new-task-button"
-      [attr.aria-label]="create.label"
-      title="Atalho: N"
-      aria-keyshortcuts="N"
-      (click)="create.run()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>{{ create.label }}</span>
-    </button>
-  }
 
   <app-account-menu></app-account-menu>
 </div>
