@@ -1,0 +1,18 @@
+@use 'panel-list';
+
+.new-password {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  code {
+    flex: 1;
+    padding: 9px 12px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    background-color: var(--surface-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    user-select: all;
+  }
+}

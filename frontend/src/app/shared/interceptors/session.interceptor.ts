@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { AUTH_API } from '../config/api.config';
+import { AUTH_API, PANEL_API } from '../config/api.config';
 import { AuthService } from '../services/auth.service';
 
 // rotas onde o 401 é esperado e quem chamou já trata: senha errada no login,
@@ -27,7 +27,8 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
       if (
         error instanceof HttpErrorResponse &&
         error.status === 401 &&
-        !EXPECTED_401.has(request.url)
+        !EXPECTED_401.has(request.url) &&
+        !request.url.startsWith(PANEL_API) // a sessão do painel é outra
       ) {
         auth.user.set(null);
         router.navigateByUrl('/login');

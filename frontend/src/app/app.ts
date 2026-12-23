@@ -9,6 +9,7 @@ import { ToastContainer } from './core/components/toast/toast';
 import { BoardLoader } from './core/components/board-loader/board-loader';
 import { TaskService } from './shared/services/task.service';
 import { ShortcutService } from './shared/services/shortcut.service';
+import { looksLikePanel } from './pages/panel/panel.guard';
 
 // telas que ocupam a janela toda, sem header, menu lateral nem loader do quadro
 const BARE_PAGES = ['/login', '/terms'];
@@ -40,7 +41,7 @@ export class App {
 
   protected readonly bare = computed(() => {
     const path = this.url().split(/[?#]/)[0];
-    return BARE_PAGES.includes(path);
+    return BARE_PAGES.includes(path) || looksLikePanel(path.slice(1));
   });
 
   // atalhos de teclado (B, N, M...); no login não tem nada pra eles abrirem

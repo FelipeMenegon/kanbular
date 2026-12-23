@@ -1,0 +1,247 @@
+<div class="toolbar">
+  <input
+    #search
+    type="search"
+    class="ui-input"
+    placeholder="Buscar por nome, e-mail ou número"
+    aria-label="Buscar contas"
+    (input)="list.search(search.value)"
+  />
+  <span class="count" aria-live="polite">{{ plural(list.total(), 'conta') }}</span>
+</div>
+
+<ul class="list" [attr.aria-busy]="list.loading()">
+  @for (user of list.items(); track user.id) {
+    <li class="row">
+      <div class="who">
+        <strong>
+          {{ user.name }}
+          @if (user.isOwner) {
+            <span class="tag">Você</span>
+          }
+          @if (user.blocked) {
+            <span class="tag blocked">Bloqueada</span>
+          }
+          @if (!user.hasPassword) {
+            <span class="tag">Google</span>
+          }
+        </strong>
+        <span>#{{ user.id }} · {{ user.email }}</span>
+      </div>
+
+      <div class="meta">
+        <div>Criada em {{ date(user.createdAt) }}</div>
+        <div>{{ user.lastSeenAt ? 'Vista em ' + date(user.lastSeenAt) : 'Sem sessão aberta' }}</div>
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="ui-button ghost"
+          title="Editar nome e e-mail"
+          [attr.aria-label]="'Editar ' + user.name"
+          [disabled]="user.isOwner"
+          (click)="ask('edit', user)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        </button>
+        <button
+          type="button"
+          class="ui-button ghost"
+          title="Trocar a senha"
+          [attr.aria-label]="'Trocar a senha de ' + user.name"
+          [disabled]="user.isOwner"
+          (click)="ask('password', user)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">key</span>
+        </button>
+        <button
+          type="button"
+          class="ui-button ghost"
+          title="Desconectar de todos os aparelhos"
+          [attr.aria-label]="'Desconectar ' + user.name"
+          [disabled]="!user.sessions || user.isOwner"
+          (click)="ask('sessions', user)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+        </button>
+        <button
+          type="button"
+          class="ui-button ghost"
+          [title]="user.blocked ? 'Desbloquear' : 'Bloquear'"
+          [attr.aria-label]="(user.blocked ? 'Desbloquear ' : 'Bloquear ') + user.name"
+          [disabled]="user.isOwner"
+          (click)="ask('block', user)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{
+            user.blocked ? 'lock_open' : 'block'
+          }}</span>
+        </button>
+        <button
+          type="button"
+          class="ui-button ghost danger"
+          title="Excluir a conta"
+          [attr.aria-label]="'Excluir ' + user.name"
+          [disabled]="user.isOwner"
+          (click)="ask('delete', user)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+        </button>
+      </div>
+    </li>
+  } @empty {
+    <li class="empty" [class.error-text]="list.error()">
+      {{ list.loading() ? 'Carregando…' : list.error() || 'Nenhuma conta encontrada.' }}
+    </li>
+  }
+</ul>
+
+@if (list.lastPage() > 0) {
+  <nav class="pages" aria-label="Páginas">
+    <button
+      type="button"
+      class="ui-button"
+      [disabled]="list.page() === 0"
+      (click)="list.goTo(list.page() - 1)"
+    >
+      Anterior
+    </button>
+    Página {{ list.page() + 1 }} de {{ list.lastPage() + 1 }}
+    <button
+      type="button"
+      class="ui-button"
+      [disabled]="list.page() === list.lastPage()"
+      (click)="list.goTo(list.page() + 1)"
+    >
+      Próxima
+    </button>
+  </nav>
+}
+
+@if (dialog(); as open) {
+  @let user = open.user;
+  @switch (open.kind) {
+    @case ('edit') {
+      <app-dialog
+        heading="Editar conta"
+        [subtitle]="'#' + user.id + ' · ' + user.email"
+        action="Salvar"
+        [busy]="busy()"
+        [error]="error()"
+        [disabled]="!name().trim() || !email().trim()"
+        (confirmed)="save(user)"
+        (closed)="close()"
+      >
+        <label>
+          Nome
+          <input
+            #nameInput
+            class="ui-input"
+            maxlength="80"
+            [value]="name()"
+            (input)="name.set(nameInput.value)"
+          />
+        </label>
+        <label>
+          E-mail
+          <input
+            #emailInput
+            class="ui-input"
+            type="email"
+            maxlength="254"
+            [value]="email()"
+            (input)="email.set(emailInput.value)"
+          />
+        </label>
+        <p>Trocar o e-mail desconecta a pessoa. Ela entra de novo com o e-mail novo.</p>
+      </app-dialog>
+    }
+    @case ('password') {
+      @if (newPassword()) {
+        <app-dialog heading="Senha trocada" [subtitle]="user.email" (closed)="close()">
+          <div class="new-password">
+            <code>{{ newPassword() }}</code>
+            <button type="button" class="ui-button" (click)="copy()">
+              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+              Copiar
+            </button>
+          </div>
+          <p>Ela não aparece de novo. Passe para a pessoa e peça para trocar em Configurações.</p>
+        </app-dialog>
+      } @else {
+        <app-dialog
+          heading="Trocar a senha"
+          [subtitle]="user.email"
+          action="Gerar senha nova"
+          [busy]="busy()"
+          [error]="error()"
+          (confirmed)="resetPassword(user)"
+          (closed)="close()"
+        >
+          <p>A senha atual para de funcionar e a pessoa sai de todos os aparelhos.</p>
+        </app-dialog>
+      }
+    }
+    @case ('sessions') {
+      <app-dialog
+        heading="Desconectar"
+        [subtitle]="user.email"
+        action="Desconectar"
+        [busy]="busy()"
+        [error]="error()"
+        (confirmed)="endSessions(user)"
+        (closed)="close()"
+      >
+        <p>A pessoa sai de todos os aparelhos, mas pode entrar de novo.</p>
+      </app-dialog>
+    }
+    @case ('block') {
+      <app-dialog
+        [heading]="user.blocked ? 'Desbloquear conta' : 'Bloquear conta'"
+        [subtitle]="user.email"
+        [action]="user.blocked ? 'Desbloquear' : 'Bloquear'"
+        [danger]="!user.blocked"
+        [busy]="busy()"
+        [error]="error()"
+        (confirmed)="toggleBlock(user)"
+        (closed)="close()"
+      >
+        <p>
+          {{
+            user.blocked
+              ? 'A pessoa volta a poder entrar.'
+              : 'A pessoa sai na hora e não consegue mais entrar. Nada dela é apagado.'
+          }}
+        </p>
+      </app-dialog>
+    }
+    @case ('delete') {
+      <app-dialog
+        heading="Excluir conta"
+        [subtitle]="user.email"
+        action="Excluir para sempre"
+        [danger]="true"
+        [busy]="busy()"
+        [error]="error()"
+        [disabled]="email().trim().toLowerCase() !== user.email"
+        (confirmed)="remove(user)"
+        (closed)="close()"
+      >
+        <p>
+          Apaga a conta e tudo que é dela ({{ plural(user.projects, 'projeto') }}), inclusive para
+          quem participa. Não dá para desfazer.
+        </p>
+        <label>
+          Digite o e-mail da conta para confirmar
+          <input
+            #confirmInput
+            class="ui-input"
+            autocomplete="off"
+            [value]="email()"
+            (input)="email.set(confirmInput.value)"
+          />
+        </label>
+      </app-dialog>
+    }
+  }
+}

@@ -12,3 +12,4 @@
 export const API_URL = '/api';
 
 export const AUTH_API = `${API_URL}/auth`;
+export const PANEL_API = `${API_URL}/panel`;

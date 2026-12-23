@@ -1,5 +1,6 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
 import { Kanban } from './pages/home/components/kanban/kanban';
+import { panelGuard } from './pages/panel/panel.guard';
 import { authGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
 
 // Configurações guarda as alterações como rascunho até salvar. Trocar de aba
@@ -49,6 +50,13 @@ export const routes: Routes = [
     path: 'terms',
     loadComponent: () => import('./pages/terms/terms').then((m) => m.Terms),
     title: 'Termos de Uso e Privacidade | Kanbular',
+  },
+  // painel de administração: o endereço é secreto, quem reconhece é a API
+  {
+    path: ':panel',
+    loadComponent: () => import('./pages/panel/panel').then((m) => m.Panel),
+    canMatch: [panelGuard],
+    title: 'Kanbular',
   },
   { path: '**', redirectTo: '' },
 ];
