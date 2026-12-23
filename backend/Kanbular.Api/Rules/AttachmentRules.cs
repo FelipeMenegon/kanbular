@@ -55,7 +55,7 @@ public static class AttachmentRules
             return "Tipo de arquivo não permitido.";
 
         contentType = type;
-        return null;
+        return ProfanityRules.Validate(fileName, "no nome do arquivo");
     }
 
     // Confere o começo do arquivo (a "assinatura" de cada formato): trocar o nome

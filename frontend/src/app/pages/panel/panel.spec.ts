@@ -76,6 +76,36 @@ describe('Panel', () => {
     expect(el.querySelector('[role=alert]')!.textContent).toContain('Senha incorreta.');
   });
 
+  it('removes the photo of an account, and only of who has one', async () => {
+    HTMLDialogElement.prototype.showModal ??= () => undefined;
+    const { http, harness } = await setup();
+    const navigation = harness.navigateByUrl(`/${PATH}`);
+    (await vi.waitFor(() => http.expectOne(PANEL_API))).flush({ signedIn: true });
+    await navigation;
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      await harness.fixture.whenStable();
+    };
+    const person = (id: number, photo: string | null) => ({
+      id, name: `Pessoa ${id}`, email: `p${id}@example.com`, avatar: { initials: 'P', color: 'teal', photo },
+      createdAt: '2026-12-23T10:00:00Z', lastSeenAt: null, blocked: false, hasPassword: true,
+      projects: 1, sessions: 0, isOwner: false,
+    });
+    const users = await vi.waitFor(() => http.expectOne((r) => r.url === `${PANEL_API}/users`));
+    users.flush({ items: [person(2, '/api/photos/x'), person(3, null)], total: 2 });
+    await settle();
+
+    const el = harness.routeNativeElement!;
+    const button = (id: number) =>
+      el.querySelector<HTMLButtonElement>(`[aria-label="Remover a foto de Pessoa ${id}"]`)!;
+    expect(button(3).disabled).toBe(true);
+    button(2).click();
+    await settle();
+    el.querySelector('app-dialog form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    expect(http.expectOne(`${PANEL_API}/users/2/photo`).request.method).toBe('DELETE');
+  });
+
   it('lists the reports and deletes what was reported', async () => {
     HTMLDialogElement.prototype.showModal ??= () => undefined;
     const { http, harness } = await setup();

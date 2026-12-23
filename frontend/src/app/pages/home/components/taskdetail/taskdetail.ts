@@ -19,7 +19,7 @@ import { filter } from 'rxjs';
 import { BoardService } from '../../../../shared/services/board.service';
 import { RealtimeService } from '../../../../shared/services/realtime.service';
 import { TaskService } from '../../../../shared/services/task.service';
-import { AttachmentService } from '../../../../shared/services/attachment.service';
+import { AttachmentService, uploadErrorMessage } from '../../../../shared/services/attachment.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { ChecklistItem, Task } from '../../../../shared/models/task';
@@ -38,6 +38,7 @@ import {
   ACCEPT_ATTRIBUTE,
   MAX_FILES_PER_TASK,
   MAX_FILE_SIZE,
+  filesErrorMessage,
   formatSize,
   isImage,
   validateFile,
@@ -341,15 +342,14 @@ export class Taskdetail implements OnInit {
             list.some((a) => a.id === attachment.id) ? list : [...list, attachment],
           );
         },
-        error: () => {
+        error: (error) => {
           this.uploadingCount.update((n) => n - 1);
-          this.toast.error(`Não foi possível anexar "${file.name}"`);
+          this.toast.error(uploadErrorMessage(file, error));
         },
       });
     }
 
-    if (errors.length === 1) this.toast.error(errors[0]);
-    else if (errors.length > 1) this.toast.error(`${errors.length} arquivos não foram anexados`);
+    if (errors.length) this.toast.error(filesErrorMessage(errors));
   }
 
   removeAttachment(attachment: Attachment) {
@@ -358,8 +358,8 @@ export class Taskdetail implements OnInit {
     this.attachments.update((list) => list.filter((a) => a.id !== attachment.id));
     this.attachmentService.delete(attachment.id).subscribe({
       next: () => this.toast.success('Anexo removido'),
-      error: () => {
-        this.toast.error('Não foi possível remover o anexo');
+      error: (error) => {
+        this.toast.error(this.projects.apiMessage(error, 'Não foi possível remover o anexo'));
         this.loadAttachments();
       },
     });

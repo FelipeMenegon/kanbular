@@ -123,6 +123,9 @@ builder.Services.AddCors(options =>
 // de uma pessoa. AddHttpClient dá a ele um HttpClient pronto pra isso.
 builder.Services.AddHttpClient<CaptchaVerifier>(http => http.Timeout = CaptchaVerifier.Timeout);
 
+// filtro de conteúdo pesado: pergunta à OpenAI (sem a chave, fica desligado)
+builder.Services.AddHttpClient<ContentModerator>(http => http.Timeout = ContentModerator.ImageTimeout);
+
 // Limite de tentativas: cada endereço (IP) pode tentar entrar ou criar conta
 // 20 vezes por minuto. A 21ª recebe 429 ("Too Many Requests"). Folga pra um
 // escritório inteiro, que divide o mesmo endereço; quem insiste numa conta só para
@@ -305,6 +308,11 @@ if (app.Environment.IsProduction() && ProductionChecks.Problems(app.Configuratio
     app.Logger.LogCritical("A API não subiu porque falta configurar:\n- {Problems}", string.Join("\n- ", problems));
     Environment.ExitCode = 1;
     return;
+}
+
+if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuration[ContentModerator.KeySetting]))
+{
+    app.Logger.LogWarning("{Setting} não configurada: o filtro de conteúdo está desligado.", ContentModerator.KeySetting);
 }
 
 // o primeiro da fila: assim ele pega o erro de qualquer etapa que vem depois

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Task } from '../../../../shared/models/task';
 import { TaskService } from '../../../../shared/services/task.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Taskdetail } from './taskdetail';
 
 const TASK: Task = {
@@ -146,6 +147,21 @@ describe('Taskdetail', () => {
 
     expect(detail.changes()).toEqual({ priority: 'high' });
     expect(page.querySelector('.detail-footer')?.textContent).toContain('Salvar');
+  });
+
+  it('diz por que a API recusou o anexo', () => {
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error');
+    const input = document.createElement('input');
+    const file = new File(['texto'], 'foto.png');
+    Object.defineProperty(input, 'files', { value: [file] });
+
+    detail.onFileSelected(input);
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'POST', url: '/api/tasks/5/attachments' })
+      .flush({ detail: 'O conteúdo deste arquivo não é .png.' }, { status: 400, statusText: 'Bad Request' });
+
+    expect(toast).toHaveBeenCalledWith('"foto.png" não foi anexado. O conteúdo deste arquivo não é .png.');
+    expect(detail.uploadingCount()).toBe(0);
   });
 
   it('volta pra tarefa quando não deu pra excluir', async () => {

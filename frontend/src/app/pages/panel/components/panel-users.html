@@ -13,6 +13,7 @@
 <ul class="list" [attr.aria-busy]="list.loading()">
   @for (user of list.items(); track user.id) {
     <li class="row">
+      <app-avatar [account]="user.avatar" [size]="36" />
       <div class="who">
         <strong>
           {{ user.name }}
@@ -64,6 +65,16 @@
           (click)="ask('sessions', user)"
         >
           <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+        </button>
+        <button
+          type="button"
+          class="ui-button ghost"
+          title="Remover a foto"
+          [attr.aria-label]="'Remover a foto de ' + user.name"
+          [disabled]="!user.avatar.photo || user.isOwner"
+          (click)="ask('photo', user)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">hide_image</span>
         </button>
         <button
           type="button"
@@ -193,6 +204,24 @@
         (closed)="close()"
       >
         <p>A pessoa sai de todos os aparelhos, mas pode entrar de novo.</p>
+      </app-dialog>
+    }
+    @case ('photo') {
+      <app-dialog
+        heading="Remover foto"
+        [subtitle]="user.email"
+        action="Remover"
+        [danger]="true"
+        [busy]="busy()"
+        [error]="error()"
+        (confirmed)="removePhoto(user)"
+        (closed)="close()"
+      >
+        <app-avatar class="photo" [account]="user.avatar" [size]="160" />
+        <p>
+          A foto é apagada de vez e as iniciais voltam no lugar. A pessoa pode colocar outra: para
+          impedir, bloqueie a conta.
+        </p>
       </app-dialog>
     }
     @case ('block') {

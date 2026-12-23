@@ -179,9 +179,9 @@ export class SettingsDraft {
     const notifications = this.notifications();
     const privacy = this.privacy();
 
-    if (!same(this.account(), this.accountService.account())) {
-      this.accountService.save(this.account());
-    }
+    const accountSaved = same(this.account(), this.accountService.account())
+      ? Promise.resolve(true)
+      : this.accountService.save(this.account());
 
     if (privacy.rememberAccounts !== this.knownAccounts.remember()) {
       this.knownAccounts.setRemember(privacy.rememberAccounts);
@@ -208,7 +208,8 @@ export class SettingsDraft {
       }
     }
 
-    this.toast.success('Configurações salvas.');
+    // o perfil pode ser recusado (ex.: palavrão no nome): só comemora depois da resposta
+    accountSaved.then((saved) => saved && this.toast.success('Configurações salvas.'));
     return true;
   }
 

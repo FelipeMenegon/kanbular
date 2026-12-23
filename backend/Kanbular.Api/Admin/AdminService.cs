@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Kanbular.Api.Data;
+using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
 using Kanbular.Api.Rules;
@@ -69,7 +70,7 @@ public class AdminService
             .Skip(Offset(page))
             .Take(PageSize)
             .Select(u => new PanelUser(
-                u.Id, u.Name, u.Email, u.CreatedAt,
+                u.Id, u.Name, u.Email, AvatarResponse.From(u.Name, u.AvatarColor, u.PhotoId), u.CreatedAt,
                 _db.Sessions.Where(s => s.UserId == u.Id).Max(s => (DateTime?)s.LastSeenAt),
                 u.BlockedAt != null,
                 u.PasswordHash != "",
@@ -128,6 +129,15 @@ public class AdminService
         await FindUserAsync(id);
         await _sessions.EndAllAsync(id);
         await LogAsync($"Desconectou a conta #{id}");
+    }
+
+    public async Task RemovePhotoAsync(int id)
+    {
+        var user = await FindUserAsync(id);
+        if (user.PhotoId is null) throw new NotFoundException("Esta conta não tem foto.");
+
+        await _auth.RemovePhotoAsync(user);
+        await LogAsync($"Removeu a foto da conta #{id}");
     }
 
     public async Task DeleteUserAsync(int id)

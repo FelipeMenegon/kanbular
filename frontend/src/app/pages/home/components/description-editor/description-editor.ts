@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { AttachmentService } from '../../../../shared/services/attachment.service';
+import { AttachmentService, uploadErrorMessage } from '../../../../shared/services/attachment.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { imagesFromPaste, validateFile } from '../../../../shared/utils/attachments';
 import { MAX_INLINE_IMAGES, imageIdOf, imageToken } from '../../../../shared/utils/description';
@@ -171,10 +171,10 @@ export class DescriptionEditor implements ControlValueAccessor, OnDestroy {
             this.pendingUploads.update((n) => n - 1);
             this.emitChange();
           },
-          error: () => {
+          error: (error) => {
             block.remove();
             this.pendingUploads.update((n) => n - 1);
-            this.toast.error(`Não foi possível colar "${file.name}"`);
+            this.toast.error(uploadErrorMessage(file, error));
             this.emitChange();
           },
         });

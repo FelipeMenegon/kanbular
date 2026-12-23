@@ -251,6 +251,9 @@ function detailOf(error: HttpErrorResponse): string | null {
   return typeof detail === 'string' ? detail : null;
 }
 
+// as mensagens da API vêm com ou sem o ponto final
+const sentence = (detail: string) => `${detail.replace(/\.$/, '')}.`;
+
 // "Ana@Email.com " e "ana@email.com" são o mesmo e-mail
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -280,7 +283,7 @@ function toAuthError(error: unknown, purpose: AuthPurpose): AuthError {
     // (ex.: { "detail": "Esse email já está cadastrado" })
     if (purpose === 'register' && (error.status === 400 || error.status === 409)) {
       const detail = error.error?.detail;
-      return new AuthError(typeof detail === 'string' ? `${detail}.` : MESSAGES.register);
+      return new AuthError(typeof detail === 'string' ? sentence(detail) : MESSAGES.register);
     }
   }
 
@@ -295,10 +298,9 @@ export function accountErrorMessage(error: unknown): string {
     if (error.status === 0 || error.status >= 500) return MESSAGES.unavailable;
     if (error.status === 429) return detailOf(error) ?? MESSAGES.throttled;
 
-    const detail = error.error?.detail;
-    if ((error.status === 400 || error.status === 409) && typeof detail === 'string') {
-      return `${detail}.`;
-    }
+    // toda recusa vem com o motivo (400, 404, 409, 413...)
+    const detail = detailOf(error);
+    if (detail) return sentence(detail);
   }
 
   return MESSAGES.unknown;

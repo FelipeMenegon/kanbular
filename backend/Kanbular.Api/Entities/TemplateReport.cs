@@ -10,7 +10,7 @@ public class TemplateReport
     // null = a denúncia é do template
     public int? CommentId { get; set; }
 
-    // null = quem denunciou excluiu a conta
+    // null = quem denunciou excluiu a conta, ou foi o filtro (TemplateRules.AutomaticReason)
     public int? ReporterId { get; set; }
 
     public string Reason { get; set; } = ""; // ver TemplateRules.ReportReasons

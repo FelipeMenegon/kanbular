@@ -6,7 +6,10 @@ import { ToastService } from '../../../shared/services/toast.service';
 import { PagedList } from '../paged-list';
 import { PanelReport, PanelService, formatDate, panelErrorMessage, plural } from '../panel.service';
 
-const REASONS = new Map(REPORT_REASONS.map(({ value, label }) => [value, label]));
+const REASONS = new Map<PanelReport['reason'], string>([
+  ...REPORT_REASONS.map(({ value, label }) => [value, label] as const),
+  ['automatic', 'O filtro pediu para conferir'],
+]);
 
 // As denúncias do Marketplace, da mais antiga pra mais nova. Resolver é excluir o
 // que foi denunciado ou ignorar: nos dois casos a denúncia sai da lista.
@@ -41,7 +44,7 @@ const REASONS = new Map(REPORT_REASONS.map(({ value, label }) => [value, label])
           <div class="who">
             <strong>{{ reasons.get(report.reason) }}</strong>
             @if (report.details) {
-              <span>“{{ report.details }}”</span>
+              <span>{{ report.reason === 'automatic' ? report.details : '“' + report.details + '”' }}</span>
             }
             <span>
               {{ report.commentId === null ? 'Template' : 'Comentário' }} de {{ report.author }} ({{
@@ -51,7 +54,7 @@ const REASONS = new Map(REPORT_REASONS.map(({ value, label }) => [value, label])
           </div>
           <div class="meta">
             <div>#{{ report.id }} · {{ date(report.createdAt) }}</div>
-            <div>Por {{ report.reporter ?? 'uma conta excluída' }}</div>
+            <div>Por {{ report.reason === 'automatic' ? 'filtro automático' : (report.reporter ?? 'uma conta excluída') }}</div>
             <a [routerLink]="['/marketplace', report.templateId]" target="_blank">{{ report.templateTitle }}</a>
           </div>
           <div class="actions">

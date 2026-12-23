@@ -37,6 +37,14 @@ export function validateFile(file: File): string | null {
   return null;
 }
 
+// Vários de uma vez e um aviso só na tela: conta quantos foram e mostra o primeiro
+// motivo. "errors" não pode vir vazio
+export function filesErrorMessage(errors: string[]) {
+  return errors.length === 1
+    ? errors[0]
+    : `${errors.length} arquivos não foram anexados. ${errors[0]}`;
+}
+
 // prints colados chegam todos como "image.png": dá um nome que dá pra distinguir
 export function renamePastedImage(file: File, index: number) {
   if (!/^image\.(png|jpe?g|gif|webp)$/i.test(file.name)) return file;

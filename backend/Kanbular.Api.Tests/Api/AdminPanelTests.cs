@@ -494,6 +494,28 @@ public class AdminPanelTests
     }
 
     [Fact]
+    public async Task A_photo_can_be_seen_and_removed()
+    {
+        using var api = await PanelApi.StartAsync();
+        var ana = api.Browser(key: null);
+        var user = await RegisterAsync(ana, "ana@kanbular.dev");
+        var admin = await AdminAsync(api);
+        var png = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4]);
+        await ana.PutAsJsonAsync("/api/auth/me", new UpdateProfileRequest("Ana", Photo: $"data:image/png;base64,{png}"));
+
+        var photo = Assert.Single((await UsersAsync(admin, "ana@")).Items).Avatar.Photo!;
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(photo)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/panel/users/{user.Id}/photo")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(photo)).StatusCode);
+        Assert.Null((await ana.GetFromJsonAsync<UserResponse>("/api/auth/me"))!.Photo);
+        Assert.Null(Assert.Single((await UsersAsync(admin, "ana@")).Items).Avatar.Photo);
+        Assert.Contains($"Removeu a foto da conta #{user.Id}", await admin.GetStringAsync("/api/panel/log"));
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/panel/users/{user.Id}/photo")).StatusCode);
+    }
+
+    [Fact]
     public async Task Templates_and_comments_can_be_found_and_deleted()
     {
         using var api = await PanelApi.StartAsync();

@@ -2,6 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { API_URL } from '../config/api.config';
 import { Attachment } from '../models/attachment';
+import { apiMessage } from './collaboration.service';
+
+// a API recusou o arquivo: o nome dele e o motivo
+export function uploadErrorMessage(file: File, error: unknown) {
+  return `"${file.name}" não foi anexado. ${apiMessage(error, 'Confira sua internet e tente de novo.')}`;
+}
 
 @Injectable({
   providedIn: 'root',

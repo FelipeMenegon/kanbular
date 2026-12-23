@@ -23,6 +23,12 @@ public class TemplateRulesTests
         { Valid with { Title = new string('a', 61) }, "O título pode ter até 60 caracteres." },
         { Valid with { Summary = "" }, "Conte em poucas palavras para que serve o template." },
         { Valid with { Summary = new string('a', 301) }, "O resumo pode ter até 300 caracteres." },
+        { Valid with { Title = "Veja loja.com" }, "Links e e-mails não são permitidos no título." },
+        { Valid with { Summary = "Em https://loja.shop" }, "Links e e-mails não são permitidos no resumo." },
+        { Valid with { Title = "Bosta puta que pariu" }, "Palavrões não são permitidos no título." },
+        { Valid with { Summary = "Que m3rda" }, "Palavrões não são permitidos no resumo." },
+        { Valid with { Columns = [new(null, "Merda", [])] }, "Palavrões não são permitidos no nome da coluna." },
+        { Valid with { Columns = [new(null, "Hábitos", [Task with { Description = "puta" }])] }, "Palavrões não são permitidos na descrição da tarefa." },
         { Valid with { Category = "vendas" }, "Categoria inválida." },
         { Valid with { Color = "arco-iris" }, "Cor inválida." },
         { Valid with { Style = "listrado" }, "Estilo inválido." },
@@ -69,6 +75,8 @@ public class TemplateRulesTests
     {
         Assert.Null(TemplateRules.ValidateComment("Adorei!"));
         Assert.NotNull(TemplateRules.ValidateComment("   "));
+        Assert.NotNull(TemplateRules.ValidateComment("Veja www.loja.com"));
+        Assert.Equal("Telefone e pedidos de contato não são permitidos nos comentários.", TemplateRules.ValidateComment("Chama no zap"));
         Assert.NotNull(TemplateRules.ValidateComment(new string('a', 501)));
     }
 }

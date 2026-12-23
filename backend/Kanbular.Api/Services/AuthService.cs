@@ -36,6 +36,7 @@ public class AuthService
     private readonly IBoardNotifier _notifier;
     private readonly PresenceTracker _presence;
     private readonly LoginAttempts _attempts;
+    private readonly ContentModerator _moderator;
     private readonly ILogger<AuthService> _logger;
 
     // IPasswordHasher<User>: quem faz o hash da senha. Vem pronto do Program.cs
@@ -46,6 +47,7 @@ public class AuthService
         IBoardNotifier notifier,
         PresenceTracker presence,
         LoginAttempts attempts,
+        ContentModerator moderator,
         ILogger<AuthService> logger)
     {
         _db = db;
@@ -53,6 +55,7 @@ public class AuthService
         _notifier = notifier;
         _presence = presence;
         _attempts = attempts;
+        _moderator = moderator;
         _logger = logger;
     }
 
@@ -65,6 +68,7 @@ public class AuthService
 
         // por último, porque é a única checagem que precisa ir no banco
         if (await _db.Users.AnyAsync(u => u.Email == email)) throw new ConflictException(EmailTaken);
+        await EnsureNameAllowedAsync(request.Name);
 
         // criar a conta é aceitar os termos (o aviso fica embaixo do botão)
         var user = new User
@@ -163,6 +167,10 @@ public class AuthService
             throw new BadRequestException(photoError);
 
         var user = await FindUserAsync(userId);
+        if (request.Name.Trim() != user.Name || (request.DisplayName?.Trim() ?? user.DisplayName) != user.DisplayName)
+            await EnsureNameAllowedAsync(request.Name, request.DisplayName);
+        if (photo.Length > 0 && !photo.AsSpan().SequenceEqual(user.Photo)) await _moderator.EnsureImageAllowedAsync(photo, photoType);
+
         var before = (user.Name, user.DisplayName, user.AvatarColor, user.PhotoId);
 
         user.Name = request.Name.Trim();
@@ -183,6 +191,16 @@ public class AuthService
         if (before != (user.Name, user.DisplayName, user.AvatarColor, user.PhotoId)) await NotifyWhoSeesAsync(userId);
 
         return UserResponse.From(user);
+    }
+
+    // tira a foto e avisa quem vê a pessoa em alguma lista (usado pelo painel)
+    public async Task RemovePhotoAsync(User user)
+    {
+        user.PhotoId = null;
+        user.Photo = null;
+        user.PhotoType = null;
+        await _db.SaveChangesAsync();
+        await NotifyWhoSeesAsync(user.Id);
     }
 
     // a foto de alguém, pelo id sorteado
@@ -260,10 +278,14 @@ public class AuthService
 
         if (user is null)
         {
+            var name = AuthRules.NameFromGoogle(googleName, email);
+            // aqui não dá pra pedir outro: fica o do e-mail, e a pessoa troca no perfil
+            if (ModerationRules.RefusesName(await _moderator.CheckTextAsync(name))) name = AuthRules.NameFromGoogle(null, email);
+
             // o aviso dos termos aparece embaixo do botão do Google
             user = new User
             {
-                Name = AuthRules.NameFromGoogle(googleName, email),
+                Name = name,
                 Email = email,
                 EmailConfirmedAt = DateTime.UtcNow,
                 TermsVersion = LegalRules.TermsVersion,
@@ -389,6 +411,13 @@ public class AuthService
     }
 
     // ---------- ajudantes (private: só esta classe usa) ----------
+
+    private async Task EnsureNameAllowedAsync(params string?[] names)
+    {
+        var result = await _moderator.CheckTextAsync(names);
+        if (ModerationRules.RefusesName(result))
+            throw new BadRequestException($"Esse nome não é permitido: {ModerationRules.Reason(result)}. Escolha outro.");
+    }
 
     // Dois cadastros iguais ao mesmo tempo passam os dois pela consulta; quem
     // decide é o índice único do banco, e o segundo recebe a mesma mensagem.

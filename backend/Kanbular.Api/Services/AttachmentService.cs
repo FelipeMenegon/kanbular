@@ -17,14 +17,17 @@ public class AttachmentService
     private readonly AppDbContext _db;
     private readonly IBoardNotifier _notifier;
     private readonly ActivityService _activities;
+    private readonly ContentModerator _moderator;
     private readonly ILogger<AttachmentService> _logger;
 
     public AttachmentService(
-        AppDbContext db, IBoardNotifier notifier, ActivityService activities, ILogger<AttachmentService> logger)
+        AppDbContext db, IBoardNotifier notifier, ActivityService activities, ContentModerator moderator,
+        ILogger<AttachmentService> logger)
     {
         _db = db;
         _notifier = notifier;
         _activities = activities;
+        _moderator = moderator;
         _logger = logger;
     }
 
@@ -45,8 +48,12 @@ public class AttachmentService
     // um arquivo por chamada, na lista de anexos da task
     public async Task<AttachmentResponse> UploadAsync(int userId, int taskId, IFormFile file)
     {
-        // lê o arquivo antes de travar o quadro: um envio lento não segura os outros
+        // quem não pode anexar aqui para antes: a imagem dela nem vai pra OpenAI
+        await FindEditableTaskAsync(userId, taskId);
+
+        // lê e confere o arquivo antes de travar o quadro: um envio lento não segura os outros
         var attachment = await ReadAsync(userId, file);
+        await EnsureAllowedAsync(attachment);
         attachment.TaskId = taskId;
 
         // com o quadro travado, os envios entram um de cada vez: 20 juntos não furam o limite
@@ -80,6 +87,7 @@ public class AttachmentService
         var attachment = await ReadAsync(userId, file);
         if (!AttachmentRules.IsImage(attachment.ContentType))
             throw new BadRequestException("Só imagens podem ir na descrição.");
+        await EnsureAllowedAsync(attachment);
         attachment.Inline = true;
 
         await InlineImages.DeleteAbandonedAsync(_db);
@@ -162,6 +170,11 @@ public class AttachmentService
             Data = data,
         };
     }
+
+    // só imagem: a OpenAI não abre PDF nem Word
+    private Task EnsureAllowedAsync(TaskAttachment attachment) => AttachmentRules.IsImage(attachment.ContentType)
+        ? _moderator.EnsureImageAllowedAsync(attachment.Data, attachment.ContentType)
+        : Task.CompletedTask;
 
     // cabe no espaço da pessoa? Precisa de uma transação aberta (ver PersonLock)
     private async Task EnsureRoomAsync(int userId, long size)

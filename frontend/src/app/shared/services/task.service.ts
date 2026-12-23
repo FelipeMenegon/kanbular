@@ -5,10 +5,11 @@ import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { Task } from '../models/task';
 import { TaskFields, TaskJson, parseTask } from '../models/board-state';
 import { ToastService } from './toast.service';
-import { AttachmentService } from './attachment.service';
+import { AttachmentService, uploadErrorMessage } from './attachment.service';
 import { ProjectService } from './project.service';
 import { AuthService } from './auth.service';
 import { BoardService } from './board.service';
+import { filesErrorMessage } from '../utils/attachments';
 import { matchesTask } from '../utils/search';
 
 // O que as telas fazem com as tasks: criar, salvar, buscar e abrir os modais.
@@ -117,13 +118,8 @@ export class TaskService {
   }
 
   openModal() {
-    const project = this.projects.active();
-    if (project?.tasksLocked) {
-      this.toast.error(
-        project.role === 'owner'
-          ? 'Destrave o projeto para criar tarefas'
-          : 'Este projeto está travado: só o dono pode destravar',
-      );
+    if (this.projects.active()?.tasksLocked) {
+      this.toast.error('Este projeto veio de um template que não permite criar tarefas');
       return;
     }
     if (!this.newTaskColumn() && this.projects.active()) {
@@ -173,20 +169,14 @@ export class TaskService {
         concatMap((file) =>
           this.attachments.upload(taskId, file).pipe(
             map(() => null),
-            catchError(() => of(file.name)), // um arquivo com erro não impede os outros
+            catchError((error) => of(uploadErrorMessage(file, error))), // um arquivo com erro não impede os outros
           ),
         ),
         toArray(),
       )
       .subscribe((results) => {
-        const failed = results.filter((name): name is string => name !== null);
-        if (!failed.length) return;
-
-        this.toast.error(
-          failed.length === 1
-            ? `Não foi possível anexar "${failed[0]}"`
-            : `Não foi possível anexar ${failed.length} arquivos`,
-        );
+        const errors = results.filter((message): message is string => message !== null);
+        if (errors.length) this.toast.error(filesErrorMessage(errors));
       });
   }
 

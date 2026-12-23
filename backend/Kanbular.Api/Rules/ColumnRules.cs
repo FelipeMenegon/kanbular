@@ -38,6 +38,6 @@ public static class ColumnRules
         if (string.IsNullOrWhiteSpace(name)) return "O nome da coluna é obrigatório.";
         if (name.Trim().Length > MaxNameLength) return $"O nome pode ter até {MaxNameLength} caracteres.";
         if (!Colors.Contains(color)) return "Cor inválida.";
-        return null;
+        return ProfanityRules.Validate(name, "no nome da coluna");
     }
 }

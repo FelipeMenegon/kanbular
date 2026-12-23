@@ -138,6 +138,11 @@ label {
     flex-basis: 100%;
   }
 
+  // o nome fica ao lado da foto, na mesma linha
+  app-avatar + .who {
+    flex-basis: calc(100% - 48px);
+  }
+
   .meta {
     flex: 1;
     width: auto;

@@ -86,6 +86,13 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("users/{id:int}/photo")]
+    public async Task<IActionResult> RemovePhoto(int id)
+    {
+        await _admin.RemovePhotoAsync(id);
+        return NoContent();
+    }
+
     [HttpDelete("users/{id:int}")]
     public async Task<IActionResult> DeleteUser(int id)
     {

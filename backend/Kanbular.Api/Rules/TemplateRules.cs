@@ -28,7 +28,11 @@ public static partial class TemplateRules
     // motivos de denúncia (os textos ficam no front: shared/models/template.ts)
     public const string OtherReason = "other";
     public static readonly string[] ReportReasons =
-        ["spam", "offensive", "illegal", "copyright", "privacy", OtherReason];
+        ["spam", "offensive", "sexual", "illegal", "copyright", "privacy", OtherReason];
+
+    // a denúncia que o próprio filtro abre quando fica em dúvida (ver ContentModerator).
+    // Fora da lista acima: ninguém pode mandar esta
+    public const string AutomaticReason = "automatic";
 
     // ordem da grade
     public const string SortPopular = "popular";
@@ -43,6 +47,10 @@ public static partial class TemplateRules
         if (string.IsNullOrWhiteSpace(request.Summary)) return "Conte em poucas palavras para que serve o template.";
         if (request.Summary.Trim().Length > MaxSummaryLength)
             return $"O resumo pode ter até {MaxSummaryLength} caracteres.";
+        if ((SpamRules.ValidateNoAds(request.Title, "no título")
+                ?? SpamRules.ValidateNoAds(request.Summary, "no resumo")
+                ?? ProfanityRules.Validate(request.Title, "no título")
+                ?? ProfanityRules.Validate(request.Summary, "no resumo")) is { } textError) return textError;
         if (!Categories.Contains(request.Category)) return "Categoria inválida.";
         if (!ProjectRules.Colors.Contains(request.Color)) return "Cor inválida.";
         if (!ProjectRules.Styles.Contains(request.Style)) return "Estilo inválido.";
@@ -64,6 +72,7 @@ public static partial class TemplateRules
                 if (TaskRules.Validate(task.Title ?? "", task.Priority ?? "") is { } taskError) return taskError;
                 if ((task.Description ?? "").Length > MaxDescriptionLength)
                     return $"A descrição da tarefa pode ter até {MaxDescriptionLength} caracteres.";
+                if (ProfanityRules.Validate(task.Description, "na descrição da tarefa") is { } wordError) return wordError;
             }
         }
 
@@ -74,7 +83,7 @@ public static partial class TemplateRules
     {
         if (string.IsNullOrWhiteSpace(text)) return "Escreva um comentário.";
         if (text.Trim().Length > MaxCommentLength) return $"O comentário pode ter até {MaxCommentLength} caracteres.";
-        return null;
+        return SpamRules.ValidateNoAds(text, "nos comentários") ?? ProfanityRules.Validate(text, "nos comentários");
     }
 
     public static string? ValidateReport(string? reason, string? details)

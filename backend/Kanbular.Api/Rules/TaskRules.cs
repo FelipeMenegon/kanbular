@@ -50,14 +50,18 @@ public static class TaskRules
             return "O item da checklist não pode ficar vazio.";
         if (checklist is not null && checklist.Any(i => i.Text.Trim().Length > MaxChecklistTextLength))
             return $"O item da checklist pode ter até {MaxChecklistTextLength} caracteres.";
-        return null;
+
+        return ProfanityRules.Validate(title, "no título da tarefa")
+            ?? ProfanityRules.Validate(description, "na descrição da tarefa")
+            ?? ProfanityRules.Validate(string.Join('\n', labels ?? []), "nas etiquetas")
+            ?? ProfanityRules.Validate(string.Join('\n', checklist?.Select(i => i.Text) ?? []), "na checklist");
     }
 
     public static string? ValidateComment(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return "Escreva um comentário.";
         if (text.Trim().Length > MaxCommentLength) return $"O comentário pode ter até {MaxCommentLength} caracteres.";
-        return null;
+        return ProfanityRules.Validate(text, "nos comentários da tarefa");
     }
 
     // " Casa ", "casa" e "CASA" são a mesma etiqueta: fica a primeira

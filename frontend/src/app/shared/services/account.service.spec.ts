@@ -1,7 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AccountService } from './account.service';
-import { AuthService, ProfileUpdate, SessionUser } from './auth.service';
+import { AuthService, ProfileUpdate, SessionUser, accountErrorMessage } from './auth.service';
+import { ToastService } from './toast.service';
 
 const PHOTO = 'data:image/webp;base64,UklGRg==';
 const ANA: SessionUser = {
@@ -60,6 +62,24 @@ describe('AccountService', () => {
 
     service.save({ ...service.account(), photo: null });
     expect(updateProfile.mock.lastCall![0].photo).toBe('');
+  });
+
+  it('says why the API refused and goes back to what was saved', async () => {
+    const service = create(ANA);
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'error');
+    const detail = 'Palavrões não são permitidos no nome.';
+    updateProfile.mockRejectedValue(new HttpErrorResponse({ status: 400, error: { detail } }));
+
+    expect(await service.save({ ...service.account(), name: 'Porra' })).toBe(false);
+
+    expect(toast).toHaveBeenCalledWith(detail);
+    expect(service.account().name).toBe('Ana Souza');
+  });
+
+  it('keeps the reason of any refusal, not only of a 400', () => {
+    const error = new HttpErrorResponse({ status: 413, error: { detail: 'O que você enviou é grande demais.' } });
+    expect(accountErrorMessage(error)).toBe('O que você enviou é grande demais.');
+    expect(accountErrorMessage(new HttpErrorResponse({ status: 403 }))).toBe('Algo deu errado. Tente de novo.');
   });
 
   it('uploads once the avatar that used to live in the browser', async () => {

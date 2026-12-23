@@ -22,11 +22,12 @@ public static class TestServices
         return new TaskService(db, notifier, new ActivityService(db, notifier), NullLogger<TaskService>.Instance);
     }
 
-    public static TemplateService Templates(this TestDatabase database)
+    // openAi null = filtro desligado (sem chave), como em desenvolvimento
+    public static TemplateService Templates(this TestDatabase database, FakeModeration? openAi = null)
     {
         var db = database.CreateContext();
         var projects = new ProjectService(db, new FakeNotifier(), NullLogger<ProjectService>.Instance);
-        return new TemplateService(db, projects, NullLogger<TemplateService>.Instance);
+        return new TemplateService(db, projects, ModeratorOf(openAi), NullLogger<TemplateService>.Instance);
     }
 
     public static ProjectInviteService Invites(this TestDatabase database, IBoardNotifier? notifier = null) =>
@@ -38,17 +39,20 @@ public static class TestServices
     public static ActivityService Activities(this TestDatabase database, IBoardNotifier? notifier = null) =>
         new(database.CreateContext(), notifier ?? new FakeNotifier());
 
-    public static AttachmentService Attachments(this TestDatabase database)
+    public static AttachmentService Attachments(this TestDatabase database, FakeModeration? openAi = null)
     {
         var db = database.CreateContext();
         var notifier = new FakeNotifier();
         return new AttachmentService(
-            db, notifier, new ActivityService(db, notifier), NullLogger<AttachmentService>.Instance);
+            db, notifier, new ActivityService(db, notifier), ModeratorOf(openAi), NullLogger<AttachmentService>.Instance);
     }
 
-    public static AuthService Auth(this TestDatabase database) =>
+    public static AuthService Auth(this TestDatabase database, FakeModeration? openAi = null) =>
         new(database.CreateContext(), new PasswordHasher<User>(), new FakeNotifier(), new PresenceTracker(),
-            new LoginAttempts(TimeProvider.System), NullLogger<AuthService>.Instance);
+            new LoginAttempts(TimeProvider.System), ModeratorOf(openAi), NullLogger<AuthService>.Instance);
+
+    private static ContentModerator ModeratorOf(FakeModeration? openAi) =>
+        openAi?.Moderator() ?? new FakeModeration().Moderator(key: null);
 
     public static CommentService Comments(this TestDatabase database, IBoardNotifier? notifier = null)
     {

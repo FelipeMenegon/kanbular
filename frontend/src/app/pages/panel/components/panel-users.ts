@@ -1,14 +1,15 @@
 import { Component, inject, output, signal } from '@angular/core';
+import { Avatar } from '../../../shared/components/avatar/avatar';
 import { ToastService } from '../../../shared/services/toast.service';
 import { PagedList } from '../paged-list';
 import { PanelService, PanelUser, formatDate, panelErrorMessage, plural } from '../panel.service';
 import { Dialog } from '../../../shared/components/dialog/dialog';
 
-type DialogKind = 'edit' | 'password' | 'sessions' | 'block' | 'delete';
+type DialogKind = 'edit' | 'password' | 'sessions' | 'photo' | 'block' | 'delete';
 
 @Component({
   selector: 'app-panel-users',
-  imports: [Dialog],
+  imports: [Avatar, Dialog],
   templateUrl: './panel-users.html',
   styleUrl: './panel-users.scss',
 })
@@ -51,6 +52,10 @@ export class PanelUsers {
 
   protected endSessions(user: PanelUser) {
     return this.run('Pessoa desconectada', () => this.panel.endSessions(user.id));
+  }
+
+  protected removePhoto(user: PanelUser) {
+    return this.run('Foto removida', () => this.panel.removePhoto(user.id));
   }
 
   protected toggleBlock(user: PanelUser) {

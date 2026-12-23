@@ -96,7 +96,8 @@ Em produção ela **não sobe** se faltar uma destas configurações (e diz qual
 | `DataProtection__KeysPath`   | pasta fixa das chaves dos cookies; sem ela, cada publicação deslogaria todo mundo |
 
 Opcionais: `Alerts__WebhookUrl` (webhook do Discord ou do Slack que recebe os erros
-inesperados), `Authentication__Google__ClientId` e `Authentication__Google__ClientSecret`.
+inesperados), `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` e
+`Moderation__OpenAiKey` (o filtro de conteúdo).
 
 `https://SEU-DOMINIO/api/health` responde 200 quando a API e o banco estão de pé. Vale
 apontar um serviço de monitoramento para lá: ele avisa quando o servidor inteiro cai, o
@@ -140,14 +141,43 @@ Para ninguém encher o banco sozinho. Ficam em `backend/Kanbular.Api/Rules`.
 | Descrição da tarefa           | 20.000 letras                    |
 | Comentários                   | 500 por tarefa                   |
 | Templates publicados          | 50 por pessoa                    |
+| Templates por dia             | 10 (3 nos primeiros 3 dias)      |
+| Comentários no Marketplace    | 50 por dia (10 nos primeiros 3 dias) |
 | Mudanças (criar, editar etc.) | 240 por minuto por pessoa        |
 | Leituras                      | 600 por minuto por pessoa        |
 | Conexão ao vivo               | 300 avisos por minuto, 30 abas   |
 | Baixar meus dados             | 5 por hora por pessoa            |
 | Senha errada                  | 10 em 15 minutos fazem esperar   |
 
+Contra spam, comentários, nomes e o título e o resumo dos templates não aceitam links,
+e-mails, telefones nem "chama no zap", e o mesmo comentário não pode ser repetido (`SpamRules.cs`). Palavrões são recusados em nomes, templates, comentários e tarefas
+(`ProfanityRules.cs`).
+
 O limite de senha errada vale para quem está errando: um navegador que já entrou na
 conta tem uma contagem só dele, então um estranho não consegue trancar a dona para fora.
+
+## Filtro de conteúdo
+
+Confere templates e comentários do Marketplace, nomes, fotos de perfil e as imagens das
+tarefas. Quem avalia é a API de moderação da OpenAI, que é de graça. O texto dos projetos
+nunca é enviado: nele, nos nomes, templates e comentários, uma lista nossa procura palavrões
+(`ProfanityRules.cs`). PDF e Word não são conferidos.
+
+Para ligar, crie uma chave em platform.openai.com e coloque em `OPENAI_API_KEY` no `.env`
+do servidor. No seu computador, rode em `backend/Kanbular.Api`:
+
+```bash
+dotnet user-secrets set "Moderation:OpenAiKey" "SUA_CHAVE"
+```
+
+| Resultado             | Template e comentário                  | Nome      | Foto e imagem de tarefa |
+| --------------------- | -------------------------------------- | --------- | ---------------------- |
+| Claramente pesado     | Recusado                               | Recusado  | Recusada               |
+| Em dúvida             | Publicado, e entra nas denúncias       | Recusado, menos se for "sexual" | Recusada |
+| A OpenAI não respondeu | Publicado, e entra nas denúncias      | Aceito    | Pede para tentar depois |
+
+Recusa à toa ou deixa passar? Os limites ficam em `ModerationRules.cs`. O que já estava no
+site antes de ligar o filtro não é conferido.
 
 ## Mudar os Termos de Uso
 

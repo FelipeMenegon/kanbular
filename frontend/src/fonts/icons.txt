@@ -67,6 +67,7 @@ group_add
 handshake
 height
 help
+hide_image
 home
 host
 hourglass_bottom
@@ -81,7 +82,6 @@ keyboard
 keyboard_double_arrow_left
 keyboard_double_arrow_up
 label
-leaderboard
 left_panel_close
 left_panel_open
 light
@@ -135,7 +135,6 @@ science
 script
 search
 search_off
-select
 self_improvement
 send
 settings

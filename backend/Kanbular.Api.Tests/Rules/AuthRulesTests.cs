@@ -54,9 +54,24 @@ public class AuthRulesTests
     }
 
     [Theory]
+    [InlineData("Porra", null, null, null)]
+    [InlineData("Ana", "Porra", null, null)]
+    [InlineData("Ana", null, "porra", null)]
+    [InlineData("Ana", null, null, "Chefe da porra toda")]
+    public void No_profile_field_accepts_swear_words(string name, string? displayName, string? pronouns, string? jobTitle)
+    {
+        Assert.StartsWith("Palavrões não são permitidos", AuthRules.ValidateProfile(name, displayName, pronouns, jobTitle));
+        Assert.Null(AuthRules.ValidateProfile("Ana", "Aninha", "ela/dela", "Dev"));
+    }
+
+    [Theory]
     [InlineData("Ana Souza", "ana@x.com", "Ana Souza")]
     [InlineData(null, "ana.souza@x.com", "ana.souza")]
     [InlineData("   ", "bia@x.com", "bia")]
+    [InlineData("Ganhe em loja.com", "bia@x.com", "bia")]
+    [InlineData("Chama no zap", "bia@x.com", "bia")]
+    [InlineData("Merda", "bia@x.com", "bia")]
+    [InlineData("Merda", "puta@x.com", "Usuário")]
     public void A_google_account_gets_a_name(string? googleName, string email, string expected)
     {
         Assert.Equal(expected, AuthRules.NameFromGoogle(googleName, email));

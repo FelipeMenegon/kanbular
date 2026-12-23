@@ -1,5 +1,9 @@
 @use 'panel-list';
 
+.photo {
+  justify-self: center;
+}
+
 .new-password {
   display: flex;
   align-items: center;

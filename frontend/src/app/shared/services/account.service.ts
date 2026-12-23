@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PROJECT_COLORS, ProjectColor } from '../models/project';
-import { AuthService, ProfileUpdate, SessionUser } from './auth.service';
+import { AuthService, ProfileUpdate, SessionUser, accountErrorMessage } from './auth.service';
 import { ToastService } from './toast.service';
 
 // Perfil de quem está logado. Vem da sessão (a API, no /me) e volta pra API ao
@@ -69,9 +69,10 @@ export class AccountService {
     });
   }
 
-  save(account: Account) {
+  // false = a API recusou (o motivo já apareceu na tela)
+  async save(account: Account): Promise<boolean> {
     const user = this.auth.user();
-    if (!user) return;
+    if (!user) return false;
 
     const clean: Account = {
       ...account,
@@ -83,11 +84,15 @@ export class AccountService {
     };
     this.account.set(clean);
 
-    this.auth.updateProfile(changesOf(clean, user)).catch(() => {
-      this.toast.error('Não foi possível salvar seus dados. Tente de novo.');
+    try {
+      await this.auth.updateProfile(changesOf(clean, user));
+      return true;
+    } catch (error) {
+      this.toast.error(accountErrorMessage(error));
       // volta pro que a API tem
       this.account.set(fromSession(user));
-    });
+      return false;
+    }
   }
 
   // conta excluída: apaga o que tiver sobrado neste navegador

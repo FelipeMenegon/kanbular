@@ -12,6 +12,7 @@ import {
   ACCEPT_ATTRIBUTE,
   MAX_FILES_PER_TASK,
   MAX_FILE_SIZE,
+  filesErrorMessage,
   formatSize,
   isImage,
   validateFile,
@@ -161,7 +162,6 @@ export class Modaltask implements AfterViewInit, OnDestroy {
 
     if (accepted.length) this.files.update((files) => [...files, ...accepted]);
 
-    if (errors.length === 1) this.toast.error(errors[0]);
-    else if (errors.length > 1) this.toast.error(`${errors.length} arquivos não foram anexados`);
+    if (errors.length) this.toast.error(filesErrorMessage(errors));
   }
 }

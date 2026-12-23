@@ -110,11 +110,19 @@ export const PRIORITIES: { value: Task['priority']; label: string }[] = [
   { value: 'high', label: 'Alta' },
 ];
 
-export type ReportReason = 'spam' | 'offensive' | 'illegal' | 'copyright' | 'privacy' | 'other';
+export type ReportReason =
+  | 'spam'
+  | 'offensive'
+  | 'sexual'
+  | 'illegal'
+  | 'copyright'
+  | 'privacy'
+  | 'other';
 
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
   { value: 'spam', label: 'É propaganda ou spam' },
   { value: 'offensive', label: 'É ofensivo ou discriminatório' },
+  { value: 'sexual', label: 'Tem conteúdo sexual' },
   { value: 'illegal', label: 'Incentiva algo ilegal ou perigoso' },
   { value: 'copyright', label: 'Copia o trabalho de outra pessoa' },
   { value: 'privacy', label: 'Mostra dados pessoais de alguém' },

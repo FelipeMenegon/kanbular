@@ -17,6 +17,6 @@ public static class ProjectRules
         if (name.Trim().Length > MaxNameLength) return $"O nome pode ter até {MaxNameLength} caracteres.";
         if (!Colors.Contains(color)) return "Cor inválida.";
         if (!Styles.Contains(style)) return "Estilo inválido.";
-        return null;
+        return ProfanityRules.Validate(name, "no nome do projeto");
     }
 }

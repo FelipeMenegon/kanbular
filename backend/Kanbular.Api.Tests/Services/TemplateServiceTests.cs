@@ -1,6 +1,7 @@
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Errors;
+using Kanbular.Api.Rules;
 using Kanbular.Api.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 
@@ -263,7 +264,8 @@ public class TemplateServiceTests
     {
         var (database, ana, _) = await StartAsync();
         using var __ = database;
-        for (var i = 0; i < 25; i++) await PublishAsync(database, ana);
+        // uma pessoa por template: há um limite por dia (SpamRules)
+        for (var i = 0; i < 25; i++) await PublishAsync(database, await database.AddUserAsync($"p{i}@kanbular.dev"));
 
         var first = await database.Templates().ListAsync(ana);
         var second = await database.Templates().ListAsync(ana, page: 1);
@@ -297,6 +299,57 @@ public class TemplateServiceTests
         await database.Templates().DeleteCommentAsync(bia, id, first.Id);
         await database.Templates().DeleteCommentAsync(ana, id, second.Id);
         Assert.Empty(await database.Templates().ListCommentsAsync(ana, id));
+    }
+
+    // ---------- anti-spam ----------
+
+    private static async Task AgeAccountAsync(TestDatabase database, int userId)
+    {
+        using var db = database.CreateContext();
+        var created = DateTime.UtcNow - SpamRules.NewAccountAge;
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.CreatedAt, created));
+    }
+
+    [Fact]
+    public async Task The_same_comment_is_refused_in_the_same_template_and_after_three_templates()
+    {
+        var (database, ana, bia) = await StartAsync();
+        using var _ = database;
+        await AgeAccountAsync(database, ana);
+        var ids = new List<int>();
+        for (var i = 0; i < 4; i++) ids.Add(await PublishAsync(database, ana));
+
+        await database.Templates().AddCommentAsync(bia, ids[0], "Adorei!");
+        await Assert.ThrowsAsync<BadRequestException>(() => database.Templates().AddCommentAsync(bia, ids[0], " ADOREI "));
+        await database.Templates().AddCommentAsync(ana, ids[0], "Adorei!"); // outra pessoa pode
+
+        await database.Templates().AddCommentAsync(bia, ids[1], "Adorei!");
+        await database.Templates().AddCommentAsync(bia, ids[2], "Adorei!");
+        await Assert.ThrowsAsync<BadRequestException>(() => database.Templates().AddCommentAsync(bia, ids[3], "Adorei!"));
+        await database.Templates().AddCommentAsync(bia, ids[3], "Muito útil");
+    }
+
+    [Fact]
+    public async Task A_new_account_publishes_and_comments_less_per_day()
+    {
+        var (database, ana, bia) = await StartAsync();
+        using var _ = database;
+        for (var i = 0; i < SpamRules.MaxTemplatesPerDayNewAccount; i++) await PublishAsync(database, ana);
+        await Assert.ThrowsAsync<BadRequestException>(() => PublishAsync(database, ana));
+        await AgeAccountAsync(database, ana);
+        var id = await PublishAsync(database, ana);
+
+        for (var i = 0; i < SpamRules.MaxCommentsPerDayNewAccount; i++)
+            await database.Templates().AddCommentAsync(bia, id, $"Dica {i}");
+        await Assert.ThrowsAsync<BadRequestException>(() => database.Templates().AddCommentAsync(bia, id, "Mais uma"));
+
+        // no dia seguinte volta a poder
+        using (var db = database.CreateContext())
+        {
+            var yesterday = DateTime.UtcNow.AddHours(-25);
+            await db.TemplateComments.ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedAt, yesterday));
+        }
+        await database.Templates().AddCommentAsync(bia, id, "Mais uma");
     }
 
     [Fact]

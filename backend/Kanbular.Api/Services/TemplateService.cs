@@ -19,10 +19,13 @@ public class TemplateService
 
     private readonly AppDbContext _db;
     private readonly ProjectService _projects;
+    private readonly ContentModerator _moderator;
     private readonly ILogger<TemplateService> _logger;
 
-    public TemplateService(AppDbContext db, ProjectService projects, ILogger<TemplateService> logger)
+    public TemplateService(
+        AppDbContext db, ProjectService projects, ContentModerator moderator, ILogger<TemplateService> logger)
     {
+        _moderator = moderator;
         _db = db;
         _projects = projects;
         _logger = logger;
@@ -92,6 +95,8 @@ public class TemplateService
     {
         if (TemplateRules.Validate(request) is { } error) throw new BadRequestException(error);
 
+        var checkedBy = await CheckAsync("O template", TextsOf(request));
+
         var template = new Template { OwnerId = userId };
         Fill(template, request);
 
@@ -100,9 +105,11 @@ public class TemplateService
             await _db.LockPersonAsync(userId);
             if (await _db.Templates.CountAsync(t => t.OwnerId == userId) >= TemplateRules.MaxPerPerson)
                 throw new BadRequestException($"Você pode publicar até {TemplateRules.MaxPerPerson} templates.");
+            await EnsureCanPublishTodayAsync(userId);
 
             _db.Templates.Add(template);
             await _db.SaveChangesAsync();
+            await QueueReviewAsync(checkedBy, template.Id);
             await transaction.CommitAsync();
         }
 
@@ -116,12 +123,19 @@ public class TemplateService
         var template = await WithBoard(_db.Templates).FirstOrDefaultAsync(t => t.Id == id && t.OwnerId == userId)
             ?? throw new NotFoundException(TemplateNotFound);
         if (TemplateRules.Validate(request) is { } error) throw new BadRequestException(error);
+        var checkedBy = await CheckAsync("O template", TextsOf(request));
 
         // Limpar a lista apaga as colunas antigas (e as tarefas delas) no SaveChanges,
         // na mesma transação em que as novas entram
         template.Columns.Clear();
         Fill(template, request);
         template.UpdatedAt = DateTime.UtcNow;
+
+        // o que o filtro achou da versão anterior não vale mais
+        _db.TemplateReports.RemoveRange(await _db.TemplateReports
+            .Where(r => r.TemplateId == id && r.CommentId == null && r.Reason == TemplateRules.AutomaticReason)
+            .ToListAsync());
+        await QueueReviewAsync(checkedBy, id);
         await _db.SaveChangesAsync();
 
         return await GetAsync(userId, id);
@@ -189,7 +203,7 @@ public class TemplateService
     // ---------- usar e curtir ----------
 
     // Cria a cópia em "Meus Projetos". Se o criador não deixa criar tarefas, ela
-    // nasce travada (menos pra ele mesmo) e o dono da cópia pode destravar.
+    // nasce travada (menos pra ele mesmo).
     public async Task<ProjectResponse> UseAsync(int userId, int id)
     {
         var template = await WithBoard(Visible.AsNoTracking()).FirstOrDefaultAsync(t => t.Id == id)
@@ -278,9 +292,18 @@ public class TemplateService
         await EnsureVisibleAsync(id);
         if (TemplateRules.ValidateComment(text) is { } error) throw new BadRequestException(error);
 
+        var checkedBy = await CheckAsync("O comentário", [text]);
+
         var comment = new TemplateComment { TemplateId = id, AuthorId = userId, Text = text.Trim() };
-        _db.TemplateComments.Add(comment);
-        await _db.SaveChangesAsync();
+        await using (var transaction = await _db.Database.BeginTransactionAsync())
+        {
+            await _db.LockPersonAsync(userId);
+            await EnsureNotSpamAsync(comment);
+            _db.TemplateComments.Add(comment);
+            await _db.SaveChangesAsync();
+            await QueueReviewAsync(checkedBy, id, comment.Id);
+            await transaction.CommitAsync();
+        }
 
         return (await ToCommentsAsync(userId, _db.TemplateComments.Where(c => c.Id == comment.Id))).Single();
     }
@@ -293,6 +316,74 @@ public class TemplateService
             .ExecuteDeleteAsync();
         if (deleted == 0) throw new NotFoundException("Comentário não encontrado.");
     }
+
+    // ---------- filtro de conteúdo (ver ContentModerator) ----------
+
+    // Antes de abrir a transação: a resposta vem de fora e pode demorar.
+    // what: "O template", o começo da mensagem de recusa
+    private async Task<ModerationResult> CheckAsync(string what, IEnumerable<string> texts)
+    {
+        var result = await _moderator.CheckTextAsync(texts);
+        if (result.Verdict == Verdict.Refused)
+            throw new BadRequestException($"{what} não foi publicado: {ModerationRules.Reason(result)}.");
+        return result;
+    }
+
+    private static IEnumerable<string> TextsOf(SaveTemplateRequest request) =>
+        [
+            request.Title,
+            request.Summary,
+            .. request.Columns.SelectMany(c =>
+                c.Tasks.SelectMany(t => new[] { t.Title, TemplateRules.CleanDescription(t.Description) }).Prepend(c.Name)),
+        ];
+
+    // na dúvida, ou se o filtro não respondeu, vai pro ar e entra na fila de denúncias do painel
+    private async Task QueueReviewAsync(ModerationResult result, int templateId, int? commentId = null)
+    {
+        if (result.Verdict == Verdict.Clean) return;
+        _db.TemplateReports.Add(new TemplateReport
+        {
+            TemplateId = templateId,
+            CommentId = commentId,
+            Reason = TemplateRules.AutomaticReason,
+            Details = ModerationRules.Explain(result),
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    // ---------- anti-spam (ver SpamRules) ----------
+
+    // Os dois precisam de uma transação com a pessoa travada (ver PersonLock)
+    private async Task EnsureCanPublishTodayAsync(int userId)
+    {
+        var max = await IsNewAccountAsync(userId) ? SpamRules.MaxTemplatesPerDayNewAccount : SpamRules.MaxTemplatesPerDay;
+        var since = DateTime.UtcNow.AddDays(-1);
+        if (await _db.Templates.CountAsync(t => t.OwnerId == userId && t.CreatedAt >= since) >= max)
+            throw new BadRequestException($"Você já publicou {max} templates nas últimas 24 horas. Tente de novo mais tarde.");
+    }
+
+    private async Task EnsureNotSpamAsync(TemplateComment comment)
+    {
+        var since = DateTime.UtcNow.AddDays(-1);
+        var recent = await _db.TemplateComments
+            .Where(c => c.AuthorId == comment.AuthorId && c.CreatedAt >= since)
+            .Select(c => new { c.TemplateId, c.Text })
+            .ToListAsync();
+
+        var fingerprint = SpamRules.Fingerprint(comment.Text);
+        var same = recent.Where(c => SpamRules.Fingerprint(c.Text) == fingerprint).ToList();
+        if (same.Count >= SpamRules.MaxSameComment || same.Any(c => c.TemplateId == comment.TemplateId))
+            throw new BadRequestException("Você já fez esse comentário.");
+
+        var max = await IsNewAccountAsync(comment.AuthorId)
+            ? SpamRules.MaxCommentsPerDayNewAccount
+            : SpamRules.MaxCommentsPerDay;
+        if (recent.Count >= max)
+            throw new BadRequestException($"Você já fez {max} comentários nas últimas 24 horas. Tente de novo mais tarde.");
+    }
+
+    private async Task<bool> IsNewAccountAsync(int userId) => SpamRules.IsNewAccount(
+        await _db.Users.Where(u => u.Id == userId).Select(u => u.CreatedAt).FirstAsync(), DateTime.UtcNow);
 
     // ---------- ajudantes ----------
 

@@ -23,7 +23,7 @@ public static class AuthRules
     {
         if (string.IsNullOrWhiteSpace(name)) return "Nome é obrigatório";
         if (name.Trim().Length > NameMaxLength) return $"Nome pode ter no máximo {NameMaxLength} caracteres";
-        return null;
+        return SpamRules.ValidateNoAds(name, "no nome") ?? ProfanityRules.ValidateName(name, "no nome");
     }
 
     // devolve a mensagem de erro, ou null se estiver tudo certo
@@ -55,7 +55,7 @@ public static class AuthRules
     public static string? ValidateRegister(string? name, string? email, string? password) =>
         ValidateName(name) ?? ValidateEmail(email) ?? ValidatePassword(password);
 
-    // nome público, pronomes e cargo são opcionais: só o tamanho importa
+    // nome público, pronomes e cargo são opcionais
     public static string? ValidateProfile(string? name, string? displayName, string? pronouns, string? jobTitle)
     {
         if (ValidateName(name) is { } nameError) return nameError;
@@ -66,15 +66,18 @@ public static class AuthRules
         if (jobTitle?.Trim().Length > JobTitleMaxLength)
             return $"Cargo pode ter no máximo {JobTitleMaxLength} caracteres";
 
-        return null;
+        return SpamRules.ValidateNoAds(displayName, "no nome público")
+            ?? ProfanityRules.ValidateName(displayName, "no nome público")
+            ?? ProfanityRules.Validate(pronouns, "nos pronomes")
+            ?? ProfanityRules.Validate(jobTitle, "no cargo");
     }
 
     // nome da conta nova criada pelo Google: o nome que o Google mandou ou,
-    // se não veio, a parte do e-mail antes do @ (cortado no tamanho máximo)
+    // se não veio ou não pode, a parte do e-mail antes do @ (cortado no tamanho máximo)
     public static string NameFromGoogle(string? googleName, string email)
     {
-        var name = googleName?.Trim();
-        if (string.IsNullOrEmpty(name)) name = email.Split('@')[0];
+        var name = new[] { googleName?.Trim(), email.Split('@')[0], "Usuário" }.First(n =>
+            !string.IsNullOrEmpty(n) && SpamRules.ValidateNoAds(n, "") is null && ProfanityRules.ValidateName(n, "") is null)!;
         return TextRules.Cut(name, NameMaxLength);
     }
 }

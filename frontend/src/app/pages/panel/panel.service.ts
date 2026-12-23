@@ -3,6 +3,7 @@ import { Service, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PANEL_API } from '../../shared/config/api.config';
+import { PersonAvatar } from '../../shared/models/project';
 import { ReportReason } from '../../shared/models/template';
 
 // Painel de administração. O endereço dele é secreto e o repositório é público,
@@ -24,6 +25,7 @@ export interface PanelUser {
   id: number;
   name: string;
   email: string;
+  avatar: PersonAvatar;
   createdAt: string;
   lastSeenAt: string | null;
   blocked: boolean;
@@ -70,7 +72,7 @@ export interface PanelComment {
 export interface PanelReport {
   id: number;
   createdAt: string;
-  reason: ReportReason;
+  reason: ReportReason | 'automatic'; // automatic = o filtro de conteúdo ficou em dúvida
   details: string;
   reporter: string | null; // null = excluiu a conta
   templateId: number;
@@ -139,6 +141,7 @@ export class PanelService {
   setBlocked = (id: number, blocked: boolean) =>
     this.call('PUT', `/users/${id}/blocked`, { blocked });
   endSessions = (id: number) => this.call('DELETE', `/users/${id}/sessions`);
+  removePhoto = (id: number) => this.call('DELETE', `/users/${id}/photo`);
   deleteUser = (id: number) => this.call('DELETE', `/users/${id}`);
 
   projects = (search: string, page: number) =>

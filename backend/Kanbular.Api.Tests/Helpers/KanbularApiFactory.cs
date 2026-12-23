@@ -39,6 +39,9 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
         // qualquer chave serve: quem responde é o FakeCaptchaHandler abaixo
         builder.UseSetting("Captcha:SecretKey", "chave-de-teste");
 
+        // filtro de conteúdo desligado, mesmo que o computador tenha a chave: teste não chama a OpenAI
+        builder.UseSetting(ContentModerator.KeySetting, "");
+
         builder.ConfigureServices(services =>
         {
             // tira o PostgreSQL que o Program.cs registrou e põe o SQLite no lugar

@@ -151,16 +151,25 @@
           <strong>Marketplace.</strong> Ao publicar um template ou um comentário no Marketplace, você
           escolhe mostrar esse conteúdo, com seu nome público e seu avatar, a todas as pessoas que têm
           conta no Kanbular, e permite que elas copiem o template para os próprios projetos e o
-          modifiquem (inclusive destravar a própria cópia, se o template foi publicado sem permitir
-          tarefas novas). Você pode excluir seus templates e comentários quando quiser, mas as cópias que
+          modifiquem (se o template foi publicado sem permitir tarefas novas, na cópia só dá para mover
+          e editar as tarefas que vieram). Você pode excluir seus templates e comentários quando quiser, mas as cópias que
           outras pessoas já fizeram continuam com elas. Não publique ali informações pessoais ou
           confidenciais.
         </p>
         <p>
           Você declara que tem os direitos necessários sobre tudo que envia e assume total
-          responsabilidade por esse conteúdo. Não revisamos previamente o que os usuários publicam,
-          mas podemos remover conteúdo que viole estes Termos ou a lei, depois de uma denúncia ou
-          quando houver ordem judicial, conforme o Marco Civil da Internet (Lei nº 12.965/2014). Para
+          responsabilidade por esse conteúdo.
+        </p>
+        <p>
+          <strong>Filtro de conteúdo.</strong> Um filtro automático confere os templates e
+          comentários do Marketplace, os nomes, as fotos de perfil, as imagens anexadas nas tarefas e
+          os palavrões nos projetos, e pode recusar o que parecer violar estes Termos ou for spam. Ele pode errar: se recusou algo seu por engano, peça pelo
+          canal de contato que uma pessoa revise.
+        </p>
+        <p>
+          O filtro não pega tudo, e não revisamos previamente o restante do que os usuários publicam.
+          Podemos remover conteúdo que viole estes Termos ou a lei, depois de uma análise nossa, de
+          uma denúncia ou quando houver ordem judicial, conforme o Marco Civil da Internet (Lei nº 12.965/2014). Para
           denunciar, use o botão <strong>Denunciar</strong> do template ou do comentário no
           Marketplace ou o canal de <a routerLink="." fragment="contato" (click)="scrollTo('contato')">contato</a>.
           Quem publicou não fica sabendo quem denunciou.
@@ -211,7 +220,8 @@
           O Kanbular usa serviços de outras empresas para funcionar, como o
           <strong>login com o Google</strong> e o <strong>Cloudflare Turnstile</strong> (verificação
           contra robôs). Ao usar esses recursos, você também fica sujeito aos termos e às políticas de
-          privacidade dessas empresas, que não controlamos e pelas quais não respondemos.
+          privacidade dessas empresas, que não controlamos e pelas quais não respondemos. O filtro de
+          conteúdo usa a <strong>OpenAI</strong>; o que é enviado para ela está no item 15.1.
         </p>
       </section>
 
@@ -328,6 +338,15 @@
             depois de 180 dias.
           </li>
           <li>
+            <strong>Filtro de conteúdo:</strong> o texto dos templates e comentários que você publica
+            no Marketplace, seu nome, seu nome público, sua foto de perfil e as imagens que você
+            anexa ou cola nas tarefas são enviados à OpenAI quando você os salva, só para essa
+            conferência e sem o seu e-mail nem o número da sua conta. Segundo a OpenAI, eles não são
+            usados para treinar os modelos dela. Os textos dos seus projetos e tarefas e os outros
+            tipos de arquivo não são enviados: nos textos, procuramos palavrões no nosso próprio
+            servidor. Do que o filtro recusa, registramos só o motivo.
+          </li>
+          <li>
             <strong>Denúncias:</strong> o motivo e os detalhes que você escrever e quem denunciou.
             Só nós vemos, e a denúncia é apagada quando é resolvida.
           </li>
@@ -361,8 +380,9 @@
           </li>
         </ul>
         <p>
-          Não vendemos dados pessoais, não os usamos para publicidade e não fazemos decisões
-          automatizadas que afetem seus interesses.
+          Não vendemos dados pessoais e não os usamos para publicidade. A única decisão automatizada
+          sobre o que você publica é a do filtro de conteúdo, e você pode pedir que uma pessoa a
+          revise (art. 20 da LGPD) pelo canal de contato.
         </p>
 
         <h3>15.3 Com quem compartilhamos</h3>
@@ -370,8 +390,8 @@
         <ul>
           <li>
             <strong>Fornecedores que operam o serviço</strong> em nosso nome, como hospedagem,
-            banco de dados, Google (login) e Cloudflare (captcha), sujeitos a obrigações de
-            confidencialidade e segurança.
+            banco de dados, Google (login), Cloudflare (captcha) e OpenAI (filtro de conteúdo),
+            sujeitos a obrigações de confidencialidade e segurança.
           </li>
           <li><strong>Seus colaboradores</strong>, com o que você escolher compartilhar.</li>
           <li>

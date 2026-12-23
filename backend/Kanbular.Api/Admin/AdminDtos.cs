@@ -1,3 +1,5 @@
+using Kanbular.Api.Dtos;
+
 namespace Kanbular.Api.Admin;
 
 public record PanelStatus(bool SignedIn);
@@ -8,8 +10,9 @@ public record PanelSummary(int Users, int NewUsers, int ActiveUsers, int Blocked
 // uma página da lista, e quantos existem no total
 public record PanelPage<T>(List<T> Items, int Total);
 
+// Avatar: a foto aparece pros outros usuários, e é preciso ver pra moderar
 public record PanelUser(
-    int Id, string Name, string Email, DateTime CreatedAt, DateTime? LastSeenAt,
+    int Id, string Name, string Email, AvatarResponse Avatar, DateTime CreatedAt, DateTime? LastSeenAt,
     bool Blocked, bool HasPassword, int Projects, int Sessions, bool IsOwner);
 
 public record PanelProject(
