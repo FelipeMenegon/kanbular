@@ -54,8 +54,9 @@ A chave **do site** do captcha, que faz par com a secreta, vai em
 `frontend/src/app/shared/config/captcha.config.ts`. Trocar só uma das duas faz todo
 login ser recusado.
 
-Estas proteções só funcionam como cabeçalho, então quem entrega o site precisa mandar.
-No Nginx:
+As páginas já saem do `npm run build` com a Content Security Policy dentro do
+`index.html`. Estas proteções só funcionam como cabeçalho, então quem entrega o site
+precisa mandar. No Nginx:
 
 ```nginx
 add_header Content-Security-Policy "frame-ancestors 'none'" always;
