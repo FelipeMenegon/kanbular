@@ -1,0 +1,163 @@
+// os dois campos entram direto no espaçamento de quem usa
+:host {
+  display: contents;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  min-width: 0;
+  border: none;
+}
+
+.field-label {
+  padding: 0;
+  margin-bottom: 0;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Cores */
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 7px; // o legend não respeita o gap do fieldset
+}
+
+.swatch {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 44px;
+  height: 32px;
+
+  border-radius: 8px;
+  cursor: pointer;
+
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.2s ease;
+
+  // o radio fica invisível por cima da bolinha (continua acessível pelo teclado)
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    font-weight: 600;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 0.15s ease,
+      transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  // fundo claro no tracejado: o check usa a própria cor
+  &[data-style='dashed'] {
+    color: var(--project-solid);
+  }
+
+  &:has(input:checked) {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--accent-text);
+
+    .material-symbols-outlined {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--accent-ring),
+      0 0 0 6px var(--accent-text);
+  }
+}
+
+/* Estilo */
+
+.styles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 7px; // o legend não respeita o gap do fieldset
+}
+
+.style-option {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 8px 8px 10px;
+
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s;
+
+  // o radio fica invisível por cima da opção (continua acessível pelo teclado)
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
+
+  &:has(input:checked) {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-text);
+
+    .style-label {
+      color: var(--accent-strong-text);
+    }
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+.style-thumb {
+  width: 100%;
+  height: 40px;
+  border-radius: 7px;
+  transition: background 0.25s ease;
+}
+
+.style-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}

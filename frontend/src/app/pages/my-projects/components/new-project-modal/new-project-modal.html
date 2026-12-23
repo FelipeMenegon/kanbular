@@ -23,19 +23,11 @@
 
     <div class="modal-body">
       <!-- prévia de como o card vai ficar na grade -->
-      <div
-        class="preview project-cover"
-        [attr.data-color]="color()"
-        [attr.data-style]="style()"
-        aria-hidden="true"
-      >
-        <span class="preview-name">{{ name().trim() || 'Nome do projeto' }}</span>
-        <span class="preview-columns">
-          <span></span>
-          <span></span>
-          <span></span>
-        </span>
-      </div>
+      <app-cover-preview
+        [name]="name().trim() || 'Nome do projeto'"
+        [color]="color()"
+        [coverStyle]="style()"
+      />
 
       <label class="field">
         <span class="field-label">Nome do projeto</span>
@@ -51,55 +43,7 @@
         />
       </label>
 
-      <fieldset class="field">
-        <legend class="field-label">Cor</legend>
-
-        <div class="swatches">
-          @for (option of colors; track option.value) {
-            <label
-              class="swatch project-cover"
-              [attr.data-color]="option.value"
-              [attr.data-style]="style()"
-              [title]="option.label"
-            >
-              <input
-                type="radio"
-                name="color"
-                [value]="option.value"
-                [checked]="color() === option.value"
-                [attr.aria-label]="option.label"
-                (change)="color.set(option.value)"
-              />
-              <span class="material-symbols-outlined" aria-hidden="true">check</span>
-            </label>
-          }
-        </div>
-      </fieldset>
-
-      <fieldset class="field">
-        <legend class="field-label">Estilo</legend>
-
-        <div class="styles">
-          @for (option of styles; track option.value) {
-            <label class="style-option">
-              <input
-                type="radio"
-                name="style"
-                [value]="option.value"
-                [checked]="style() === option.value"
-                (change)="style.set(option.value)"
-              />
-              <span
-                class="style-thumb project-cover"
-                [attr.data-color]="color()"
-                [attr.data-style]="option.value"
-                aria-hidden="true"
-              ></span>
-              <span class="style-label">{{ option.label }}</span>
-            </label>
-          }
-        </div>
-      </fieldset>
+      <app-cover-picker [(color)]="color" [(coverStyle)]="style" />
     </div>
 
     <div class="modal-footer">

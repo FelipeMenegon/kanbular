@@ -1,11 +1,14 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { PROJECT_COLORS, PROJECT_STYLES, ProjectColor, ProjectStyle } from '../../../../shared/models/project';
+import { CoverPicker } from '../../../../shared/components/cover-picker/cover-picker';
+import { CoverPreview } from '../../../../shared/components/cover-preview/cover-preview';
+import { ProjectColor, ProjectStyle } from '../../../../shared/models/project';
 import { ProjectService } from '../../../../shared/services/project.service';
 
 const MAX_NAME_LENGTH = 60;
 
 @Component({
   selector: 'app-new-project-modal',
+  imports: [CoverPicker, CoverPreview],
   styleUrl: './new-project-modal.scss',
   templateUrl: './new-project-modal.html',
   host: {
@@ -16,8 +19,6 @@ export class NewProjectModal implements AfterViewInit {
   private projects = inject(ProjectService);
   private nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
 
-  readonly colors = PROJECT_COLORS;
-  readonly styles = PROJECT_STYLES;
   readonly maxLength = MAX_NAME_LENGTH;
 
   readonly name = signal('');
