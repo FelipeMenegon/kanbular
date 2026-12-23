@@ -72,3 +72,7 @@ public record SessionResponse(Guid Id, string UserAgent, DateTime CreatedAt, Dat
         session.LastSeenAt,
         session.Id == currentSessionId);
 }
+
+// login com Google (não vai pro front). PasswordRemoved: a conta tinha uma senha
+// criada antes de o e-mail ser provado, e ela deixou de valer
+public record GoogleLogin(UserResponse User, bool PasswordRemoved);

@@ -671,6 +671,9 @@ namespace Kanbular.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("EmailConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("JobTitle")
                         .IsRequired()
                         .HasMaxLength(80)

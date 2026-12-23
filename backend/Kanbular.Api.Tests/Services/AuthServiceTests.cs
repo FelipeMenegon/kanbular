@@ -95,7 +95,7 @@ public class AuthServiceTests
     public async Task A_google_account_can_create_its_first_password()
     {
         using var database = new TestDatabase();
-        var user = await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana");
+        var user = (await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana")).User;
         Assert.False(user.HasPassword);
 
         var updated = await CreateService(database).ChangePasswordAsync(user.Id, new ChangePasswordRequest(null, "nova123!"));
@@ -138,12 +138,58 @@ public class AuthServiceTests
             CreateService(database).LoginAsync(new LoginRequest("ana@gmail.com", "qualquer1!")));
     }
 
+    // alguém se cadastra com o e-mail da vítima e espera ela entrar pelo Google
+    [Fact]
+    public async Task Whoever_registered_with_someone_elses_email_loses_access_when_the_owner_arrives()
+    {
+        using var database = new TestDatabase();
+        var account = await CreateService(database).RegisterAsync(new RegisterRequest("Invasor", "ana@gmail.com", "senha1!"));
+        using (var db = database.CreateContext())
+        {
+            db.Sessions.Add(new UserSession { UserId = account.Id });
+            await db.SaveChangesAsync();
+        }
+
+        var login = await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana");
+
+        Assert.Equal((account.Id, true, false), (login.User.Id, login.PasswordRemoved, login.User.HasPassword));
+        await Assert.ThrowsAsync<UnauthorizedException>(() =>
+            CreateService(database).LoginAsync(new LoginRequest("ana@gmail.com", "senha1!")));
+        using var check = database.CreateContext();
+        Assert.False(await check.Sessions.AnyAsync());
+    }
+
+    [Fact]
+    public async Task A_password_created_after_the_email_was_proven_stays()
+    {
+        using var database = new TestDatabase();
+        var user = (await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana")).User;
+        await CreateService(database).ChangePasswordAsync(user.Id, new ChangePasswordRequest(null, "nova123!"));
+
+        var login = await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana");
+
+        Assert.False(login.PasswordRemoved);
+        await CreateService(database).LoginAsync(new LoginRequest("ana@gmail.com", "nova123!"));
+    }
+
+    // o mesmo golpe, trocando o e-mail de uma conta que já era provada
+    [Fact]
+    public async Task Changing_to_someone_elses_email_does_not_keep_the_proof()
+    {
+        using var database = new TestDatabase();
+        var user = (await CreateService(database).FindOrCreateGoogleUserAsync("invasor@gmail.com", "Invasor")).User;
+        await CreateService(database).ChangePasswordAsync(user.Id, new ChangePasswordRequest(null, "nova123!"));
+        await CreateService(database).ChangeEmailAsync(user.Id, new ChangeEmailRequest("ana@gmail.com", "nova123!"));
+
+        Assert.True((await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana")).PasswordRemoved);
+    }
+
     [Fact]
     public async Task Creating_an_account_records_which_terms_were_accepted()
     {
         using var database = new TestDatabase();
         var withPassword = await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha1!"));
-        var withGoogle = await CreateService(database).FindOrCreateGoogleUserAsync("bia@gmail.com", "Bia");
+        var withGoogle = (await CreateService(database).FindOrCreateGoogleUserAsync("bia@gmail.com", "Bia")).User;
 
         using var db = database.CreateContext();
         foreach (var id in new[] { withPassword.Id, withGoogle.Id })
@@ -201,7 +247,7 @@ public class AuthServiceTests
     public async Task A_google_account_confirms_the_deletion_with_its_email()
     {
         using var database = new TestDatabase();
-        var user = await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana");
+        var user = (await CreateService(database).FindOrCreateGoogleUserAsync("ana@gmail.com", "Ana")).User;
 
         await Assert.ThrowsAsync<BadRequestException>(() =>
             CreateService(database).DeleteAccountAsync(user.Id, new DeleteAccountRequest(Email: "outra@gmail.com")));

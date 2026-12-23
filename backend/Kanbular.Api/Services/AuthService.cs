@@ -208,6 +208,7 @@ public class AuthService
             throw new ConflictException("Esse email já está cadastrado");
 
         user.Email = email;
+        user.EmailConfirmedAt = null; // o novo ainda não foi provado
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Usuário {UserId} trocou o e-mail", user.Id);
@@ -215,9 +216,14 @@ public class AuthService
     }
 
     // Já tem conta com esse e-mail (criada com senha ou pelo Google)? Entra nela.
-    // O Google só entrega e-mails que a pessoa provou que são dela.
+    // O AuthController só chama com e-mail que o Google confirmou.
     // Primeira vez: cria a conta sem senha (PasswordHash vazio).
-    public async Task<UserResponse> FindOrCreateGoogleUserAsync(string email, string? googleName)
+    //
+    // Se o e-mail da conta nunca tinha sido provado, a senha pode ser de outra
+    // pessoa, que se cadastrou com o e-mail desta e ficou esperando ela entrar.
+    // Por isso, só nessa primeira vez, a senha sai e todos os lugares são
+    // desconectados. Quem é dono de verdade cria outra em Configurações.
+    public async Task<GoogleLogin> FindOrCreateGoogleUserAsync(string email, string? googleName)
     {
         email = AuthRules.NormalizeEmail(email);
 
@@ -230,6 +236,7 @@ public class AuthService
             {
                 Name = AuthRules.NameFromGoogle(googleName, email),
                 Email = email,
+                EmailConfirmedAt = DateTime.UtcNow,
                 TermsVersion = LegalRules.TermsVersion,
                 TermsAcceptedAt = DateTime.UtcNow,
             };
@@ -241,8 +248,22 @@ public class AuthService
 
         if (user.BlockedAt is not null) throw new ForbiddenException(Blocked);
 
+        var passwordRemoved = false;
+        if (user.EmailConfirmedAt is null)
+        {
+            passwordRemoved = user.PasswordHash != "";
+            user.PasswordHash = "";
+            user.EmailConfirmedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+
+            // depois de tirar a senha: antes, daria tempo de entrar de novo com ela
+            await _db.Sessions.Where(s => s.UserId == user.Id).ExecuteDeleteAsync();
+            _presence.AbortUser(user.Id);
+            _logger.LogInformation("E-mail da conta {UserId} confirmado pelo Google", user.Id);
+        }
+
         _logger.LogInformation("Usuário {UserId} entrou pelo Google", user.Id);
-        return UserResponse.From(user);
+        return new GoogleLogin(UserResponse.From(user), passwordRemoved);
     }
 
     // A própria pessoa excluindo a conta. Confirmação: a senha, se a conta tem uma; senão (conta do Google), o

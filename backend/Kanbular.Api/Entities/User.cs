@@ -31,6 +31,10 @@ public class User
     // vazio = conta criada pelo Google, que ainda não tem senha
     public string PasswordHash { get; set; } = "";
 
+    // Quando o Google confirmou que o e-mail é da pessoa. null = ninguém provou
+    // ainda: qualquer um pode criar conta com o e-mail dos outros.
+    public DateTime? EmailConfirmedAt { get; set; }
+
     // código pra receber pedidos de colaboração (ver CollabRules). Único no
     // banco. null = a pessoa ainda não abriu o "Gere um código": é criado na
     // primeira vez que ela pede, e pode ser trocado por um novo.

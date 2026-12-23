@@ -94,6 +94,7 @@ public class AdminService
 
         user.Name = request.Name!.Trim();
         user.Email = email;
+        if (emailChanged) user.EmailConfirmedAt = null; // o novo ainda não foi provado
         await SaveAsync(emailChanged ? $"Trocou o e-mail da conta #{id}" : $"Editou a conta #{id}");
 
         if (emailChanged) await _sessions.EndAllAsync(id);

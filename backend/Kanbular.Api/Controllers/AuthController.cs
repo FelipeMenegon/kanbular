@@ -215,26 +215,29 @@ public class AuthController : ControllerBase
         var result = await HttpContext.AuthenticateAsync(AuthSchemes.External);
         await HttpContext.SignOutAsync(AuthSchemes.External);
 
+        // a conta é achada pelo e-mail: ele só vale como prova se o Google confirmou
         var email = result.Principal?.FindFirstValue(ClaimTypes.Email);
-        if (!result.Succeeded || string.IsNullOrWhiteSpace(email))
+        var verified = bool.TryParse(result.Principal?.FindFirstValue(UserClaims.EmailVerified), out var v) && v;
+        if (!result.Succeeded || string.IsNullOrWhiteSpace(email) || !verified)
         {
             return Redirect(FrontendUrl("/login?google=erro"));
         }
 
         var name = result.Principal.FindFirstValue(ClaimTypes.Name);
-        UserResponse user;
+        GoogleLogin login;
         try
         {
-            user = await _auth.FindOrCreateGoogleUserAsync(email, name);
+            login = await _auth.FindOrCreateGoogleUserAsync(email, name);
         }
         catch (ForbiddenException)
         {
             return Redirect(FrontendUrl("/login?google=bloqueada"));
         }
 
-        await StartSession(user);
+        await StartSession(login.User);
 
-        return Redirect(FrontendUrl("/my-projects"));
+        // a senha saiu (ver FindOrCreateGoogleUserAsync): a tela explica e oferece criar outra
+        return Redirect(FrontendUrl(login.PasswordRemoved ? "/settings/manage?google=senha" : "/my-projects"));
     }
 
     // ---------- ajudantes (private: não são rotas) ----------

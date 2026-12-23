@@ -9,6 +9,9 @@ public static class UserClaims
     // nome da linha do crachá com o id da sessão (ver SessionService)
     public const string SessionId = "sid";
 
+    // o Google diz se a pessoa provou que o e-mail é dela ("true" ou "false")
+    public const string EmailVerified = "email_verified";
+
     // o id do usuário logado, lido do crachá (claim NameIdentifier) que o
     // AuthController gravou no cookie. Só funciona em rota com [Authorize].
     public static int GetUserId(this ClaimsPrincipal user) =>

@@ -190,6 +190,9 @@ if (!string.IsNullOrEmpty(googleClientId) && !string.IsNullOrEmpty(googleClientS
         // o resultado vai pro cookie de passagem, não direto pra sessão
         options.SignInScheme = AuthSchemes.External;
 
+        // traz também se o e-mail foi confirmado (por padrão esse campo é ignorado)
+        options.ClaimActions.MapJsonKey(UserClaims.EmailVerified, "email_verified");
+
         // endereço pra onde o Google devolve a pessoa (cadastre no Google Cloud:
         // https://localhost:7287/api/auth/google/callback)
         options.CallbackPath = "/api/auth/google/callback";
