@@ -383,7 +383,7 @@ public class AdminPanelTests
         await RegisterAsync(api.Browser(), "ana@kanbular.dev");
         var admin = await AdminAsync(api);
 
-        foreach (var list in new[] { "users", "projects" })
+        foreach (var list in new[] { "users", "projects", "templates", "comments" })
         {
             var json = await admin.GetFromJsonAsync<JsonElement>($"/api/panel/{list}?search={Uri.EscapeDataString(search)}");
             Assert.Equal(0, json.GetProperty("total").GetInt32());
@@ -456,6 +456,50 @@ public class AdminPanelTests
 
         await admin.PutAsJsonAsync($"/api/panel/users/{user.Id}/blocked", new PanelBlockRequest(false));
         Assert.Equal(HttpStatusCode.OK, (await SiteLoginAsync(ana, "ana@kanbular.dev", "senha1!")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Templates_and_comments_can_be_found_and_deleted()
+    {
+        using var api = await PanelApi.StartAsync();
+        var ana = api.Browser(key: null);
+        await RegisterAsync(ana, "ana@kanbular.dev");
+        var admin = await AdminAsync(api);
+
+        var published = await (await ana.PostAsJsonAsync("/api/templates", new SaveTemplateRequest(
+            "Saúde em dia", "Hábitos", "health", "teal", "solid", true, [new(null, "Hoje", [])])))
+            .Content.ReadFromJsonAsync<TemplateResponse>();
+        var url = $"/api/templates/{published!.Card.Id}";
+        await ana.PostAsJsonAsync($"{url}/comments", new TemplateCommentRequest("Compre no meu site"));
+
+        var templates = await admin.GetFromJsonAsync<PanelPage<PanelTemplate>>("/api/panel/templates?search=saude");
+        var comments = await admin.GetFromJsonAsync<PanelPage<PanelComment>>("/api/panel/comments?search=compre");
+        Assert.Equal(("ana@kanbular.dev", 1), (templates!.Items.Single().OwnerEmail, templates.Items[0].Comments));
+        Assert.Equal("Saúde em dia", comments!.Items.Single().TemplateTitle);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/panel/comments/{comments.Items[0].Id}")).StatusCode);
+        Assert.Equal("[]", await ana.GetStringAsync($"{url}/comments"));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/panel/templates/{templates.Items[0].Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ana.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync(url.Replace("/api/", "/api/panel/"))).StatusCode);
+
+        var log = await admin.GetStringAsync("/api/panel/log");
+        Assert.Contains("Excluiu o template #", log);
+        Assert.Contains("coment", log);
+    }
+
+    // eles vêm do código: excluídos aqui, voltariam sozinhos
+    [Fact]
+    public async Task Official_templates_stay_out_of_the_panel()
+    {
+        using var api = await PanelApi.StartAsync();
+        var admin = await AdminAsync(api);
+        using var scope = api.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<TemplateService>().SyncOfficialsAsync(OfficialTemplates.All);
+        var id = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Templates.Select(t => t.Id).FirstAsync();
+
+        Assert.Empty((await admin.GetFromJsonAsync<PanelPage<PanelTemplate>>("/api/panel/templates"))!.Items);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/panel/templates/{id}")).StatusCode);
     }
 
     // o login que já estava no meio do caminho quando o bloqueio veio

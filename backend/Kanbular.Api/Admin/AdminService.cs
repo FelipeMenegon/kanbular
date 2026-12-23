@@ -9,8 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kanbular.Api.Admin;
 
-// O que o painel faz com as contas e os projetos. Ele nunca devolve senha (nem o
-// hash) e não mostra o conteúdo dos quadros, só os números.
+// O que o painel faz com as contas, os projetos e o Marketplace. Ele nunca devolve
+// senha (nem o hash) e não mostra o conteúdo dos quadros, só os números. Templates e
+// comentários aparecem porque já são públicos, e é preciso ler pra moderar.
 public class AdminService
 {
     public const int PageSize = 50;
@@ -166,6 +167,70 @@ public class AdminService
 
         await _projects.DeleteAsync(ownerId, id);
         await LogAsync($"Excluiu o projeto #{id} (da conta #{ownerId})");
+    }
+
+    // ---------- Marketplace ----------
+
+    public async Task<PanelPage<PanelTemplate>> TemplatesAsync(string? search, int page)
+    {
+        var (term, id) = ParseSearch(search);
+        var normalized = TemplateRules.Normalize(term);
+        var matches =
+            from template in _db.Templates
+            // os oficiais não têm dono, então ficam de fora: quem manda neles é o código
+            join owner in _db.Users on template.OwnerId equals owner.Id
+            where term == "" || template.Id == id
+                || template.SearchText.Contains(normalized)
+                || owner.Name.ToLower().Contains(term)
+                || owner.Email.Contains(term)
+            orderby template.Id descending
+            select new PanelTemplate(
+                template.Id, template.Title, template.Summary, template.CreatedAt,
+                owner.Name, owner.Email,
+                _db.TemplateUses.Count(u => u.TemplateId == template.Id),
+                _db.TemplateLikes.Count(l => l.TemplateId == template.Id),
+                _db.TemplateComments.Count(c => c.TemplateId == template.Id));
+
+        return new PanelPage<PanelTemplate>(
+            await matches.Skip(Offset(page)).Take(PageSize).ToListAsync(),
+            await matches.CountAsync());
+    }
+
+    public async Task DeleteTemplateAsync(int id)
+    {
+        // oficial, não: ele voltaria sozinho quando a API subisse de novo
+        var template = await _db.Templates.FirstOrDefaultAsync(t => t.Id == id && t.OwnerId != null)
+            ?? throw new NotFoundException("Template não encontrado.");
+        _db.Templates.Remove(template);
+        await SaveAsync($"Excluiu o template #{id} (da conta #{template.OwnerId})");
+    }
+
+    public async Task<PanelPage<PanelComment>> CommentsAsync(string? search, int page)
+    {
+        var (term, id) = ParseSearch(search);
+        var matches =
+            from comment in _db.TemplateComments
+            join author in _db.Users on comment.AuthorId equals author.Id
+            join template in _db.Templates on comment.TemplateId equals template.Id
+            where term == "" || comment.Id == id
+                || comment.Text.ToLower().Contains(term)
+                || author.Name.ToLower().Contains(term)
+                || author.Email.Contains(term)
+            orderby comment.Id descending
+            select new PanelComment(
+                comment.Id, comment.Text, comment.CreatedAt, author.Name, author.Email, template.Id, template.Title);
+
+        return new PanelPage<PanelComment>(
+            await matches.Skip(Offset(page)).Take(PageSize).ToListAsync(),
+            await matches.CountAsync());
+    }
+
+    public async Task DeleteCommentAsync(int id)
+    {
+        var comment = await _db.TemplateComments.FindAsync(id)
+            ?? throw new NotFoundException("Comentário não encontrado.");
+        _db.TemplateComments.Remove(comment);
+        await SaveAsync($"Excluiu o comentário #{id} (da conta #{comment.AuthorId}, no template #{comment.TemplateId})");
     }
 
     // ---------- registro ----------

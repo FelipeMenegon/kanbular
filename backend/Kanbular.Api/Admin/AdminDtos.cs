@@ -16,6 +16,13 @@ public record PanelProject(
     int Id, string Name, bool IsMain, DateTime CreatedAt,
     int OwnerId, string OwnerName, string OwnerEmail, int Tasks, int Members);
 
+public record PanelTemplate(
+    int Id, string Title, string Summary, DateTime CreatedAt,
+    string OwnerName, string OwnerEmail, int Uses, int Likes, int Comments);
+
+public record PanelComment(
+    int Id, string Text, DateTime CreatedAt, string AuthorName, string AuthorEmail, int TemplateId, string TemplateTitle);
+
 public record PanelLogEntry(int Id, DateTime At, string Action, string Ip);
 
 public record PanelUpdateUserRequest(string? Name, string? Email);

@@ -103,6 +103,28 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
+    // ---------- Marketplace ----------
+
+    [HttpGet("templates")]
+    public Task<PanelPage<PanelTemplate>> Templates(string? search, int page = 0) => _admin.TemplatesAsync(search, page);
+
+    [HttpDelete("templates/{id:int}")]
+    public async Task<IActionResult> DeleteTemplate(int id)
+    {
+        await _admin.DeleteTemplateAsync(id);
+        return NoContent();
+    }
+
+    [HttpGet("comments")]
+    public Task<PanelPage<PanelComment>> Comments(string? search, int page = 0) => _admin.CommentsAsync(search, page);
+
+    [HttpDelete("comments/{id:int}")]
+    public async Task<IActionResult> DeleteComment(int id)
+    {
+        await _admin.DeleteCommentAsync(id);
+        return NoContent();
+    }
+
     private static CookieOptions CookieOptions => new()
     {
         HttpOnly = true,
