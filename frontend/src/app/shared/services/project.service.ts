@@ -75,6 +75,9 @@ export class ProjectService {
   // com mais alguém dentro, seja eu o dono ou não
   readonly shared = computed(() => this.sorted().filter((p) => p.people.length > 1));
 
+  // copiados de um template do Marketplace
+  readonly fromTemplates = computed(() => this.sorted().filter((p) => p.fromTemplate));
+
   // o projeto principal (colunas fixas; é o das estatísticas)
   readonly main = computed(() => this.projects().find((p) => p.isMain) ?? null);
 

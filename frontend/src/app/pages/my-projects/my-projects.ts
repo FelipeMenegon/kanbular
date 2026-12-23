@@ -17,10 +17,16 @@ export class MyProjects {
   private router = inject(Router);
   readonly projects = inject(ProjectService);
 
-  // favoritos e compartilhados só aparecem quando têm algum projeto
+  // menos "Todos", cada seção só aparece quando tem algum projeto
   readonly sections = computed(() => [
     ...[
       { id: 'favorites', title: 'Favoritos', icon: 'star', projects: this.projects.favorites() },
+      {
+        id: 'marketplace',
+        title: 'Marketplace',
+        icon: 'storefront',
+        projects: this.projects.fromTemplates(),
+      },
       { id: 'shared', title: 'Compartilhados', icon: 'group', projects: this.projects.shared() },
     ].filter((section) => section.projects.length),
     { id: 'all', title: 'Todos os projetos', icon: 'view_kanban', projects: this.projects.sorted() },
