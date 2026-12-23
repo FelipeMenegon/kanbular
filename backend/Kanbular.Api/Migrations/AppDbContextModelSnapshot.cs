@@ -240,8 +240,8 @@ namespace Kanbular.Api.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("ToColumn")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -353,7 +353,7 @@ namespace Kanbular.Api.Migrations
                     b.Property<bool>("Inline")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("OwnerId")
+                    b.Property<int?>("OwnerId")
                         .HasColumnType("integer");
 
                     b.Property<long>("Size")
@@ -369,6 +369,37 @@ namespace Kanbular.Api.Migrations
                     b.HasIndex("TaskId");
 
                     b.ToTable("TaskAttachments", (string)null);
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AuthorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("TaskId", "Id");
+
+                    b.ToTable("TaskComments");
                 });
 
             modelBuilder.Entity("Kanbular.Api.Entities.TaskEvent", b =>
@@ -414,10 +445,21 @@ namespace Kanbular.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AssigneeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Checklist")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Labels")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -431,6 +473,10 @@ namespace Kanbular.Api.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -440,6 +486,8 @@ namespace Kanbular.Api.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssigneeId");
 
                     b.HasIndex("ProjectId", "Status");
 
@@ -586,6 +634,50 @@ namespace Kanbular.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("TemplateLikes");
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.TemplateReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("ReporterId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReporterId");
+
+                    b.HasIndex("CommentId", "ReporterId")
+                        .IsUnique();
+
+                    b.HasIndex("TemplateId", "ReporterId")
+                        .IsUnique()
+                        .HasFilter("\"CommentId\" IS NULL");
+
+                    b.ToTable("TemplateReports");
                 });
 
             modelBuilder.Entity("Kanbular.Api.Entities.TemplateTask", b =>
@@ -869,13 +961,26 @@ namespace Kanbular.Api.Migrations
                     b.HasOne("Kanbular.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Kanbular.Api.Entities.TaskItem", null)
                         .WithMany()
                         .HasForeignKey("TaskId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.TaskComment", b =>
+                {
+                    b.HasOne("Kanbular.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Kanbular.Api.Entities.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Kanbular.Api.Entities.TaskEvent", b =>
@@ -889,6 +994,11 @@ namespace Kanbular.Api.Migrations
 
             modelBuilder.Entity("Kanbular.Api.Entities.TaskItem", b =>
                 {
+                    b.HasOne("Kanbular.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Kanbular.Api.Entities.Project", null)
                         .WithMany()
                         .HasForeignKey("ProjectId")
@@ -939,6 +1049,25 @@ namespace Kanbular.Api.Migrations
                     b.HasOne("Kanbular.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kanbular.Api.Entities.TemplateReport", b =>
+                {
+                    b.HasOne("Kanbular.Api.Entities.TemplateComment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Kanbular.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Kanbular.Api.Entities.Template", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

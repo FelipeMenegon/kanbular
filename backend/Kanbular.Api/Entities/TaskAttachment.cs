@@ -7,7 +7,8 @@ public class TaskAttachment
     // quem subiu o arquivo (Users.Id). Precisa ficar no próprio anexo porque a
     // imagem colada na descrição existe antes da task (TaskId null), e mesmo
     // assim só o dono pode vê-la.
-    public int OwnerId { get; set; }
+    // null = a pessoa excluiu a conta, e o arquivo ficou no projeto de outra
+    public int? OwnerId { get; set; }
 
     // null = imagem colada na descrição de uma task que ainda não foi salva
     public int? TaskId { get; set; }

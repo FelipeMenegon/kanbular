@@ -20,15 +20,14 @@ public class Project
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // o projeto principal: criado pelo próprio app (um por usuário), sempre o primeiro da lista.
-    // As colunas dele são fixas (as 4 padrão) e ele não pode ser excluído;
-    // as estatísticas usam só ele.
+    // As colunas dele são fixas (as 4 padrão) e ele não pode ser excluído.
     public bool IsMain { get; set; }
 
     // Criado pelo "Usar template" do Marketplace (aba Marketplace de Meus Projetos)
     public bool FromTemplate { get; set; }
 
-    // Cópia de um template cujo criador não deixa criar tarefas: todos (o dono
-    // também) só movem e editam as que vieram, e as colunas são fixas.
+    // Cópia de um template cujo criador não deixa criar tarefas: todos só movem e
+    // editam as que vieram, e as colunas são fixas, até o dono da cópia destravar.
     public bool TasksLocked { get; set; }
 
     // colunas do quadro, da esquerda pra direita

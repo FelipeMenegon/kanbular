@@ -167,14 +167,17 @@ public class ProjectService
         await _db.SaveChangesAsync();
 
         var tasks = columns
-            .SelectMany(c => c.Tasks.OrderBy(t => t.Position).Select((t, i) => new TaskItem
+            .SelectMany(c => c.Tasks.OrderBy(t => t.Position).Select((t, i) =>
             {
-                ProjectId = project.Id,
-                Title = t.Title,
-                Description = t.Description,
-                Priority = t.Priority,
-                Status = c.Key,
-                Position = i * TaskRules.PositionStep,
+                var task = new TaskItem
+                {
+                    ProjectId = project.Id,
+                    Priority = t.Priority,
+                    Status = c.Key,
+                    Position = i * TaskRules.PositionStep,
+                };
+                task.SetText(t.Title, t.Description);
+                return task;
             }))
             .ToList();
         _db.Tasks.AddRange(tasks);

@@ -11,8 +11,10 @@ public static partial class TemplateRules
     public const int MaxTitleLength = ProjectRules.MaxNameLength; // vira o nome do projeto
     public const int MaxSummaryLength = 300;
     public const int MaxTasks = 100;
+    public const int MaxPerPerson = 50; // templates publicados por pessoa
     public const int MaxDescriptionLength = 2000;
     public const int MaxCommentLength = 500;
+    public const int MaxReportLength = 500;
 
     public const int PageSize = 24;
     public const int CommentsPageSize = 30;
@@ -22,6 +24,11 @@ public static partial class TemplateRules
 
     public static readonly string[] Categories =
         ["personal", "studies", "work", "health", "finance", "home", "creative", "other"];
+
+    // motivos de denúncia (os textos ficam no front: shared/models/template.ts)
+    public const string OtherReason = "other";
+    public static readonly string[] ReportReasons =
+        ["spam", "offensive", "illegal", "copyright", "privacy", OtherReason];
 
     // ordem da grade
     public const string SortPopular = "popular";
@@ -67,6 +74,14 @@ public static partial class TemplateRules
     {
         if (string.IsNullOrWhiteSpace(text)) return "Escreva um comentário.";
         if (text.Trim().Length > MaxCommentLength) return $"O comentário pode ter até {MaxCommentLength} caracteres.";
+        return null;
+    }
+
+    public static string? ValidateReport(string? reason, string? details)
+    {
+        if (!ReportReasons.Contains(reason)) return "Escolha o motivo da denúncia.";
+        if (reason == OtherReason && string.IsNullOrWhiteSpace(details)) return "Conte o que há de errado.";
+        if (details?.Trim().Length > MaxReportLength) return $"Os detalhes podem ter até {MaxReportLength} caracteres.";
         return null;
     }
 

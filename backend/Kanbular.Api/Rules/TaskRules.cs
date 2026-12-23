@@ -1,8 +1,21 @@
+using Kanbular.Api.Entities;
+
 namespace Kanbular.Api.Rules;
 
 public static class TaskRules
 {
     public const int MaxTitleLength = 100;
+    public const int MaxDescriptionLength = 20_000;
+    public const int MaxTasksPerProject = 2_000;
+    public const int MaxLabels = 5;
+    public const int MaxLabelLength = 24;
+    public const int MaxChecklistItems = 50;
+    public const int MaxChecklistTextLength = 200;
+    public const int MaxComments = 500; // por tarefa
+    public const int MaxCommentLength = 2_000;
+
+    // quantos resultados a busca devolve (o total vem à parte)
+    public const int SearchLimit = 20;
 
     public static readonly string[] Priorities = ["low", "medium", "high"];
 
@@ -12,14 +25,51 @@ public static class TaskRules
     public const int PositionStep = 65_536;
 
     // devolve a mensagem de erro, ou null se estiver tudo certo. null = campo não mudou
-    public static string? Validate(string? title, string? priority)
+    public static string? Validate(
+        string? title,
+        string? priority,
+        string? description = null,
+        List<string>? labels = null,
+        List<ChecklistItem>? checklist = null)
     {
         if (title is not null && string.IsNullOrWhiteSpace(title)) return "O título da tarefa é obrigatório.";
         if (title is not null && title.Trim().Length > MaxTitleLength)
             return $"O título pode ter até {MaxTitleLength} caracteres.";
         if (priority is not null && !Priorities.Contains(priority)) return "Prioridade inválida.";
+        if (description?.Length > MaxDescriptionLength)
+            return $"A descrição pode ter até {MaxDescriptionLength} caracteres.";
+
+        if (labels?.Count > MaxLabels) return $"Uma tarefa pode ter até {MaxLabels} etiquetas.";
+        if (labels is not null && labels.Any(string.IsNullOrWhiteSpace)) return "A etiqueta não pode ficar vazia.";
+        if (labels is not null && labels.Any(l => l.Trim().Length > MaxLabelLength))
+            return $"A etiqueta pode ter até {MaxLabelLength} caracteres.";
+
+        // o JSON pode trazer null no lugar de um item
+        if (checklist?.Count > MaxChecklistItems) return $"A checklist pode ter até {MaxChecklistItems} itens.";
+        if (checklist is not null && checklist.Any(i => string.IsNullOrWhiteSpace(i?.Text)))
+            return "O item da checklist não pode ficar vazio.";
+        if (checklist is not null && checklist.Any(i => i.Text.Trim().Length > MaxChecklistTextLength))
+            return $"O item da checklist pode ter até {MaxChecklistTextLength} caracteres.";
         return null;
     }
+
+    public static string? ValidateComment(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "Escreva um comentário.";
+        if (text.Trim().Length > MaxCommentLength) return $"O comentário pode ter até {MaxCommentLength} caracteres.";
+        return null;
+    }
+
+    // " Casa ", "casa" e "CASA" são a mesma etiqueta: fica a primeira
+    public static List<string> CleanLabels(List<string> labels) =>
+        labels.Select(l => l.Trim()).DistinctBy(l => l.ToLowerInvariant()).ToList();
+
+    public static List<ChecklistItem> CleanChecklist(List<ChecklistItem> checklist) =>
+        checklist.Select(i => i with { Text = i.Text.Trim() }).ToList();
+
+    // o que a busca compara: sem acento, em minúsculas e sem as linhas de imagem
+    public static string SearchTextOf(string title, string description) =>
+        TemplateRules.Normalize($"{title}\n{TemplateRules.CleanDescription(description)}");
 
     // a posição entre as duas vizinhas (null = não tem vizinha daquele lado);
     // devolve null quando não cabe mais nenhum número ali

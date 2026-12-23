@@ -18,7 +18,7 @@ public class ProjectActivity
     public int TaskId { get; set; }
     public string TaskTitle { get; set; } = "";
 
-    // "moved": nomes das colunas
+    // "moved": nomes das colunas. "assigned": ToColumn é o nome do novo responsável
     public string? FromColumn { get; set; }
     public string? ToColumn { get; set; }
 

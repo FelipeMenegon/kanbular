@@ -1,6 +1,9 @@
+using System.Text.Json;
 using Kanbular.Api.Entities;
 using Kanbular.Api.Rules;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Kanbular.Api.Data;
 
@@ -15,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<TaskAttachment> Attachments => Set<TaskAttachment>();
+    public DbSet<TaskComment> TaskComments => Set<TaskComment>();
     public DbSet<TaskEvent> TaskEvents => Set<TaskEvent>();
     public DbSet<BoardColumn> Columns => Set<BoardColumn>();
     public DbSet<Collaboration> Collaborations => Set<Collaboration>();
@@ -28,6 +32,7 @@ public class AppDbContext : DbContext
     public DbSet<TemplateLike> TemplateLikes => Set<TemplateLike>();
     public DbSet<TemplateUse> TemplateUses => Set<TemplateUse>();
     public DbSet<TemplateComment> TemplateComments => Set<TemplateComment>();
+    public DbSet<TemplateReport> TemplateReports => Set<TemplateReport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,8 +68,10 @@ public class AppDbContext : DbContext
                 .HasForeignKey(c => c.AddresseeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // um pedido só por par (quem pediu -> quem recebeu). O caminho
-            // contrário (B -> A quando A -> B já existe) o service trata.
+            // Um pedido só por par (quem pediu -> quem recebeu). O caminho contrário
+            // (B -> A quando A -> B já existe) é barrado por outro índice único, o
+            // IX_Collaborations_Pair: o EF não sabe descrever, então ele só existe
+            // na migration AddTaskDetailsAndLimits.
             entity.HasIndex(c => new { c.RequesterId, c.AddresseeId }).IsUnique();
 
             // "pedidos que eu recebi"
@@ -179,7 +186,7 @@ public class AppDbContext : DbContext
         {
             entity.Property(a => a.Type).HasMaxLength(20);
             entity.Property(a => a.FromColumn).HasMaxLength(ColumnRules.MaxNameLength);
-            entity.Property(a => a.ToColumn).HasMaxLength(ColumnRules.MaxNameLength);
+            entity.Property(a => a.ToColumn).HasMaxLength(ActivityRules.NameMaxLength);
             entity.Property(a => a.Priority).HasMaxLength(20);
 
             entity.HasOne<Project>()
@@ -293,6 +300,21 @@ public class AppDbContext : DbContext
             entity.HasIndex(c => new { c.TemplateId, c.Id });
         });
 
+        modelBuilder.Entity<TemplateReport>(entity =>
+        {
+            entity.Property(r => r.Reason).HasMaxLength(20);
+            entity.Property(r => r.Details).HasMaxLength(TemplateRules.MaxReportLength);
+            entity.HasOne<Template>().WithMany().HasForeignKey(r => r.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<TemplateComment>().WithMany().HasForeignKey(r => r.CommentId).OnDelete(DeleteBehavior.Cascade);
+            // quem denunciou pode excluir a conta: a denúncia continua valendo
+            entity.HasOne<User>().WithMany().HasForeignKey(r => r.ReporterId).OnDelete(DeleteBehavior.SetNull);
+
+            // uma denúncia por pessoa pra cada coisa. Dois índices porque, num índice
+            // único, o banco trata cada null (CommentId) como um valor diferente
+            entity.HasIndex(r => new { r.TemplateId, r.ReporterId }).IsUnique().HasFilter("\"CommentId\" IS NULL");
+            entity.HasIndex(r => new { r.CommentId, r.ReporterId }).IsUnique();
+        });
+
         modelBuilder.Entity<BoardColumn>(entity =>
         {
             entity.Property(c => c.Sort).HasMaxLength(10).HasDefaultValue(ColumnRules.SortNewest);
@@ -314,6 +336,34 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(t => t.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // excluiu a conta: a tarefa fica, sem responsável
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(t => t.AssigneeId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            AsJson(entity.Property(t => t.Labels));
+            AsJson(entity.Property(t => t.Checklist));
+        });
+
+        modelBuilder.Entity<TaskComment>(entity =>
+        {
+            entity.Property(c => c.Text).HasMaxLength(TaskRules.MaxCommentLength);
+
+            // "os comentários desta task, em ordem"
+            entity.HasIndex(c => new { c.TaskId, c.Id });
+
+            entity.HasOne<TaskItem>()
+                .WithMany()
+                .HasForeignKey(c => c.TaskId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // excluiu a conta: o comentário fica, sem o nome
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(c => c.AuthorId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         // as estatísticas leem o histórico por projeto (ou de todos)
@@ -335,11 +385,15 @@ public class AppDbContext : DbContext
             entity.ToTable("TaskAttachments");
             entity.HasIndex(a => a.TaskId);
 
-            // apagar o usuário apaga os anexos dele
+            // Excluiu a conta: o que ela anexou nos projetos dos outros continua lá.
+            // (O dos projetos dela sai junto com o projeto.)
             entity.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(a => a.OwnerId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // "quanto espaço esta pessoa já usa"
+            entity.HasIndex(a => a.OwnerId);
 
             // apagar a task apaga os anexos junto
             entity.HasOne<TaskItem>()
@@ -348,4 +402,14 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
+
+    // uma lista pequena numa coluna de texto, em JSON
+    private static void AsJson<T>(PropertyBuilder<List<T>> property) => property.HasConversion(
+        list => JsonSerializer.Serialize(list, JsonSerializerOptions.Default),
+        json => JsonSerializer.Deserialize<List<T>>(json, JsonSerializerOptions.Default) ?? new List<T>(),
+        // como o EF percebe que a lista mudou: comparando item por item
+        new ValueComparer<List<T>>(
+            (a, b) => a!.SequenceEqual(b!),
+            list => list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
+            list => list.ToList()));
 }
