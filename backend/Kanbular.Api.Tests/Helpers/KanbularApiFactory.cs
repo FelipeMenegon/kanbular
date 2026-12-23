@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Kanbular.Api.Auth;
 using Kanbular.Api.Data;
+using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,10 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(ConnectionString));
+
+            // esta tarefa roda enquanto a API sobe, antes de as tabelas do SQLite
+            // existirem (o que ela faz é testado no OfficialTemplatesTests)
+            services.Remove(services.Single(s => s.ImplementationType == typeof(OfficialTemplatesSync)));
 
             // o CaptchaVerifier continua o mesmo; só a "internet" dele é falsa
             services.AddHttpClient<CaptchaVerifier>()

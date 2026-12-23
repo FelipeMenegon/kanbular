@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kanbular.Api.Data;
 using Kanbular.Api.Dtos;
 using Kanbular.Api.Entities;
@@ -13,6 +14,9 @@ public class TemplateService
 {
     private const string TemplateNotFound = "Template não encontrado.";
 
+    // quem assina os oficiais (o front mostra o logo no lugar das iniciais)
+    private static readonly TemplateAuthor KanbularAuthor = new("Kanbular", AvatarResponse.From("Kanbular", "", null));
+
     private readonly AppDbContext _db;
     private readonly ProjectService _projects;
     private readonly ILogger<TemplateService> _logger;
@@ -24,9 +28,11 @@ public class TemplateService
         _logger = logger;
     }
 
-    // conta bloqueada pelo painel some do Marketplace, com tudo que publicou
+    // conta bloqueada pelo painel some do Marketplace, com tudo que publicou. Os
+    // oficiais não têm dono
     private IQueryable<Template> Visible =>
-        _db.Templates.Where(t => _db.Users.Any(u => u.Id == t.OwnerId && u.BlockedAt == null));
+        _db.Templates.Where(t => t.OwnerId == null
+            || _db.Users.Any(u => u.Id == t.OwnerId && u.BlockedAt == null));
 
     private IQueryable<TemplateComment> VisibleComments =>
         _db.TemplateComments.Where(c => _db.Users.Any(u => u.Id == c.AuthorId && u.BlockedAt == null));
@@ -119,6 +125,57 @@ public class TemplateService
 
         _logger.LogInformation("Template {TemplateId} excluído pelo usuário {UserId}", id, userId);
     }
+
+    // ---------- oficiais ----------
+
+    // Deixa os oficiais do banco iguais aos do catálogo: publica os novos, atualiza
+    // os que mudaram (sem perder curtidas e comentários) e tira os que saíram de lá.
+    public async Task SyncOfficialsAsync(IReadOnlyList<OfficialTemplate> catalog)
+    {
+        var saved = await WithBoard(_db.Templates).Where(t => t.OfficialKey != null).ToListAsync();
+        _db.Templates.RemoveRange(saved.Where(t => catalog.All(o => o.Key != t.OfficialKey)));
+
+        // De trás pra frente, um por vez: no empate a lista mostra o mais novo antes,
+        // então o primeiro do catálogo precisa ser o último a entrar
+        foreach (var (key, content) in Enumerable.Reverse(catalog))
+        {
+            if (TemplateRules.Validate(content) is { } error)
+                throw new InvalidOperationException($"Template oficial \"{key}\": {error}");
+
+            var fresh = new Template { OfficialKey = key };
+            Fill(fresh, content);
+
+            var current = saved.FirstOrDefault(t => t.OfficialKey == key);
+            if (current is null)
+            {
+                _db.Templates.Add(fresh);
+            }
+            else if (ContentOf(current) != ContentOf(fresh))
+            {
+                current.Columns.Clear();
+                Fill(current, content);
+                current.UpdatedAt = DateTime.UtcNow;
+            }
+
+            await _db.SaveChangesAsync();
+        }
+
+        // catálogo vazio: o laço nem roda, e as exclusões ainda precisam ser salvas
+        await _db.SaveChangesAsync();
+    }
+
+    // Tudo que a pessoa vê, num texto só, pra saber se algo mudou. Sem a Key das
+    // colunas que não são padrão: ela é sorteada de novo a cada Fill.
+    private static string ContentOf(Template template) => JsonSerializer.Serialize(new
+    {
+        template.Title, template.Summary, template.Category, template.Color, template.Style, template.AllowNewTasks,
+        Columns = template.Columns.OrderBy(c => c.Position).Select(c => new
+        {
+            Key = ColumnRules.Defaults.Any(d => d.Key == c.Key) ? c.Key : null,
+            c.Name,
+            Tasks = c.Tasks.OrderBy(t => t.Position).Select(t => new { t.Title, t.Description, t.Priority }),
+        }),
+    });
 
     // ---------- usar e curtir ----------
 
@@ -258,7 +315,7 @@ public class TemplateService
             })
             .ToListAsync();
 
-        var people = await PeopleAsync(rows.Select(r => r.Template.OwnerId));
+        var people = await PeopleAsync(rows.Select(r => r.Template.OwnerId).OfType<int>());
 
         return rows.Select(r => new TemplateCardResponse(
             r.Template.Id,
@@ -270,7 +327,8 @@ public class TemplateService
             r.Template.AllowNewTasks,
             r.Template.CreatedAt,
             r.Template.UpdatedAt,
-            people[r.Template.OwnerId],
+            r.Template.OwnerId is { } ownerId ? people[ownerId] : KanbularAuthor,
+            r.Template.OwnerId is null,
             r.Template.OwnerId == userId,
             r.Likes,
             r.Liked,

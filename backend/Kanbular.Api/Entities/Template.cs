@@ -7,8 +7,11 @@ public class Template
 {
     public int Id { get; set; }
 
-    // quem publicou (Users.Id)
-    public int OwnerId { get; set; }
+    // quem publicou (Users.Id). null = é do próprio Kanbular
+    public int? OwnerId { get; set; }
+
+    // só os do Kanbular têm: diz qual é no catálogo (ver OfficialTemplates)
+    public string? OfficialKey { get; set; }
 
     // vira o nome do projeto de quem usa
     public string Title { get; set; } = "";

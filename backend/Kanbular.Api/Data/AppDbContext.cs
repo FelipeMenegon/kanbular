@@ -242,6 +242,10 @@ public class AppDbContext : DbContext
 
             entity.HasIndex(t => t.OwnerId);
             entity.HasIndex(t => t.Category);
+
+            // único: duas APIs subindo juntas não publicam o mesmo oficial duas vezes
+            entity.Property(t => t.OfficialKey).HasMaxLength(40);
+            entity.HasIndex(t => t.OfficialKey).IsUnique();
         });
 
         modelBuilder.Entity<TemplateColumn>(entity =>

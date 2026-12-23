@@ -45,6 +45,7 @@ builder.Services.AddScoped<ProjectInviteService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<TemplateService>();
 builder.Services.AddHostedService<ActivityCleanup>();
+builder.Services.AddHostedService<OfficialTemplatesSync>();
 
 // Painel de administração (ver a pasta Admin)
 builder.Services.AddHttpContextAccessor();

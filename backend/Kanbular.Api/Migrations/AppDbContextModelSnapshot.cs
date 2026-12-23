@@ -470,7 +470,11 @@ namespace Kanbular.Api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("OwnerId")
+                    b.Property<string>("OfficialKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int?>("OwnerId")
                         .HasColumnType("integer");
 
                     b.Property<string>("SearchText")
@@ -498,6 +502,9 @@ namespace Kanbular.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Category");
+
+                    b.HasIndex("OfficialKey")
+                        .IsUnique();
 
                     b.HasIndex("OwnerId");
 
@@ -891,8 +898,7 @@ namespace Kanbular.Api.Migrations
                     b.HasOne("Kanbular.Api.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Kanbular.Api.Entities.TemplateColumn", b =>

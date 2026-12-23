@@ -24,7 +24,8 @@ public record TemplateCommentRequest(string Text);
 // quem publicou ou comentou: só o que é público
 public record TemplateAuthor(string Name, AvatarResponse Avatar);
 
-// Um card da grade. Mine: fui eu que publiquei. Liked: eu curti.
+// Um card da grade. Official: é do próprio Kanbular. Mine: fui eu que publiquei.
+// Liked: eu curti.
 public record TemplateCardResponse(
     int Id,
     string Title,
@@ -36,6 +37,7 @@ public record TemplateCardResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     TemplateAuthor Author,
+    bool Official,
     bool Mine,
     int Likes,
     bool Liked,
