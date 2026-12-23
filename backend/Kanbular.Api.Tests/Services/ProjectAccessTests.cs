@@ -42,7 +42,8 @@ public class ProjectAccessTests
         foreach (var person in new[] { team.Ana, team.Bia, team.Caio })
         {
             Assert.Single((await database.Tasks().GetBoardAsync(person, team.ProjectId)).Tasks);
-            Assert.Single(await database.Tasks().GetAllAsync(person, projectId: null));
+            Assert.Single((await database.Tasks().GetStatsAsync(person, projectId: null)).Tasks);
+            Assert.Equal(1, (await database.Tasks().SearchAsync(person, "tarefa")).Total);
         }
 
         await Assert.ThrowsAsync<NotFoundException>(() => database.Tasks().GetBoardAsync(team.Davi, team.ProjectId));
@@ -180,11 +181,11 @@ public class ProjectAccessTests
     {
         using var database = new TestDatabase();
         var team = await SeedAsync(database);
-        using var stream = new MemoryStream([1, 2, 3]);
-        var file = new Microsoft.AspNetCore.Http.FormFile(stream, 0, 3, "file", "nota.pdf");
+        using var stream = new MemoryStream("%PDF-1.7"u8.ToArray());
+        var file = new Microsoft.AspNetCore.Http.FormFile(stream, 0, stream.Length, "file", "nota.pdf");
 
         var saved = await database.Attachments().UploadAsync(team.Caio, team.TaskId, file);
-        Assert.Equal(3, (await database.Attachments().GetFileAsync(team.Ana, saved.Id)).Data.Length);
+        Assert.Equal(8, (await database.Attachments().GetFileAsync(team.Ana, saved.Id)).Data.Length);
         await Assert.ThrowsAsync<NotFoundException>(() => database.Attachments().GetFileAsync(team.Davi, saved.Id));
 
         // na coluna bloqueada o Caio continua vendo, mas não apaga

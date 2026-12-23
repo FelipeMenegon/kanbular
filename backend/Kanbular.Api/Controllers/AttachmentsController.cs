@@ -4,6 +4,7 @@ using Kanbular.Api.Rules;
 using Kanbular.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Net.Http.Headers;
 
 namespace Kanbular.Api.Controllers;
@@ -56,8 +57,21 @@ public class AttachmentsController : ControllerBase
     // GET /api/attachments/7 (imagem e pdf abrem no navegador; o resto baixa)
     // ?download=true força o download
     [HttpGet("api/attachments/{id}")]
+    [EnableRateLimiting(AttachmentRules.RateLimitPolicy)]
     public async Task<IActionResult> Download(int id, bool download = false)
     {
+        // O arquivo de um id nunca muda, então o navegador guarda. Mas ele pergunta
+        // antes de usar (no-cache): quem perdeu o acesso não vê mais, e quem ainda
+        // tem recebe só um "não mudou" (304), sem baixar de novo.
+        var etag = $"\"{id}\"";
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.Headers.ETag = etag;
+        if (Request.Headers.IfNoneMatch == etag)
+        {
+            await _attachments.EnsureVisibleAsync(UserId, id);
+            return StatusCode(StatusCodes.Status304NotModified);
+        }
+
         var file = await _attachments.GetFileAsync(UserId, id);
 
         Response.Headers.XContentTypeOptions = "nosniff";

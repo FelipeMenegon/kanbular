@@ -68,4 +68,14 @@ public static class BoardWrites
             throw;
         }
     }
+
+    // o mesmo, a partir de uma task: descobre o projeto dela (task de outra pessoa dá 404)
+    public static async Task<BoardWrite> BeginTaskWriteAsync(
+        this AppDbContext db, int userId, int taskId, string notFound)
+    {
+        var projectId = await db.Tasks.Where(t => t.Id == taskId).Select(t => (int?)t.ProjectId).FirstOrDefaultAsync()
+            ?? throw new NotFoundException(notFound);
+
+        return await db.BeginBoardWriteAsync(userId, projectId, notFound);
+    }
 }

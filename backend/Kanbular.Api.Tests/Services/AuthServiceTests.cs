@@ -231,6 +231,38 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task Deleting_the_account_passes_shared_projects_on_and_keeps_what_was_left_in_the_others()
+    {
+        using var database = new TestDatabase();
+        var ana = (await CreateService(database).RegisterAsync(new RegisterRequest("Ana", "ana@kanbular.dev", "senha123!"))).Id;
+        var bia = await database.AddUserAsync("bia@kanbular.dev");
+        var caio = await database.AddUserAsync("caio@kanbular.dev");
+
+        // o projeto da Ana com a Bia (membro) e o Caio (admin), e um da Bia com a Ana
+        var shared = await database.Projects().CreateAsync(ana, new("Da Ana", "teal", "solid"));
+        await database.AddMemberAsync(shared.Id, bia);
+        await database.AddMemberAsync(shared.Id, caio, admin: true);
+        var other = await database.Projects().CreateAsync(bia, new("Da Bia", "teal", "solid"));
+        await database.AddMemberAsync(other.Id, ana);
+        var task = (await database.Tasks().CreateAsync(bia, new(other.Id, "Tarefa", "", "low", ana))).Tasks[0];
+        await database.Comments().AddAsync(ana, task.Id, "Feito");
+        using (var db = database.CreateContext())
+        {
+            db.Attachments.Add(new TaskAttachment { OwnerId = ana, TaskId = task.Id, FileName = "a.txt", ContentType = "text/plain" });
+            await db.SaveChangesAsync();
+        }
+
+        await CreateService(database).DeleteAccountAsync(ana, new DeleteAccountRequest(Password: "senha123!"));
+
+        Assert.Equal("owner", (await database.Projects().GetAllAsync(caio)).Single(p => p.Id == shared.Id).Role);
+        Assert.Equal("member", (await database.Projects().GetAllAsync(bia)).Single(p => p.Id == shared.Id).Role);
+        Assert.Single(await database.Attachments().GetForTaskAsync(bia, task.Id));
+        Assert.Null((await database.Tasks().GetAllAsync(bia, other.Id)).Single().AssigneeId);
+        var comment = Assert.Single(await database.Comments().ListAsync(bia, task.Id));
+        Assert.Equal((null, "Conta excluída"), (comment.Author.UserId, comment.Author.Name));
+    }
+
+    [Fact]
     public async Task Deleting_the_account_needs_the_password()
     {
         using var database = new TestDatabase();

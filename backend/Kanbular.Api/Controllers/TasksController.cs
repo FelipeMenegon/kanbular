@@ -14,30 +14,32 @@ namespace Kanbular.Api.Controllers;
 public class TasksController : ControllerBase
 {
     private readonly TaskService _tasks;
+    private readonly CommentService _comments;
 
-    public TasksController(TaskService tasks)
+    public TasksController(TaskService tasks, CommentService comments)
     {
         _tasks = tasks;
+        _comments = comments;
     }
 
     // quem está logado (o id que está no crachá do cookie)
     private int UserId => User.GetUserId();
 
-    // GET /api/tasks?projectId=1 (sem projectId: as tasks de todos os projetos)
-    [HttpGet]
-    public async Task<List<TaskResponse>> GetAll([FromQuery] int? projectId)
+    // GET /api/tasks/search?q=relatorio: em todos os projetos da pessoa
+    [HttpGet("search")]
+    public async Task<TaskSearchResponse> Search([FromQuery] string? q)
     {
-        return await _tasks.GetAllAsync(UserId, projectId);
+        return await _tasks.SearchAsync(UserId, q);
     }
 
-    // GET /api/tasks/events?projectId=1 (sem projectId: de todos os projetos)
-    [HttpGet("events")]
-    public async Task<List<TaskEventResponse>> GetEvents([FromQuery] int? projectId)
+    // GET /api/tasks/stats?projectId=1 (sem projectId: de todos os projetos)
+    [HttpGet("stats")]
+    public async Task<StatsResponse> GetStats([FromQuery] int? projectId)
     {
-        return await _tasks.GetEventsAsync(UserId, projectId);
+        return await _tasks.GetStatsAsync(UserId, projectId);
     }
 
-    // As três mudanças respondem o que mudou no quadro (BoardEvent), o mesmo que
+    // As mudanças respondem o que mudou no quadro (BoardEvent), o mesmo que
     // os outros recebem ao vivo.
 
     // POST /api/tasks
@@ -59,5 +61,37 @@ public class TasksController : ControllerBase
     public async Task<BoardEvent> Move(int id, MoveTaskRequest request)
     {
         return await _tasks.MoveAsync(UserId, id, request);
+    }
+
+    // DELETE /api/tasks/5
+    [HttpDelete("{id}")]
+    public async Task<BoardEvent> Delete(int id)
+    {
+        return await _tasks.DeleteAsync(UserId, id);
+    }
+
+    // ---------- comentários ----------
+
+    // GET /api/tasks/5/comments
+    [HttpGet("{id}/comments")]
+    public async Task<List<TaskCommentResponse>> GetComments(int id)
+    {
+        return await _comments.ListAsync(UserId, id);
+    }
+
+    // POST /api/tasks/5/comments  { "text": "Feito!" }: responde a conversa inteira
+    [HttpPost("{id}/comments")]
+    public async Task<List<TaskCommentResponse>> AddComment(int id, AddTaskCommentRequest request)
+    {
+        await _comments.AddAsync(UserId, id, request.Text);
+        return await _comments.ListAsync(UserId, id);
+    }
+
+    // DELETE /api/tasks/5/comments/9
+    [HttpDelete("{id}/comments/{commentId}")]
+    public async Task<IActionResult> DeleteComment(int id, int commentId)
+    {
+        await _comments.DeleteAsync(UserId, id, commentId);
+        return NoContent();
     }
 }

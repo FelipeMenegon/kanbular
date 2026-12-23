@@ -12,6 +12,7 @@ public interface IBoardNotifier
     // pra quem está com o quadro aberto
     void BoardChanged(BoardEvent change);
     void AttachmentsChanged(int projectId, int taskId);
+    void CommentsChanged(int projectId, int taskId);
     void PresenceChanged(int projectId);
 
     // pra pessoa, em qualquer tela
@@ -44,6 +45,9 @@ public class BoardNotifier : IBoardNotifier
 
     public void AttachmentsChanged(int projectId, int taskId) =>
         Send(_hub.Clients.Group(GroupOf(projectId)).SendAsync("AttachmentsChanged", taskId));
+
+    public void CommentsChanged(int projectId, int taskId) =>
+        Send(_hub.Clients.Group(GroupOf(projectId)).SendAsync("CommentsChanged", taskId));
 
     public void PresenceChanged(int projectId) =>
         Send(_hub.Clients.Group(GroupOf(projectId))

@@ -45,32 +45,60 @@ public class AttachmentService
     // um arquivo por chamada, na lista de anexos da task
     public async Task<AttachmentResponse> UploadAsync(int userId, int taskId, IFormFile file)
     {
-        var (task, access) = await FindEditableTaskAsync(userId, taskId);
+        // lê o arquivo antes de travar o quadro: um envio lento não segura os outros
+        var attachment = await ReadAsync(userId, file);
+        attachment.TaskId = taskId;
 
-        var (fileName, contentType) = Validate(file);
+        // com o quadro travado, os envios entram um de cada vez: 20 juntos não furam o limite
+        await using var write = await _db.BeginTaskWriteAsync(userId, taskId, TaskNotFound);
+        var task = await _db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == taskId)
+            ?? throw new NotFoundException(TaskNotFound);
+        write.Access.EnsureCanEdit(task.Status);
 
         var count = await _db.Attachments.CountAsync(a => a.TaskId == taskId && !a.Inline);
         if (count >= AttachmentRules.MaxFilesPerTask)
             throw new BadRequestException($"Limite de {AttachmentRules.MaxFilesPerTask} anexos por tarefa.");
+        await EnsureRoomAsync(userId, attachment.Size);
 
-        var activity = await _activities.RecordAsync(access, ActivityTypes.Attached, task);
-        var saved = await SaveAsync(userId, file, fileName, contentType, taskId, inline: false);
+        _db.Attachments.Add(attachment);
+        var activity = await _activities.RecordAsync(write.Access, ActivityTypes.Attached, task);
+        await write.CommitAsync();
+        LogSaved(attachment);
 
-        _notifier.AttachmentsChanged(access.ProjectId, taskId);
-        await _activities.PublishAsync(access, activity);
-        return saved;
+        // Um aviso vazio, só com a versão nova: sem ele, quem está no quadro acharia
+        // que perdeu uma mudança e buscaria tudo de novo
+        _notifier.BoardChanged(BoardEvent.Of(write.Access.ProjectId, write.Version));
+        _notifier.AttachmentsChanged(write.Access.ProjectId, taskId);
+        await _activities.PublishAsync(write.Access, activity);
+        return AttachmentResponse.From(attachment);
     }
 
     // Imagem colada na descrição. Sobe na hora do Ctrl+V, ainda sem task: é ligada
     // à task quando a descrição com o [[img:ID]] é salva (TaskService -> InlineImages.SyncAsync).
     public async Task<AttachmentResponse> UploadInlineAsync(int userId, IFormFile file)
     {
-        var (fileName, contentType) = Validate(file);
-        if (!AttachmentRules.IsImage(contentType)) throw new BadRequestException("Só imagens podem ir na descrição.");
+        var attachment = await ReadAsync(userId, file);
+        if (!AttachmentRules.IsImage(attachment.ContentType))
+            throw new BadRequestException("Só imagens podem ir na descrição.");
+        attachment.Inline = true;
 
         await InlineImages.DeleteAbandonedAsync(_db);
 
-        return await SaveAsync(userId, file, fileName, contentType, taskId: null, inline: true);
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await EnsureRoomAsync(userId, attachment.Size);
+        _db.Attachments.Add(attachment);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        LogSaved(attachment);
+        return AttachmentResponse.From(attachment);
+    }
+
+    // a pessoa ainda pode ver este anexo? (sem buscar os bytes)
+    public async Task EnsureVisibleAsync(int userId, int id)
+    {
+        if (!await _db.VisibleAttachments(userId).AnyAsync(a => a.Id == id))
+            throw new NotFoundException("Anexo não encontrado.");
     }
 
     public async Task<AttachmentFile> GetFileAsync(int userId, int id)
@@ -113,39 +141,39 @@ public class AttachmentService
         return (task, access);
     }
 
-    // (string, string): devolve dois valores de uma vez (uma "tupla")
-    private static (string FileName, string ContentType) Validate(IFormFile file)
+    // confere o arquivo e traz pra memória
+    private static async Task<TaskAttachment> ReadAsync(int userId, IFormFile file)
     {
         if (AttachmentRules.Validate(file.FileName, file.Length, out var fileName, out var contentType) is { } error)
             throw new BadRequestException(error);
 
-        return (fileName, contentType);
-    }
-
-    private async Task<AttachmentResponse> SaveAsync(
-        int userId, IFormFile file, string fileName, string contentType, int? taskId, bool inline)
-    {
-        using var stream = new MemoryStream();
+        using var stream = new MemoryStream((int)file.Length);
         await file.CopyToAsync(stream);
+        var data = stream.ToArray();
+        if (!AttachmentRules.MatchesContent(contentType, data))
+            throw new BadRequestException($"O conteúdo deste arquivo não é {Path.GetExtension(fileName).ToLowerInvariant()}.");
 
-        var attachment = new TaskAttachment
+        return new TaskAttachment
         {
             OwnerId = userId,
-            TaskId = taskId,
-            Inline = inline,
             FileName = fileName,
             ContentType = contentType,
-            Size = file.Length,
-            Data = stream.ToArray(),
+            Size = data.Length,
+            Data = data,
         };
-
-        _db.Attachments.Add(attachment);
-        await _db.SaveChangesAsync();
-
-        _logger.LogInformation(
-            "Anexo {AttachmentId} enviado ({Size} bytes, {ContentType})",
-            attachment.Id, attachment.Size, attachment.ContentType);
-
-        return AttachmentResponse.From(attachment);
     }
+
+    // cabe no espaço da pessoa? Precisa de uma transação aberta (ver PersonLock)
+    private async Task EnsureRoomAsync(int userId, long size)
+    {
+        await _db.LockPersonAsync(userId);
+        var used = await _db.Attachments.Where(a => a.OwnerId == userId).SumAsync(a => a.Size);
+        if (used + size > AttachmentRules.MaxStoragePerPerson)
+            throw new BadRequestException(
+                $"Você já usou os {AttachmentRules.MaxStoragePerPerson / 1024 / 1024} MB de arquivos da sua conta. Apague algum para enviar outro.");
+    }
+
+    private void LogSaved(TaskAttachment attachment) => _logger.LogInformation(
+        "Anexo {AttachmentId} enviado ({Size} bytes, {ContentType})",
+        attachment.Id, attachment.Size, attachment.ContentType);
 }

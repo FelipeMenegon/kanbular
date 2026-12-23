@@ -50,6 +50,17 @@ public static class TestServices
         new(database.CreateContext(), new PasswordHasher<User>(), new FakeNotifier(), new PresenceTracker(),
             new LoginAttempts(TimeProvider.System), NullLogger<AuthService>.Instance);
 
+    public static CommentService Comments(this TestDatabase database, IBoardNotifier? notifier = null)
+    {
+        var db = database.CreateContext();
+        notifier ??= new FakeNotifier();
+        return new CommentService(db, notifier, new ActivityService(db, notifier));
+    }
+
+    // as tasks de um quadro, na ordem das posições
+    public static async Task<List<TaskResponse>> GetAllAsync(this TaskService tasks, int userId, int projectId) =>
+        (await tasks.GetBoardAsync(userId, projectId)).Tasks;
+
     // as duas pessoas viram colaboradoras (pedido já aceito)
     public static async Task CollaborateAsync(this TestDatabase database, int a, int b)
     {
@@ -79,6 +90,7 @@ public class FakeNotifier : IBoardNotifier
 
     public void BoardChanged(BoardEvent change) => Board.Add(change);
     public void AttachmentsChanged(int projectId, int taskId) { }
+    public void CommentsChanged(int projectId, int taskId) { }
     public void PresenceChanged(int projectId) { }
     public void ProjectsChanged(IEnumerable<int> userIds) { }
     public void InvitesChanged(int userId) { }

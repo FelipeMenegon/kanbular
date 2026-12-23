@@ -241,6 +241,47 @@ public class ApiTests
     }
 
     [Fact]
+    public async Task The_details_of_a_task_travel_through_the_api()
+    {
+        using var factory = new KanbularApiFactory();
+        var browser = factory.CreateBrowser();
+        await RegisterAsync(browser, "ana@kanbular.dev");
+        var project = (await browser.GetFromJsonAsync<List<ProjectResponse>>("/api/projects"))!.Single();
+        var created = await browser.PostAsJsonAsync("/api/tasks",
+            new { projectId = project.Id, title = "Pagar", description = "", priority = "low" });
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("tasks")[0].GetProperty("id").GetInt32();
+
+        var updated = await browser.PutAsJsonAsync($"/api/tasks/{id}", new { labels = new[] { "Casa" }, checklist = new[] { new { text = "Boleto", done = true } } });
+        var task = (await updated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("tasks")[0];
+        Assert.Equal("Casa", task.GetProperty("labels")[0].GetString());
+        Assert.True(task.GetProperty("checklist")[0].GetProperty("done").GetBoolean());
+
+        var comments = await browser.PostAsJsonAsync($"/api/tasks/{id}/comments", new { text = "Pago\0!" });
+        Assert.Equal("Pago!", (await comments.Content.ReadFromJsonAsync<JsonElement>())[0].GetProperty("text").GetString());
+        var found = await browser.GetFromJsonAsync<JsonElement>("/api/tasks/search?q=PAGAR");
+        Assert.Equal(1, found.GetProperty("total").GetInt32());
+
+        Assert.Equal(HttpStatusCode.OK, (await browser.DeleteAsync($"/api/tasks/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_attachment_is_not_downloaded_twice()
+    {
+        using var factory = new KanbularApiFactory();
+        var browser = factory.CreateBrowser();
+        await RegisterAsync(browser, "ana@kanbular.dev");
+        using var form = new MultipartFormDataContent { { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 1]), "file", "foto.png" } };
+        var uploaded = await (await browser.PostAsync("/api/attachments/inline", form)).Content.ReadFromJsonAsync<AttachmentResponse>();
+
+        var first = await browser.GetAsync($"/api/attachments/{uploaded!.Id}");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/attachments/{uploaded.Id}");
+        request.Headers.IfNoneMatch.Add(first.Headers.ETag!);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.NotModified, (await browser.SendAsync(request)).StatusCode);
+    }
+
+    [Fact]
     public async Task After_logout_a_copied_cookie_no_longer_works()
     {
         using var factory = new KanbularApiFactory();

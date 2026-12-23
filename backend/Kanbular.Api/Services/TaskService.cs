@@ -48,46 +48,46 @@ public class TaskService
         var tasks = await _db.Tasks.AsNoTracking()
             .Where(t => t.ProjectId == projectId)
             .OrderBy(t => t.Position)
+            .Select(TaskResponse.Projection)
             .ToListAsync();
 
-        return new BoardResponse(
-            projectId,
-            access.Version,
-            columns.Select(ColumnResponse.From).ToList(),
-            tasks.Select(TaskResponse.From).ToList());
+        return new BoardResponse(projectId, access.Version, columns.Select(ColumnResponse.From).ToList(), tasks);
     }
 
-    // sem projectId devolve as tasks de todos os projetos que a pessoa vê
-    // (busca da página "Meus Projetos")
-    public async Task<List<TaskResponse>> GetAllAsync(int userId, int? projectId)
+    // a busca de "Meus Projetos": em todos os projetos que a pessoa vê, as mais
+    // novas primeiro. Quem procura é o banco: antes, o navegador baixava tudo.
+    public async Task<TaskSearchResponse> SearchAsync(int userId, string? search)
+    {
+        var term = TemplateRules.Normalize(search);
+        if (term.Length == 0) return new TaskSearchResponse(0, []);
+
+        var matches = _db.VisibleTasks(userId).AsNoTracking().Where(t => t.SearchText.Contains(term));
+        return new TaskSearchResponse(
+            await matches.CountAsync(),
+            await matches
+                .OrderByDescending(t => t.Id)
+                .Take(TaskRules.SearchLimit)
+                .Select(TaskResponse.Projection)
+                .ToListAsync());
+    }
+
+    // as tasks e o histórico de colunas delas (sem projectId = todos os projetos)
+    public async Task<StatsResponse> GetStatsAsync(int userId, int? projectId)
     {
         // confere o acesso: projeto de outra pessoa é 404, não uma lista vazia
         if (projectId is not null) await _db.GetAccessAsync(userId, projectId.Value);
 
-        var tasks = await _db.VisibleTasks(userId).AsNoTracking()
-            .Where(t => projectId == null || t.ProjectId == projectId)
-            .OrderBy(t => t.ProjectId)
-            .ThenBy(t => t.Position)
-            .ToListAsync();
-
-        return tasks.Select(TaskResponse.From).ToList();
-    }
-
-    // histórico de colunas das tasks (sem projectId = todos os projetos), usado
-    // pelas estatísticas: só dos projetos de que a pessoa é dona
-    public async Task<List<TaskEventResponse>> GetEventsAsync(int userId, int? projectId)
-    {
-        var events = _db.TaskEventsOf(userId);
-
-        if (projectId is not null)
-        {
-            if (!await _db.ProjectsOf(userId).AnyAsync(p => p.Id == projectId))
-                throw new NotFoundException("Projeto não encontrado.");
-            events = events.Where(e => e.ProjectId == projectId);
-        }
-
-        var list = await events.AsNoTracking().OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync();
-        return list.Select(TaskEventResponse.From).ToList();
+        return new StatsResponse(
+            await _db.VisibleTasks(userId)
+                .Where(t => projectId == null || t.ProjectId == projectId)
+                .OrderBy(t => t.Id)
+                .Select(t => new StatsTask(t.Id, t.ProjectId, t.Title, t.Priority, t.Status, t.CreatedAt))
+                .ToListAsync(),
+            await _db.VisibleTaskEvents(userId)
+                .Where(e => projectId == null || e.ProjectId == projectId)
+                .OrderBy(e => e.CreatedAt).ThenBy(e => e.Id)
+                .Select(e => new TaskEventResponse(e.Id, e.TaskId, e.ProjectId, e.FromStatus, e.ToStatus, e.CreatedAt))
+                .ToListAsync());
     }
 
     // ---------- mudar ----------
@@ -95,10 +95,15 @@ public class TaskService
     // a task nova entra no fim da primeira coluna em que a pessoa pode mexer
     public async Task<BoardEvent> CreateAsync(int userId, CreateTaskRequest request)
     {
-        if (TaskRules.Validate(request.Title, request.Priority) is { } error) throw new BadRequestException(error);
+        // "" e não null: aqui o título e a prioridade são obrigatórios
+        if (TaskRules.Validate(request.Title ?? "", request.Priority ?? "", request.Description) is { } error)
+            throw new BadRequestException(error);
 
         await using var write = await _db.BeginBoardWriteAsync(userId, request.ProjectId);
         write.Access.EnsureCanCreateTasks();
+        EnsureInProject(write.Access, request.AssigneeId);
+        if (await _db.Tasks.CountAsync(t => t.ProjectId == request.ProjectId) >= TaskRules.MaxTasksPerProject)
+            throw new BadRequestException($"Um projeto pode ter até {TaskRules.MaxTasksPerProject} tarefas.");
 
         var columns = await _db.Columns
             .Where(c => c.ProjectId == request.ProjectId)
@@ -113,11 +118,11 @@ public class TaskService
         var task = new TaskItem
         {
             ProjectId = request.ProjectId,
-            Title = request.Title.Trim(),
-            Description = request.Description,
-            Priority = request.Priority,
+            Priority = request.Priority!,
             Status = column,
+            AssigneeId = request.AssigneeId,
         };
+        task.SetText(request.Title!.Trim(), request.Description ?? "");
 
         var moves = await PlaceAtEndAsync(task);
 
@@ -126,54 +131,89 @@ public class TaskService
 
         // o id só existe depois de salvar
         _db.TaskEvents.Add(TaskEvent.Created(task));
-        var activity = await _activities.RecordAsync(write.Access, ActivityTypes.Created, task);
+        var created = await _activities.RecordAsync(write.Access, ActivityTypes.Created, task);
+        var assigned = await RecordAssignedAsync(write.Access, task);
         await InlineImages.SyncAsync(_db, task, userId);
         await write.CommitAsync();
 
         _logger.LogInformation("Task {TaskId} criada no projeto {ProjectId}", task.Id, task.ProjectId);
         return await PublishAsync(
-            write, BoardEvent.Of(task.ProjectId, write.Version, tasks: [TaskResponse.From(task)], moves: moves), activity);
+            write, BoardEvent.Of(task.ProjectId, write.Version, tasks: [TaskResponse.From(task)], moves: moves),
+            created, assigned);
     }
 
     // só os campos que vieram no pedido; os outros ficam como estão no banco
     public async Task<BoardEvent> UpdateAsync(int userId, int id, UpdateTaskRequest request)
     {
-        if (TaskRules.Validate(request.Title, request.Priority) is { } error) throw new BadRequestException(error);
+        if (TaskRules.Validate(
+                request.Title, request.Priority, request.Description, request.Labels, request.Checklist) is { } error)
+            throw new BadRequestException(error);
 
-        await using var write = await BeginTaskWriteAsync(userId, id);
+        await using var write = await _db.BeginTaskWriteAsync(userId, id, TaskNotFound);
         var task = await FindAsync(id);
         write.Access.EnsureCanEdit(task.Status);
+
+        var assigneeId = request.AssigneeId is null ? task.AssigneeId
+            : request.AssigneeId == 0 ? null
+            : request.AssigneeId;
+        if (assigneeId != task.AssigneeId) EnsureInProject(write.Access, assigneeId);
 
         var title = request.Title?.Trim() ?? task.Title;
         var description = request.Description ?? task.Description;
         var priority = request.Priority ?? task.Priority;
 
-        var textChanged = title != task.Title || description != task.Description;
+        var labels = request.Labels is null ? task.Labels : TaskRules.CleanLabels(request.Labels);
+        var checklist = request.Checklist is null ? task.Checklist : TaskRules.CleanChecklist(request.Checklist);
+
         var descriptionChanged = description != task.Description;
+        var contentChanged = title != task.Title || descriptionChanged
+            || !labels.SequenceEqual(task.Labels) || !checklist.SequenceEqual(task.Checklist);
         var priorityChanged = priority != task.Priority;
+        var assigneeChanged = assigneeId != task.AssigneeId;
 
-        task.Title = title;
-        task.Description = description;
+        task.SetText(title, description);
         task.Priority = priority;
+        task.AssigneeId = assigneeId;
+        task.Labels = labels;
+        task.Checklist = checklist;
 
-        var edited = textChanged
+        var edited = contentChanged
             ? await _activities.RecordAsync(write.Access, ActivityTypes.Edited, task)
             : null;
         var prioritized = priorityChanged
             ? await _activities.RecordAsync(write.Access, ActivityTypes.Priority, task, priority: priority)
             : null;
+        var assigned = assigneeChanged ? await RecordAssignedAsync(write.Access, task) : null;
 
         await _db.SaveChangesAsync();
         if (descriptionChanged) await InlineImages.SyncAsync(_db, task, userId);
         await write.CommitAsync();
 
         return await PublishAsync(
-            write, BoardEvent.Of(task.ProjectId, write.Version, tasks: [TaskResponse.From(task)]), edited, prioritized);
+            write,
+            BoardEvent.Of(task.ProjectId, write.Version, tasks: [TaskResponse.From(task)]),
+            edited, prioritized, assigned);
+    }
+
+    // o banco apaga os anexos, os comentários e o histórico em cascata
+    public async Task<BoardEvent> DeleteAsync(int userId, int id)
+    {
+        await using var write = await _db.BeginTaskWriteAsync(userId, id, TaskNotFound);
+        write.Access.EnsureCanDeleteTasks();
+        var task = await FindAsync(id);
+        write.Access.EnsureCanEdit(task.Status);
+
+        _db.Tasks.Remove(task);
+        var activity = await _activities.RecordAsync(write.Access, ActivityTypes.Deleted, task);
+        await write.CommitAsync();
+
+        _logger.LogInformation("Task {TaskId} excluída pelo usuário {UserId}", id, userId);
+        return await PublishAsync(write, BoardEvent.Of(task.ProjectId, write.Version, removed: [id]), activity);
     }
 
     public async Task<BoardEvent> MoveAsync(int userId, int id, MoveTaskRequest request)
     {
-        await using var write = await BeginTaskWriteAsync(userId, id);
+        await using var write = await _db.BeginTaskWriteAsync(userId, id, TaskNotFound);
         var task = await FindAsync(id);
 
         var columns = await _db.Columns
@@ -335,16 +375,24 @@ public class TaskService
 
     // ---------- ajudantes ----------
 
-    // descobre o projeto da task e começa a mudança nele (task de outra pessoa dá 404)
-    private async Task<BoardWrite> BeginTaskWriteAsync(int userId, int taskId)
+    // só dá pra passar a tarefa pra quem está no projeto
+    private static void EnsureInProject(ProjectAccess access, int? personId)
     {
-        var projectId = await _db.Tasks.Where(t => t.Id == taskId).Select(t => (int?)t.ProjectId).FirstOrDefaultAsync()
-            ?? throw new NotFoundException(TaskNotFound);
-
-        return await _db.BeginBoardWriteAsync(userId, projectId, TaskNotFound);
+        if (personId is { } id && !access.PeopleIds.Contains(id))
+            throw new BadRequestException("Essa pessoa não está no projeto.");
     }
 
-    // de novo, agora com o quadro travado: a task pode ter acabado de ser apagada
+    // dar a tarefa pra alguém vira notificação; pegar pra si, ou deixar sem ninguém, não
+    private async Task<ProjectActivity?> RecordAssignedAsync(ProjectAccess access, TaskItem task)
+    {
+        if (task.AssigneeId is not { } personId || personId == access.UserId) return null;
+
+        var name = (await _db.Users.Where(u => u.Id == personId).ToPublicPeopleAsync())[personId].Name;
+        return await _activities.RecordAsync(
+            access, ActivityTypes.Assigned, task, toColumn: TextRules.Cut(name, ActivityRules.NameMaxLength));
+    }
+
+    // com o quadro travado: a task pode ter acabado de ser apagada
     private async Task<TaskItem> FindAsync(int id) =>
         await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id) ?? throw new NotFoundException(TaskNotFound);
 

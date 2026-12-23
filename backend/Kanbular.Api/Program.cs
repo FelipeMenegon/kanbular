@@ -50,6 +50,7 @@ builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<AttachmentService>();
+builder.Services.AddScoped<CommentService>();
 builder.Services.AddScoped<CollaborationService>();
 builder.Services.AddScoped<ProjectInviteService>();
 builder.Services.AddScoped<ActivityService>();
@@ -132,6 +133,15 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
             });
     });
+
+    // Baixar anexos: cada um ocupa até 5 MB da memória do servidor enquanto sai
+    options.AddPolicy(AttachmentRules.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(PersonOf(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 200,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
 
     options.AddPolicy(AuthSchemes.RateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(

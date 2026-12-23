@@ -233,9 +233,8 @@ public class TaskServiceTests
         await CreateService(database).CreateAsync(anaId, new(projectId, "Da Ana", "", "low"));
         var biaId = await database.AddUserAsync("bia@kanbular.dev");
 
-        var allOfBia = await CreateService(database).GetAllAsync(biaId, projectId: null);
-
-        Assert.Empty(allOfBia);
+        Assert.Empty((await CreateService(database).GetStatsAsync(biaId, projectId: null)).Tasks);
+        Assert.Equal(0, (await CreateService(database).SearchAsync(biaId, "ana")).Total);
         await Assert.ThrowsAsync<NotFoundException>(() => CreateService(database).GetAllAsync(biaId, projectId));
     }
 }

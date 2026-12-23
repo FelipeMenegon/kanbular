@@ -174,6 +174,12 @@ public class CollaborationService
 
         await _db.SaveChangesAsync();
 
+        // as tarefas de quem saiu ficam sem responsável
+        foreach (var membership in memberships)
+            await _db.Tasks
+                .Where(t => t.ProjectId == membership.ProjectId && t.AssigneeId == membership.UserId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.AssigneeId, (int?)null));
+
         _notifier.CollaboratorsChanged(a, b);
         foreach (var membership in memberships)
             _notifier.RemovedFromProject(membership.ProjectId, [membership.UserId]);

@@ -13,7 +13,9 @@ public static partial class InlineImages
 
     public static List<int> IdsIn(string description) =>
         TokenRegex().Matches(description.Replace("\r", ""))
-            .Select(m => int.Parse(m.Groups[1].Value))
+            // TryParse: um número gigante escrito à mão não é imagem nenhuma
+            .Select(m => int.TryParse(m.Groups[1].Value, out var id) ? id : 0)
+            .Where(id => id > 0)
             .Distinct()
             .ToList();
 

@@ -39,20 +39,11 @@ public static class AvatarRules
         if (base64.Length > (MaxPhotoBytes + 2) / 3 * 4) return "A foto ficou grande demais.";
 
         var buffer = new byte[base64.Length / 4 * 3 + 3];
-        if (!Convert.TryFromBase64String(base64, buffer, out var size) || !LooksLike(type, buffer.AsSpan(0, size)))
+        if (!Convert.TryFromBase64String(base64, buffer, out var size) || !AttachmentRules.MatchesContent(type, buffer.AsSpan(0, size)))
             return "Não deu para ler essa foto.";
 
         data = buffer[..size];
         contentType = type;
         return null;
     }
-
-    // Confere o começo do arquivo (a "assinatura" de cada formato): quem manda
-    // pode mentir no tipo, e esta foto vai abrir no navegador dos outros.
-    private static bool LooksLike(string type, ReadOnlySpan<byte> data) => type switch
-    {
-        "image/webp" => data.Length > 12 && data[..4].SequenceEqual("RIFF"u8) && data[8..12].SequenceEqual("WEBP"u8),
-        "image/png" => data.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47]),
-        _ => data.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]),
-    };
 }
