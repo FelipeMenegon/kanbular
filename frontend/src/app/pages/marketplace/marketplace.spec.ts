@@ -222,6 +222,58 @@ describe('TemplateDetail', () => {
     expect(TestBed.inject(ProjectService).activeProjectId()).toBe(42);
   });
 
+  it('reports the template, asking for details only when the reason does not say enough', async () => {
+    const page = await open('/marketplace/7');
+    await page.answer('GET', '/7', template());
+    await page.click('Denunciar');
+    const submit = () => page.el<HTMLButtonElement>('app-report-dialog [type="submit"]');
+    const choose = async (label: string) => {
+      const option = [...page.el('app-report-dialog').querySelectorAll('label')].find((l) =>
+        l.textContent!.includes(label),
+      )!;
+      option.querySelector('input')!.click();
+      await page.settle();
+    };
+    expect(submit().disabled).toBe(true);
+
+    await choose('Outro motivo');
+    expect(submit().disabled).toBe(true);
+    await page.type('app-report-dialog textarea', ' É golpe ');
+    submit().click();
+    const { body } = await page.answer('POST', '/7/report', null, 204);
+
+    expect(body).toEqual({ reason: 'other', details: 'É golpe' });
+    expect(page.el('app-report-dialog')).toBeNull();
+  });
+
+  it('does not offer to report what is mine or from Kanbular', async () => {
+    for (const change of [{ mine: true }, { official: true }]) {
+      TestBed.resetTestingModule();
+      const page = await open('/marketplace/7');
+      await page.answer('GET', '/7', template(change));
+      expect(page.text()).not.toContain('Denunciar');
+    }
+  });
+
+  it('reports a comment from someone else, and only offers to delete what I can', async () => {
+    const page = await open('/marketplace/7');
+    await page.answer('GET', '/7', template({ comments: 2 }));
+    const comment = { text: 'Oi', createdAt: '2026-12-22T10:00:00Z', author: card().author };
+    await page.answer('GET', '/7/comments', [
+      { ...comment, id: 1, canDelete: false },
+      { ...comment, id: 2, canDelete: true },
+    ]);
+    const labels = page.all('app-template-comments li button').map((b) => b.title);
+    expect(labels).toEqual(['Denunciar comentário', 'Excluir comentário']);
+
+    await page.click('Denunciar comentário de Bia');
+    page.el<HTMLInputElement>('app-report-dialog input').click();
+    await page.settle();
+    page.el('app-report-dialog [type="submit"]').click();
+    const { body } = await page.answer('POST', '/7/comments/1/report', null, 204);
+    expect(body).toEqual({ reason: 'spam', details: '' });
+  });
+
   it('says when the template no longer exists', async () => {
     const page = await open('/marketplace/7');
     await page.answer('GET', '/7', null, 404);

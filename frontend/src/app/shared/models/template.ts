@@ -110,6 +110,17 @@ export const PRIORITIES: { value: Task['priority']; label: string }[] = [
   { value: 'high', label: 'Alta' },
 ];
 
+export type ReportReason = 'spam' | 'offensive' | 'illegal' | 'copyright' | 'privacy' | 'other';
+
+export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
+  { value: 'spam', label: 'É propaganda ou spam' },
+  { value: 'offensive', label: 'É ofensivo ou discriminatório' },
+  { value: 'illegal', label: 'Incentiva algo ilegal ou perigoso' },
+  { value: 'copyright', label: 'Copia o trabalho de outra pessoa' },
+  { value: 'privacy', label: 'Mostra dados pessoais de alguém' },
+  { value: 'other', label: 'Outro motivo' },
+];
+
 // os mesmos limites da API (TemplateRules.cs e TaskRules.cs)
 export const TEMPLATE_LIMITS = {
   title: 60,
@@ -119,4 +130,5 @@ export const TEMPLATE_LIMITS = {
   description: 2000,
   comment: 500,
   commentsPage: 30,
+  report: 500,
 } as const;

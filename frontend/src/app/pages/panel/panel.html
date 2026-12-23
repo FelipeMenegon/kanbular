@@ -81,9 +81,12 @@
           type="button"
           [class.selected]="tab() === option.value"
           [attr.aria-pressed]="tab() === option.value"
-          (click)="tab.set(option.value)"
+          (click)="show(option.value)"
         >
           {{ option.label }}
+          @if (option.value === 'reports' && summary()?.reports; as waiting) {
+            <span class="waiting">{{ waiting }}</span>
+          }
         </button>
       }
     </div>
@@ -101,6 +104,9 @@
         }
         @case ('comments') {
           <app-panel-comments />
+        }
+        @case ('reports') {
+          <app-panel-reports (changed)="loadSummary()" />
         }
         @case ('log') {
           <app-panel-log />

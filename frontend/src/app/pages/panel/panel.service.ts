@@ -3,6 +3,7 @@ import { Service, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PANEL_API } from '../../shared/config/api.config';
+import { ReportReason } from '../../shared/models/template';
 
 // Painel de administração. O endereço dele é secreto e o repositório é público,
 // então o nome não aparece em lugar nenhum daqui: quem diz se o endereço digitado
@@ -16,6 +17,7 @@ export interface PanelSummary {
   blockedUsers: number;
   projects: number;
   tasks: number;
+  reports: number; // denúncias esperando
 }
 
 export interface PanelUser {
@@ -63,6 +65,21 @@ export interface PanelComment {
   authorEmail: string;
   templateId: number;
   templateTitle: string;
+}
+
+export interface PanelReport {
+  id: number;
+  createdAt: string;
+  reason: ReportReason;
+  details: string;
+  reporter: string | null; // null = excluiu a conta
+  templateId: number;
+  templateTitle: string;
+  templateSummary: string;
+  commentId: number | null; // null = denunciaram o próprio template
+  comment: string | null;
+  author: string;
+  authorEmail: string;
 }
 
 export interface PanelLogEntry {
@@ -134,6 +151,10 @@ export class PanelService {
   comments = (search: string, page: number) =>
     this.call<PanelPage<PanelComment>>('GET', '/comments', undefined, { search, page });
   deleteComment = (id: number) => this.call('DELETE', `/comments/${id}`);
+
+  reports = (search: string, page: number) =>
+    this.call<PanelPage<PanelReport>>('GET', '/reports', undefined, { search, page });
+  dismissReport = (id: number) => this.call('DELETE', `/reports/${id}`);
 
   private async call<T = void>(
     method: string,

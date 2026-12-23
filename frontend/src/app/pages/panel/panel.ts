@@ -3,15 +3,16 @@ import { Component, ElementRef, afterRenderEffect, inject, signal, viewChild } f
 import { PanelComments } from './components/panel-comments';
 import { PanelLog } from './components/panel-log';
 import { PanelProjects } from './components/panel-projects';
+import { PanelReports } from './components/panel-reports';
 import { PanelTemplates } from './components/panel-templates';
 import { PanelUsers } from './components/panel-users';
 import { PanelService, PanelSummary, panelErrorMessage } from './panel.service';
 
-type Tab = 'users' | 'projects' | 'templates' | 'comments' | 'log';
+type Tab = 'users' | 'projects' | 'templates' | 'comments' | 'reports' | 'log';
 
 @Component({
   selector: 'app-panel',
-  imports: [PanelUsers, PanelProjects, PanelTemplates, PanelComments, PanelLog],
+  imports: [PanelUsers, PanelProjects, PanelTemplates, PanelComments, PanelReports, PanelLog],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
 })
@@ -23,6 +24,7 @@ export class Panel {
     { value: 'projects', label: 'Projetos' },
     { value: 'templates', label: 'Templates' },
     { value: 'comments', label: 'Comentários' },
+    { value: 'reports', label: 'Denúncias' },
     { value: 'log', label: 'Registro' },
   ];
   protected readonly tab = signal<Tab>('users');
@@ -60,6 +62,12 @@ export class Panel {
     // já tinha vencido? O service volta pra tela da senha do mesmo jeito
     await this.panel.logout().catch(() => {});
     this.summary.set(null);
+  }
+
+  // excluir um template ou uma conta leva junto as denúncias: confere a cada aba
+  protected show(tab: Tab) {
+    this.tab.set(tab);
+    this.loadSummary();
   }
 
   // os números são um extra: se falharem, o resto continua funcionando

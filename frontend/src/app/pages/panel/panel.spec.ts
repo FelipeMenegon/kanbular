@@ -75,4 +75,49 @@ describe('Panel', () => {
     expect(router.url).toBe(`/${PATH}`);
     expect(el.querySelector('[role=alert]')!.textContent).toContain('Senha incorreta.');
   });
+
+  it('lists the reports and deletes what was reported', async () => {
+    HTMLDialogElement.prototype.showModal ??= () => undefined;
+    const { http, harness } = await setup();
+    const navigation = harness.navigateByUrl(`/${PATH}`);
+    (await vi.waitFor(() => http.expectOne(PANEL_API))).flush({ signedIn: true });
+    await navigation;
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      await harness.fixture.whenStable();
+    };
+    const answer = async (method: string, path: string, body: object | null) => {
+      http
+        .match((r) => r.method === method && r.url === PANEL_API + path)
+        .forEach((request) => request.flush(body));
+      await settle();
+    };
+    const el = harness.routeNativeElement!;
+    const summary = { users: 1, newUsers: 0, activeUsers: 1, blockedUsers: 0, projects: 1, tasks: 0, reports: 2 };
+    await answer('GET', '/summary', summary);
+    expect(el.querySelector('.waiting')!.textContent).toBe('2');
+
+    [...el.querySelectorAll<HTMLButtonElement>('.ui-segmented button')]
+      .find((b) => b.textContent!.includes('Denúncias'))!
+      .click();
+    await settle();
+    const report = {
+      id: 4, createdAt: '2026-12-23T10:00:00Z', reason: 'other', details: 'É golpe', reporter: 'Ana',
+      templateId: 7, templateTitle: 'Rotina', templateSummary: 'Resumo', commentId: 9, comment: 'Clique aqui',
+      author: 'Bia', authorEmail: 'bia@example.com',
+    };
+    await answer('GET', '/reports', { items: [report], total: 1 });
+    const row = el.querySelector('app-panel-reports .row')!;
+    for (const text of ['Outro motivo', 'É golpe', 'Clique aqui', 'bia@example.com', 'Por Ana', 'Rotina'])
+      expect(row.textContent).toContain(text);
+
+    row.querySelector<HTMLButtonElement>('.danger')!.click();
+    await settle();
+    el.querySelector('app-dialog form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    http.expectOne(`${PANEL_API}/comments/9`).flush(null);
+    await settle();
+    await answer('GET', '/reports', { items: [], total: 0 });
+    expect(el.querySelector('app-panel-reports')!.textContent).toContain('Nenhuma denúncia esperando.');
+  });
 });

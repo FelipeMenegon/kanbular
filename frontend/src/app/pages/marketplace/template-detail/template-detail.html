@@ -75,6 +75,11 @@
             Excluir
           </button>
         </span>
+      } @else if (!card.official) {
+        <button type="button" class="ui-button ghost report" (click)="reporting.set(true)">
+          <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+          Denunciar
+        </button>
       }
     </div>
 
@@ -114,6 +119,10 @@
       [count]="card.comments"
       (countChange)="setComments(card.id, $event)"
     />
+
+    @if (reporting()) {
+      <app-report-dialog [templateId]="card.id" [subject]="card.title" (closed)="reporting.set(false)" />
+    }
 
     @if (deleting()) {
       <app-dialog

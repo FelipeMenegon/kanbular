@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import { Project } from '../models/project';
 import {
+  ReportReason,
   SaveTemplate,
   Template,
   TemplateCard,
@@ -92,6 +93,14 @@ export class TemplateService {
 
   removeComment(id: number, commentId: number) {
     return firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}/comments/${commentId}`));
+  }
+
+  // commentId null = denuncia o próprio template
+  report(id: number, commentId: number | null, reason: ReportReason, details: string) {
+    const target = commentId === null ? `${id}` : `${id}/comments/${commentId}`;
+    return firstValueFrom(
+      this.http.post<void>(`${this.apiUrl}/${target}/report`, { reason, details }),
+    );
   }
 
   errorMessage(error: unknown, fallback: string) {

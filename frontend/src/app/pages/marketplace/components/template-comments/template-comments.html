@@ -54,10 +54,29 @@
         >
           <span class="material-symbols-outlined" aria-hidden="true">delete</span>
         </button>
+      } @else if (!comment.canDelete) {
+        <button
+          type="button"
+          class="ui-button ghost"
+          title="Denunciar comentário"
+          [attr.aria-label]="'Denunciar comentário de ' + comment.author.name"
+          (click)="reporting.set(comment)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+        </button>
       }
     </li>
   }
 </ul>
+
+@if (reporting(); as comment) {
+  <app-report-dialog
+    [templateId]="templateId()"
+    [commentId]="comment.id"
+    [subject]="'De ' + comment.author.name"
+    (closed)="reporting.set(null)"
+  />
+}
 
 @switch (state()) {
   @case ('loading') {

@@ -4,11 +4,12 @@ import { TEMPLATE_LIMITS, TemplateComment } from '../../../../shared/models/temp
 import { TemplateService } from '../../../../shared/services/template.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { timeAgo } from '../../../../shared/utils/time';
+import { ReportDialog } from '../report-dialog/report-dialog';
 
 // Os comentários de um template, do mais novo pro mais antigo
 @Component({
   selector: 'app-template-comments',
-  imports: [Avatar],
+  imports: [Avatar, ReportDialog],
   templateUrl: './template-comments.html',
   styleUrl: './template-comments.scss',
 })
@@ -29,6 +30,7 @@ export class TemplateComments {
   protected readonly sending = signal(false);
   // comentário esperando a confirmação de exclusão
   protected readonly confirming = signal<number | null>(null);
+  protected readonly reporting = signal<TemplateComment | null>(null);
 
   private field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
 
