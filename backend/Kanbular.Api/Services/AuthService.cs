@@ -37,6 +37,7 @@ public class AuthService
     private readonly PresenceTracker _presence;
     private readonly LoginAttempts _attempts;
     private readonly ContentModerator _moderator;
+    private readonly EmailSender _email;
     private readonly ILogger<AuthService> _logger;
 
     // IPasswordHasher<User>: quem faz o hash da senha. Vem pronto do Program.cs
@@ -48,6 +49,7 @@ public class AuthService
         PresenceTracker presence,
         LoginAttempts attempts,
         ContentModerator moderator,
+        EmailSender email,
         ILogger<AuthService> logger)
     {
         _db = db;
@@ -56,6 +58,7 @@ public class AuthService
         _presence = presence;
         _attempts = attempts;
         _moderator = moderator;
+        _email = email;
         _logger = logger;
     }
 
@@ -84,7 +87,7 @@ public class AuthService
         await SaveNewEmailAsync();
 
         _logger.LogInformation("Conta {UserId} criada com e-mail e senha", user.Id);
-        return UserResponse.From(user);
+        return ResponseOf(user);
     }
 
     // device: o que este navegador lembra (null = nunca entrou em conta nenhuma)
@@ -125,14 +128,14 @@ public class AuthService
         if (user.BlockedAt is not null) throw new ForbiddenException(Blocked);
 
         _logger.LogInformation("Usuário {UserId} entrou com e-mail e senha", user.Id);
-        return UserResponse.From(user);
+        return ResponseOf(user);
     }
 
     // null = a conta não existe mais (foi apagada)
     public async Task<UserResponse?> FindAsync(int userId)
     {
         var user = await _db.Users.FindAsync(userId);
-        return user is null ? null : UserResponse.From(user);
+        return user is null ? null : ResponseOf(user);
     }
 
     // A pessoa leu o aviso de que os termos mudaram e concordou. version: a que ela
@@ -150,7 +153,7 @@ public class AuthService
             await _db.SaveChangesAsync();
         }
 
-        return UserResponse.From(user);
+        return ResponseOf(user);
     }
 
     // nomes, pronomes, cargo e avatar. Campo null fica como está.
@@ -190,7 +193,7 @@ public class AuthService
         // o que os outros veem mudou: a tela deles atualiza na hora
         if (before != (user.Name, user.DisplayName, user.AvatarColor, user.PhotoId)) await NotifyWhoSeesAsync(userId);
 
-        return UserResponse.From(user);
+        return ResponseOf(user);
     }
 
     // tira a foto e avisa quem vê a pessoa em alguma lista (usado pelo painel)
@@ -232,11 +235,11 @@ public class AuthService
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Usuário {UserId} trocou a senha", user.Id);
-        return UserResponse.From(user);
+        return ResponseOf(user);
     }
 
-    // Ainda não manda e-mail de confirmação pro endereço novo (a API não envia
-    // e-mails): por isso pede a senha, pra só a dona da conta conseguir trocar.
+    // Pede a senha, pra só a dona da conta conseguir trocar. O endereço novo precisa ser
+    // confirmado de novo (ver EmailConfirmationService).
     public async Task<UserResponse> ChangeEmailAsync(int userId, ChangeEmailRequest request)
     {
         var user = await FindUserAsync(userId);
@@ -250,7 +253,7 @@ public class AuthService
             throw new BadRequestException(error);
 
         var email = AuthRules.NormalizeEmail(request.NewEmail);
-        if (email == user.Email) return UserResponse.From(user);
+        if (email == user.Email) return ResponseOf(user);
 
         if (await _db.Users.AnyAsync(u => u.Email == email)) throw new ConflictException(EmailTaken);
 
@@ -259,7 +262,7 @@ public class AuthService
         await SaveNewEmailAsync();
 
         _logger.LogInformation("Usuário {UserId} trocou o e-mail", user.Id);
-        return UserResponse.From(user);
+        return ResponseOf(user);
     }
 
     // Já tem conta com esse e-mail (criada com senha ou pelo Google)? Entra nela.
@@ -322,7 +325,7 @@ public class AuthService
         }
 
         _logger.LogInformation("Usuário {UserId} entrou pelo Google", user.Id);
-        return new GoogleLogin(UserResponse.From(user), passwordRemoved);
+        return new GoogleLogin(ResponseOf(user), passwordRemoved);
     }
 
     // A própria pessoa excluindo a conta. Confirmação: a senha, se a conta tem uma; senão (conta do Google), o
@@ -472,6 +475,9 @@ public class AuthService
     }
 
     // a pessoa está logada, mas a conta pode ter sido apagada nesse meio tempo
+    private UserResponse ResponseOf(User user) =>
+        UserResponse.From(user, confirmEmail: _email.Enabled && user.EmailConfirmedAt is null);
+
     private async Task<User> FindUserAsync(int userId) =>
         await _db.Users.FindAsync(userId)
             ?? throw new UnauthorizedException(T("A conta não existe mais."));

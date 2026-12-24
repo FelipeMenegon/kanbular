@@ -39,6 +39,16 @@ export const inviteGuard: CanActivateFn = async (route) => {
   return router.parseUrl('/login');
 };
 
+// confirmar o e-mail: só pra quem ainda não confirmou. Não usa o authGuard porque ele
+// gastaria aqui o convite guardado; ele espera a pessoa chegar em /my-projects
+export const confirmEmailGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!(await auth.checkSession())) return router.parseUrl('/login');
+  return auth.user()?.confirmEmail ? true : router.parseUrl('/my-projects');
+};
+
 // tela de login: quem já está logado não precisa dela e vai direto pros quadros
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);

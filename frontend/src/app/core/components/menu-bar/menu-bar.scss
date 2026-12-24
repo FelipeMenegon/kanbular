@@ -1,3 +1,5 @@
+@use '../../../../styles/phone';
+
 $purple: var(--menu-indicator);
 $border: var(--border);
 
@@ -561,6 +563,7 @@ $item-padding-collapsed: 13.5px;
   .menu-bar {
     width: 100%;
     height: auto;
+    padding-bottom: env(safe-area-inset-bottom); // a barrinha do iPhone
     border-right: none;
     border-top: 1px solid $border;
   }
@@ -583,16 +586,20 @@ $item-padding-collapsed: 13.5px;
   }
 
   .nav-item {
-    flex: 1; // os itens dividem a largura igualmente
+    flex: 1 1 0; // os itens dividem a largura igualmente
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
 
-    height: auto;
+    min-width: 0;
+    height: calc(#{phone.$nav-height} - 1px); // 1px da borda de cima
     margin: 0;
-    padding: 8px 4px;
+    padding: 0 1px;
 
-    font-size: 11px;
+    // cinco nomes inteiros cabem até na tela de 320px, com folga entre eles
+    font-size: clamp(8.5px, 2.65vw, 11.5px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
     text-align: center;
     border-radius: 0;
 
@@ -600,10 +607,58 @@ $item-padding-collapsed: 13.5px;
       display: none;
     }
 
+    // o ícone fica numa pílula, que se enche na página atual
     .material-symbols-outlined {
-      width: auto;
-      font-size: 22px;
+      width: 52px;
+      padding: 3px 0;
+      font-size: 23px;
+      border-radius: 999px;
+      transition:
+        background-color 0.2s ease,
+        scale 0.15s ease;
     }
+
+    &:active .material-symbols-outlined {
+      scale: 0.9;
+    }
+
+    &.active {
+      font-weight: 600;
+      background-color: transparent;
+
+      .material-symbols-outlined {
+        background-color: var(--accent-tint);
+      }
+    }
+
+    .label {
+      max-width: 100%;
+    }
+  }
+}
+
+/* ---------- celular deitado: sobra pouca altura pro menu ---------- */
+
+// os quatro atalhos cabem inteiros, sem o último ficar cortado no painel
+@media (min-width: 769px) and (max-height: 480px) {
+  .menu-scroll {
+    padding-bottom: 0;
+  }
+
+  .nav-item {
+    height: 36px;
+  }
+
+  .section-label {
+    margin-top: 0;
+  }
+
+  .menu-footer {
+    padding-block: 6px;
+  }
+
+  :host(.collapsed) .section-label {
+    height: 14px;
   }
 }
 

@@ -415,8 +415,28 @@
 
 @media (max-width: 768px) {
   .page {
-    gap: 16px;
-    padding: 12px 16px 24px;
+    gap: 14px;
+    padding: 14px 16px 28px;
+  }
+
+  // os períodos ocupam a linha toda; embaixo, o agrupamento e o exemplo
+  .segmented {
+    flex: 1 1 auto;
+
+    &:first-child {
+      flex-basis: 100%;
+    }
+
+    button {
+      flex: 1;
+      height: 38px;
+      padding: 0 6px;
+      font-size: 14px;
+    }
+  }
+
+  .kpi {
+    padding: 14px;
   }
 
   .page-heading h1 {
@@ -432,6 +452,9 @@
   }
 
   .demo-toggle {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 44px;
     margin-left: 0;
   }
 }

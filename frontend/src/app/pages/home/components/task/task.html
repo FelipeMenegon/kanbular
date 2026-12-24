@@ -38,8 +38,21 @@
     </ul>
   }
 
-  @if (task.checklist.length || assignee()) {
+  @if (task.checklist.length || assignee() || movable()) {
     <div class="task-bottom">
+      @if (movable()) {
+        <!-- à esquerda, onde o botão flutuante de criar não tapa. stopPropagation: o
+             toque no resto do card abre a tarefa -->
+        <button
+          type="button"
+          class="move"
+          [attr.aria-label]="'Mover {title}' | t: { title: task.title }"
+          (click)="$event.stopPropagation(); moveAsked.emit()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">swap_vert</span>
+          <ng-container i18n>Mover</ng-container>
+        </button>
+      }
       @if (task.checklist.length) {
         <span class="fact" [class.complete]="checked === task.checklist.length" i18n-title title="Itens feitos da checklist">
           <span class="material-symbols-outlined" aria-hidden="true">checklist</span>

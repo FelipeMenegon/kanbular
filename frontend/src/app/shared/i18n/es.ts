@@ -41,6 +41,21 @@ export const ES: Dictionary = {
   'Tema claro': 'Tema claro',
   'Tema escuro': 'Tema oscuro',
 
+  // confirm-email
+  'Confirmar e-mail | Kanbular': 'Confirmar correo | Kanbular',
+  'Confirme o seu e-mail': 'Confirma tu correo',
+  'Digite o código de 6 números que enviamos para {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}':
+    'Escribe el código de 6 números que enviamos a {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}',
+  'Código de 6 números': 'Código de 6 números',
+  'O código tem 6 números.': 'El código tiene 6 números.',
+  Confirmar: 'Confirmar',
+  'Confirmando…': 'Confirmando…',
+  'E-mail confirmado!': '¡Correo confirmado!',
+  'Não chegou? Veja também a caixa de spam.': '¿No llegó? Mira también la carpeta de spam.',
+  'Reenviar em {seconds} s': 'Reenviar en {seconds} s',
+  'Reenviar código': 'Reenviar código',
+  'Trocar e-mail': 'Cambiar correo',
+
   // invite
   'Abrindo o convite': 'Abriendo la invitación',
   'Colaborar com {$INTERPOLATION}?': '¿Colaborar con {$INTERPOLATION}?',
@@ -324,6 +339,8 @@ export const ES: Dictionary = {
   // shared/config
   'Um filtro automático confere o que você publica no Marketplace, seu nome, suas fotos e os palavrões nos projetos.':
     'Un filtro automático revisa lo que publicas en el Marketplace, tu nombre, tus fotos y las palabrotas en los proyectos.',
+  'Para confirmar o seu e-mail, enviamos um código pelo Resend, que recebe o seu endereço.':
+    'Para confirmar tu correo, enviamos un código con Resend, que recibe tu dirección.',
   'Esse filtro usa a OpenAI, que recebe também as imagens anexadas nas tarefas. Os textos dos projetos não são enviados.':
     'Ese filtro usa OpenAI, que también recibe las imágenes adjuntas a las tareas. Los textos de los proyectos no se envían.',
   'Quem responde pelos seus dados agora está identificado nos Termos.':
@@ -569,6 +586,9 @@ export const ES: Dictionary = {
   'Atualizados em {$INTERPOLATION}': 'Actualizados el {$INTERPOLATION}',
   'Li e concordo': 'He leído y acepto',
   'Ler os Termos': 'Leer los Términos',
+  'Confirmar e-mail': 'Confirmar correo',
+  'Falta isso para publicar e comentar no Marketplace e convidar pessoas.':
+    'Falta esto para publicar y comentar en el Marketplace e invitar a personas.',
   'Nenhum aviso': 'No hay avisos',
   'Mudanças nos Termos de Uso e outros avisos do Kanbular aparecem aqui.':
     'Los cambios en los Términos de Uso y otros avisos de Kanbular aparecen aquí.',
@@ -942,6 +962,14 @@ export const ES: Dictionary = {
   'Coluna excluída': 'Columna eliminada',
   'Não foi possível excluir a coluna': 'No se pudo eliminar la columna',
   'Não foi possível criar a coluna': 'No se pudo crear la columna',
+  'Mover para': 'Mover a',
+  Mover: 'Mover',
+  'Mover {title}': 'Mover {title}',
+  'Está aqui': 'Está aquí',
+  'Tarefa movida para {column}': 'Tarea movida a {column}',
+  'Nenhuma tarefa nesta coluna': 'No hay tareas en esta columna',
+  'Colunas do quadro': 'Columnas del tablero',
+  'Trocar de projeto': 'Cambiar de proyecto',
 
   // home/components/label-editor
   Etiquetas: 'Etiquetas',

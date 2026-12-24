@@ -127,6 +127,29 @@ public static class Translations
         ["Digite o e-mail da conta para confirmar"] = new(
             "Type the account's email to confirm", "Escribe el correo de la cuenta para confirmar"),
         ["A conta não existe mais."] = new("The account no longer exists.", "La cuenta ya no existe."),
+        ["Muitos códigos pedidos. Espere uma hora e tente de novo."] = new(
+            "Too many codes requested. Wait an hour and try again.",
+            "Demasiados códigos solicitados. Espera una hora e inténtalo de nuevo."),
+        ["Esse código não vale mais. Peça outro."] = new(
+            "That code is no longer valid. Request another one.", "Ese código ya no es válido. Pide otro."),
+        ["Muitos códigos errados. Peça outro."] = new(
+            "Too many wrong codes. Request another one.", "Demasiados códigos incorrectos. Pide otro."),
+        ["Código incorreto. Confira o e-mail mais recente."] = new(
+            "Incorrect code. Check the most recent email.", "Código incorrecto. Revisa el correo más reciente."),
+        ["Não deu para enviar o e-mail agora. Tente de novo mais tarde."] = new(
+            "Couldn't send the email right now. Try again later.",
+            "No se pudo enviar el correo ahora. Inténtalo de nuevo más tarde."),
+        ["Confirme o seu e-mail para fazer isso. O aviso está no sino, na aba Sistema."] = new(
+            "Confirm your email to do this. The notice is in the bell, on the System tab.",
+            "Confirma tu correo para hacer esto. El aviso está en la campana, en la pestaña Sistema."),
+        ["Confirme o seu e-mail"] = new("Confirm your email", "Confirma tu correo"),
+        ["Digite este código no Kanbular:"] = new("Enter this code in Kanbular:", "Escribe este código en Kanbular:"),
+        ["Ele vale por {0} minutos. Não passe para ninguém."] = new(
+            "It's valid for {0} minutes. Don't share it with anyone.",
+            "Es válido durante {0} minutos. No lo compartas con nadie."),
+        ["Não foi você? Pode ignorar este e-mail."] = new(
+            "Wasn't you? You can ignore this email.", "¿No fuiste tú? Puedes ignorar este correo."),
+        ["{0} é o seu código do Kanbular"] = new("{0} is your Kanbular code", "{0} es tu código de Kanbular"),
         ["Confirme que você não é um robô."] = new("Confirm you're not a robot.", "Confirma que no eres un robot."),
         ["Muitas senhas erradas nesta conta. Espere 15 minutos e tente de novo."] = new(
             "Too many wrong passwords for this account. Wait 15 minutes and try again.",

@@ -1,5 +1,18 @@
 
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -9,13 +22,18 @@ import {
   CdkDropList,
   DragDropModule,
 } from '@angular/cdk/drag-drop';
-import { DragSwing } from './drag-swing';
+import { BoardPager, reducedMotion } from './board-pager';
+import { DragSwing, pointerOf } from './drag-swing';
 import { TaskComponent } from '../task/task';
+import { ColumnTabs } from '../column-tabs/column-tabs';
+import { ProjectSwitcher } from '../project-switcher/project-switcher';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
+import { Sheet } from '../../../../shared/components/sheet/sheet';
 import { BoardService } from '../../../../shared/services/board.service';
 import { TaskService } from '../../../../shared/services/task.service';
 import { ProjectService } from '../../../../shared/services/project.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { ViewportService } from '../../../../shared/services/viewport.service';
 import { Modaltask } from '../modaltask/modaltask';
 import { Taskdetail } from '../taskdetail/taskdetail';
 import { Task } from '../../../../shared/models/task';
@@ -32,6 +50,9 @@ import { t } from '../../../../shared/i18n/translate';
 
 // quantos rostinhos de quem está online cabem no topo; o resto vira "+N"
 const FACE_LIMIT = 5;
+
+// no celular, segurar a task em cima de uma aba por esse tempo abre a coluna dela
+const TAB_OPEN_MS = 350;
 
 // um lugar no quadro: a coluna e a posição nela, contando de cima
 interface Place {
@@ -50,7 +71,18 @@ const SORT_OPTIONS: { value: ColumnSort; label: string; hint: string }[] = [
 ];
 
 @Component({
-  imports: [Avatar, TaskComponent, Modaltask, Taskdetail, DragDropModule, TranslatePipe],
+  imports: [
+    Avatar,
+    ColumnTabs,
+    DragDropModule,
+    Modaltask,
+    NgTemplateOutlet,
+    ProjectSwitcher,
+    Sheet,
+    TaskComponent,
+    Taskdetail,
+    TranslatePipe,
+  ],
   selector: 'app-kanban',
   styleUrl: './kanban.scss',
   templateUrl: './kanban.html',
@@ -66,6 +98,10 @@ export class Kanban {
   public projects = inject(ProjectService);
   public board = inject(BoardService);
   private toast = inject(ToastService);
+  private injector = inject(Injector);
+
+  // no celular aparece uma coluna por vez, com as abas em cima (ver "celular" abaixo)
+  readonly phone = inject(ViewportService).phone;
 
   // as colunas do quadro; enquanto ele carrega, as que vieram com o projeto
   readonly columns = computed(
@@ -159,15 +195,20 @@ export class Kanban {
   onTaskDragReleased(task: Task) {
     this.swing.stop();
     this.draggingId.set(null);
-    if (this.place) this.send(task, this.place);
+
+    const column = this.releasedOver();
+    this.stopPaging();
+    if (column && column.key !== this.place?.column.key) this.dropOnColumn(task, column);
+    else if (this.place) this.send(task, this.place);
   }
 
   // A animação terminou: a tela, que estava parada durante o arraste, passa a
   // mostrar a task no lugar novo (e o que os outros fizeram enquanto isso).
   drop(event: CdkDragDrop<BoardColumn>) {
     this.landing.set(null);
-    // por garantia: vale o lugar que o CDK diz que ela caiu
-    this.send(event.item.data, { column: event.container.data, index: event.currentIndex });
+    // por garantia: vale o lugar que o CDK diz que ela caiu. Menos quando ela foi
+    // solta numa aba, que o CDK não conhece (essa já foi enviada)
+    if (!this.sentToColumn) this.send(event.item.data, { column: event.container.data, index: event.currentIndex });
     this.board.freeze(false);
   }
 
@@ -237,6 +278,8 @@ export class Kanban {
   moveTarget = signal('');
 
   constructor() {
+    this.followBoardScroll();
+
     // o campo aparece já com o foco (e o nome selecionado, pra digitar por cima)
     effect(() => this.renameInput()?.nativeElement.select());
     effect(() => this.addInput()?.nativeElement.focus());
@@ -245,6 +288,7 @@ export class Kanban {
     effect(() => {
       this.projects.activeProjectId();
       this.closeColumnEditors();
+      this.moving.set(null);
     });
 
     // conta pros outros em qual task estou mexendo
@@ -297,6 +341,7 @@ export class Kanban {
     this.board
       .reorderColumns(column.projectId, ids)
       .catch((error) => this.showError(error, t('Não foi possível mover a coluna')));
+    this.followColumn(column.key);
   }
 
   askDelete(column: BoardColumn) {
@@ -330,9 +375,11 @@ export class Kanban {
     // as colunas não têm mais cor na tela, mas o backend ainda guarda uma
     this.board
       .addColumn(project.id, name, 'gray')
+      .then((event) => this.followColumn(event.columns?.at(-1)?.key))
       .catch((error) => this.showError(error, t('Não foi possível criar a coluna')));
     input.value = '';
-    if (this.columns().length + 1 >= MAX_COLUMNS) this.addingColumn.set(false);
+    // no celular o painel taparia a coluna nova: fecha e vai pra ela
+    if (this.phone() || this.columns().length + 1 >= MAX_COLUMNS) this.addingColumn.set(false);
   }
 
   ngOnInit() {
@@ -373,10 +420,13 @@ export class Kanban {
     this.landing.set({ from: column.key, to: column.key });
     this.onDragStarted();
     this.swing.start(event.event);
+    this.sentToColumn = false;
+    if (this.phone()) this.startPaging(event.event);
   }
 
   onTaskDragEnded() {
     this.onDragEnded();
+    this.stopPaging();
     this.landing.set(null);
     // o CDK avisa "terminou" logo ANTES do drop, que ainda precisa da tela como
     // está. No fim da fila, serve só pro arraste que não chegou a cair em nada.
@@ -385,6 +435,8 @@ export class Kanban {
 
   ngOnDestroy() {
     this.swing.stop();
+    this.stopPaging();
+    clearTimeout(this.jump);
     this.onDragEnded();
     document.removeEventListener('mouseup', this.onDragEnded);
     this.board.freeze(false);
@@ -395,5 +447,161 @@ export class Kanban {
   openTask(task: Task) {
     if (this.dragged) return;
     this.taskService.openEditModal(task);
+  }
+
+  // ---------- celular ----------
+
+  private readonly cards = viewChild.required<ElementRef<HTMLElement>>('cards');
+  private readonly tabsStrip = viewChild(ColumnTabs);
+
+  readonly tabs = computed(() =>
+    this.columns().map((column) => ({
+      column,
+      count: this.columnCount(column.key, this.tasksOf(column).length),
+      blocked: this.isBlocked(column),
+    })),
+  );
+
+  // a coluna que está na tela. Volta pra primeira ao trocar de projeto
+  private readonly page = linkedSignal({
+    source: this.projects.activeProjectId,
+    computation: () => 0,
+  });
+  readonly activeColumn = computed<BoardColumn | null>(
+    () => this.columns()[Math.min(this.page(), this.columns().length - 1)] ?? null,
+  );
+
+  // indo pra uma coluna escolhida na aba: as do meio do caminho não acendem
+  private jump?: ReturnType<typeof setTimeout>;
+
+  private followBoardScroll() {
+    effect((onCleanup) => {
+      if (!this.phone()) return;
+      const board = this.cards().nativeElement;
+      // fora do template: rolar não pode redesenhar o quadro a cada pixel
+      const onScroll = () => {
+        if (!this.jump) this.page.set(BoardPager.pageOf(board));
+      };
+      board.addEventListener('scroll', onScroll, { passive: true });
+      onCleanup(() => board.removeEventListener('scroll', onScroll));
+    });
+
+    effect(() => {
+      this.projects.activeProjectId();
+      untracked(() => this.cards().nativeElement.scrollTo?.({ left: 0 }));
+    });
+  }
+
+  showColumn(key: string) {
+    const page = this.columns().findIndex((column) => column.key === key);
+    if (page < 0) return;
+    this.page.set(page);
+
+    const board = this.cards().nativeElement;
+    clearTimeout(this.jump);
+    this.jump = setTimeout(() => {
+      this.jump = undefined;
+      this.page.set(BoardPager.pageOf(board));
+    }, 600);
+    board.scrollTo({
+      left: BoardPager.offsets(board)[page],
+      behavior: reducedMotion() ? 'auto' : 'smooth',
+    });
+  }
+
+  // no celular, a coluna que acabou de mudar de lugar (ou nascer) continua na tela
+  private followColumn(key: string | undefined) {
+    if (!this.phone() || !key) return;
+    afterNextRender(() => this.showColumn(key), { injector: this.injector });
+  }
+
+  // o botão "Mover" do card: a task que espera a pessoa escolher a coluna
+  readonly moving = signal<Task | null>(null);
+
+  async moveToColumn(task: Task, column: BoardColumn) {
+    this.moving.set(null);
+    if (task.status === column.key) return;
+    try {
+      // vai pro fim dela, sem mexer na ordenação (como mudar o status na task aberta)
+      await this.board.moveTask(task, { status: column.key, append: true });
+      this.toast.success(t('Tarefa movida para {column}', { column: column.name }));
+    } catch (error) {
+      this.showError(error, t('Não foi possível mover a tarefa'));
+    }
+  }
+
+  // ---- arrastar no celular: as abas recebem a task e a borda vira a página ----
+
+  private pager = new BoardPager();
+  readonly overTab = signal<string | null>(null); // a aba debaixo do dedo
+  readonly dragging = computed(() => this.draggingId() !== null);
+  private tabTimer?: ReturnType<typeof setTimeout>;
+  private paging = false;
+  // solta numa coluna escolhida por aqui, e não pelo CDK
+  private sentToColumn = false;
+
+  // a cópia do card que segue o dedo
+  private preview() {
+    return document.querySelector<HTMLElement>('.cdk-drag-preview');
+  }
+
+  private startPaging(event: MouseEvent | TouchEvent) {
+    this.paging = true;
+    clearTimeout(this.jump);
+    this.jump = undefined;
+    const { x, y } = pointerOf(event);
+    this.pager.start(this.cards().nativeElement, x);
+
+    // o card encolhe em volta do dedo quando chega nas abas (task.scss)
+    const preview = this.preview();
+    const rect = preview?.getBoundingClientRect();
+    preview?.style.setProperty('--finger-x', `${x - (rect?.left ?? 0)}px`);
+    preview?.style.setProperty('--finger-y', `${y - (rect?.top ?? 0)}px`);
+
+    document.addEventListener('touchmove', this.onFinger, { passive: true });
+    document.addEventListener('mousemove', this.onFinger, { passive: true });
+    navigator.vibrate?.(12); // "peguei": o dedo está em cima do card e tapa ele
+  }
+
+  private stopPaging() {
+    if (!this.paging) return;
+    this.paging = false;
+    this.pager.stop();
+    clearTimeout(this.tabTimer);
+    this.overTab.set(null);
+    document.removeEventListener('touchmove', this.onFinger);
+    document.removeEventListener('mousemove', this.onFinger);
+  }
+
+  private onFinger = (event: MouseEvent | TouchEvent) => {
+    const { x, y } = pointerOf(event);
+    const key = this.tabsStrip()?.keyAt(x, y) ?? null;
+    this.pager.move(x);
+    if (key === this.overTab()) return;
+
+    this.overTab.set(key);
+    this.preview()?.classList.toggle('over-tab', key !== null);
+    clearTimeout(this.tabTimer);
+    if (key === null) return;
+    const page = this.columns().findIndex((column) => column.key === key);
+    this.tabTimer = setTimeout(() => this.pager.goTo(page), TAB_OPEN_MS);
+  };
+
+  // Em que coluna o dedo soltou: na da aba ou na que está na tela. O CDK só troca
+  // de coluna quando o dedo anda por cima dela, então depois de virar a página ele
+  // ainda pode achar que a task está na anterior.
+  private releasedOver(): BoardColumn | null {
+    if (!this.paging) return null;
+    const over = this.overTab();
+    const column = over ? this.columns().find((c) => c.key === over) : this.activeColumn();
+    return column && !this.isBlocked(column) ? column : null;
+  }
+
+  private dropOnColumn(task: Task, column: BoardColumn) {
+    this.sentToColumn = true;
+    // a cópia arrastada voltaria voando pra coluna de antes: ela some no lugar
+    this.preview()?.classList.add('sent');
+    this.landing.update((landing) => landing && { ...landing, to: column.key });
+    this.moveToColumn(task, column);
   }
 }

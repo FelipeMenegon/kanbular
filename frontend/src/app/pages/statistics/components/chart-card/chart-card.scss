@@ -266,3 +266,34 @@ table {
     border-bottom: none;
   }
 }
+
+@media (max-width: 768px) {
+  .card {
+    padding: 16px 14px;
+  }
+
+  // a explicação ocupa a largura do card: presa ao "?" ela passava da borda e
+  // fazia a página inteira rolar pro lado
+  .card-header {
+    position: relative;
+  }
+
+  .help {
+    position: static;
+    width: 32px;
+    height: 32px;
+    margin: -5px;
+  }
+
+  .help-bubble {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+
+  .view-toggle {
+    width: 40px;
+    height: 40px;
+  }
+}

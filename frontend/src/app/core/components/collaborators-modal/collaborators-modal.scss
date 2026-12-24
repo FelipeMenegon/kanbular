@@ -1,3 +1,5 @@
+@use '../../../../styles/phone';
+
 // mesmo visual dos outros modais (collab-code-modal.scss)
 
 .modal-background {
@@ -490,3 +492,5 @@
     animation: none;
   }
 }
+
+@include phone.window-as-sheet;

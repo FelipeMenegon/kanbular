@@ -17,7 +17,7 @@ import { looksLikePanel } from './pages/panel/panel.guard';
 import { t } from './shared/i18n/translate';
 
 // telas que ocupam a janela toda, sem header, menu lateral nem loader do quadro
-const BARE_PAGES = ['/login', '/terms'];
+const BARE_PAGES = ['/login', '/terms', '/confirm-email'];
 
 // depois de entrar, espera a página aberta carregar antes de adiantar o Marketplace
 const PRELOAD_DELAY_MS = 1000;

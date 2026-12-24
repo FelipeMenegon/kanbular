@@ -251,6 +251,69 @@
   }
 }
 
+/* ---------- opção grande, pra tocar com o dedo (nos painéis do <app-sheet>) ---------- */
+
+// <button class="ui-option" aria-current="true"><span class="ui-option-text">Nome</span></button>
+.ui-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+
+  background: none;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 22px;
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  &[aria-current='true'] {
+    font-weight: 600;
+    color: var(--accent-text);
+    background-color: var(--accent-soft);
+  }
+}
+
+.ui-option-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-option-note {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 /* ---------- etiqueta de tarefa ---------- */
 
 // <span class="ui-label" data-color="blue">: a cor vem de _project-colors.scss.
@@ -302,6 +365,40 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ---------- celular: tudo grande o bastante pro dedo ---------- */
+
+@media (max-width: 768px) {
+  .ui-switch-track {
+    width: 46px;
+    height: 28px;
+    border-radius: 14px;
+  }
+
+  .ui-switch-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .ui-switch input:checked + .ui-switch-track .ui-switch-thumb {
+    transform: translateX(18px);
+  }
+
+  .ui-segmented button {
+    height: 38px;
+    font-size: 14px;
+  }
+
+  .ui-input {
+    height: 46px;
+    font-size: 16px; // menos que isso, o iPhone dá zoom ao focar
+  }
+
+  .ui-button {
+    height: 42px;
+    font-size: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

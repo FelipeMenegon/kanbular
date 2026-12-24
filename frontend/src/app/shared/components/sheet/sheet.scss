@@ -1,0 +1,120 @@
+$ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+$leave: 180ms;
+
+// o <dialog> fica por cima de tudo sozinho. O host só existe pra marcar o tempo da
+// saída: o Angular espera a animação DELE acabar pra tirar o painel da tela
+:host(.leaving) {
+  display: block;
+  animation: wait $leave;
+
+  dialog {
+    translate: 0 100%;
+    transition: translate $leave ease-in;
+  }
+
+  dialog::backdrop {
+    opacity: 0;
+    transition: opacity $leave ease-in;
+  }
+}
+
+@keyframes wait {
+  from {
+    outline-color: transparent;
+  }
+}
+
+dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  max-height: 82dvh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow: hidden;
+
+  color: var(--text);
+  background-color: var(--surface);
+  border: none;
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--shadow-modal);
+
+  translate: 0 var(--pulled, 0);
+  transition: translate 0.2s $ease-out;
+  animation: rise 0.26s $ease-out;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  // enquanto o dedo puxa, o painel anda junto com ele, sem atraso
+  &.pulling {
+    transition: none;
+  }
+
+  &::backdrop {
+    background-color: var(--overlay);
+    animation: fade 0.2s ease-out;
+  }
+}
+
+.top {
+  flex-shrink: 0;
+  padding: 8px 20px 12px;
+  touch-action: none; // puxar aqui move o painel, não rola a página
+}
+
+.handle {
+  display: block;
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 14px;
+  background-color: var(--border-strong);
+  border-radius: 999px;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.body {
+  min-height: 0;
+  padding: 0 12px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.leaving),
+  :host(.leaving) dialog,
+  dialog,
+  dialog::backdrop {
+    transition: none;
+    animation: none;
+  }
+}

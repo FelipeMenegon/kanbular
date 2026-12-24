@@ -15,6 +15,12 @@
   min-height: 0; // sem isso o flex item não encolhe e o conteúdo vaza pra fora da tela
 }
 
+// tela que vai até as bordas (index.html): com o celular deitado, o recorte da
+// câmera fica de um dos lados
+:host {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
 // No celular o menu vira uma barra no rodapé: column-reverse empilha os filhos
 // de baixo pra cima, então o <app-menu-bar> (primeiro no HTML) vai pro fim.
 @media (max-width: 768px) {

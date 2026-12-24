@@ -1,3 +1,5 @@
+@use '../../../../../styles/phone';
+
 // o host do componente precisa participar do flex do .layout pra
 // ocupar o espaço que sobra ao lado (ou acima) do menu
 :host {
@@ -585,29 +587,178 @@ app-task.cdk-drag-placeholder {
 
 /* ---------- responsivo ---------- */
 
-@media (max-width: 768px) {
+// Celular: uma coluna por tela, como páginas. As abas em cima (column-tabs) mostram
+// quais existem, e deslizar pro lado passa pra próxima.
+@include phone.only {
   .header {
-    padding: 16px 16px 14px;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 8px 12px 6px;
   }
 
-  .page-heading h1 {
-    font-size: 22px;
+  .page-heading {
+    flex: 1;
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+  }
+
+  .locked,
+  .online {
+    flex-shrink: 0;
   }
 
   .cards {
     gap: 12px;
-    padding: 0 16px 12px;
+    padding: 0 12px 10px;
 
-    // ao soltar o dedo, a rolagem "encaixa" no início da coluna mais próxima
+    // ao soltar o dedo, a rolagem "encaixa" na coluna mais próxima
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 16px;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
-  // uma coluna por tela, deixando um pedaço da próxima aparecendo
-  // pra pessoa perceber que dá pra deslizar pro lado
   .card {
-    flex: 0 0 calc(100% - 40px);
+    flex: 0 0 100%;
     scroll-snap-align: start;
+    scroll-snap-stop: always; // um deslize passa uma coluna, nunca duas
+    overscroll-behavior-y: contain;
+    // o botão flutuante de criar não tapa a última task
+    padding-bottom: 72px;
+    border-radius: 16px;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  .card-header {
+    min-height: 54px;
+    padding: 8px 8px 4px 16px;
+  }
+
+  // a quantidade já está na aba
+  .count {
+    display: none;
+  }
+
+  .icon-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+
+    .material-symbols-outlined {
+      font-size: 24px;
+    }
+  }
+
+  .rename-input {
+    height: 40px;
+  }
+
+  .column-confirm {
+    top: 54px;
+    padding: 14px;
+    font-size: 15px;
+
+    .ui-segmented button,
+    .confirm-buttons .ui-button,
+    .ui-input {
+      height: 44px;
+      font-size: 15px;
+    }
+  }
+
+  .add-column-container:not(:has(app-sheet)) {
+    display: none;
+  }
+}
+
+// a tarefa solta numa aba: a cópia encolhe onde está, em vez de voltar voando
+.cdk-drag-preview.sent {
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    transform $drop-time $ease-out,
+    opacity 120ms,
+    scale 120ms;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: auto;
+  padding: 40px 20px;
+
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-muted);
+
+  .material-symbols-outlined {
+    font-size: 36px;
+    color: var(--text-faint);
+  }
+
+  // com uma task entrando, a vaga dela toma o lugar do aviso
+  .card:has(.cdk-drag-placeholder) & {
+    display: none;
+  }
+}
+
+// ---------- menus da coluna dentro do painel do celular (app-sheet) ----------
+
+.sort-menu.in-sheet {
+  position: static;
+  width: auto;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  animation: none;
+
+  button {
+    min-height: 52px;
+    padding: 8px 12px;
+    border-radius: 12px;
+  }
+
+  .option-label {
+    font-size: 15px;
+  }
+
+  .option-hint,
+  .menu-note {
+    font-size: 13px;
+  }
+
+  .menu-icon,
+  .check {
+    font-size: 22px;
+  }
+}
+
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 8px 0;
+
+  .ui-input,
+  .ui-button {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .ui-button {
+    flex: 1;
   }
 }
 

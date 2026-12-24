@@ -34,10 +34,12 @@ public class TemplatesController : ControllerBase
     public Task<TemplateResponse> Get(int id) => _templates.GetAsync(UserId, id);
 
     [HttpPost]
+    [ConfirmedEmailOnly]
     [EnableRateLimiting(TemplateRules.RateLimitPolicy)]
     public Task<TemplateResponse> Create(SaveTemplateRequest request) => _templates.CreateAsync(UserId, request);
 
     [HttpPut("{id:int}")]
+    [ConfirmedEmailOnly]
     [EnableRateLimiting(TemplateRules.RateLimitPolicy)]
     public Task<TemplateResponse> Update(int id, SaveTemplateRequest request) =>
         _templates.UpdateAsync(UserId, id, request);
@@ -84,6 +86,7 @@ public class TemplatesController : ControllerBase
         _templates.ListCommentsAsync(UserId, id, before);
 
     [HttpPost("{id:int}/comments")]
+    [ConfirmedEmailOnly]
     [EnableRateLimiting(TemplateRules.RateLimitPolicy)]
     public Task<TemplateCommentResponse> AddComment(int id, TemplateCommentRequest request) =>
         _templates.AddCommentAsync(UserId, id, request.Text);

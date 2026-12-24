@@ -203,7 +203,21 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     gap: 12px;
   }
 
+  .tools .ui-button {
+    width: 36px;
+    height: 44px;
+  }
+
+  .column-header .ui-input {
+    height: 44px;
+  }
+
+  .add-task {
+    height: 44px;
+  }
+
   .publish {
+    height: 46px;
     position: sticky;
     top: 8px;
     z-index: 30;

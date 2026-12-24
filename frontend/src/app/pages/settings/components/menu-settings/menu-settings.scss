@@ -156,6 +156,29 @@
   cursor: not-allowed;
 }
 
+@media (max-width: 768px) {
+  .item {
+    height: 56px;
+  }
+
+  .item-placeholder {
+    height: 56px;
+  }
+
+  .arrow {
+    width: 38px;
+    height: 44px;
+
+    .material-symbols-outlined {
+      font-size: 22px;
+    }
+  }
+
+  .handle {
+    height: 44px;
+  }
+}
+
 @media (max-width: 560px) {
   .row {
     flex-wrap: wrap;

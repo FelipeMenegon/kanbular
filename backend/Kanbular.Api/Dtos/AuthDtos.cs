@@ -31,6 +31,9 @@ public record ChangeEmailRequest(string NewEmail, string Password);
 // PUT /api/auth/me/terms: a versão dos termos que a pessoa viu e aceitou
 public record AcceptTermsRequest(string? Version);
 
+// POST /api/auth/me/email/confirm: o código que chegou por e-mail
+public record ConfirmEmailRequest(string? Code);
+
 // DELETE /api/auth/me: confirma a exclusão com a senha (conta com senha) ou
 // com o e-mail da conta digitado de novo (conta do Google sem senha)
 public record DeleteAccountRequest(string? Password = null, string? Email = null);
@@ -44,6 +47,7 @@ public record DeleteAccountRequest(string? Password = null, string? Email = null
 // guarda ela no navegador. Pros outros vai só o endereço (ver AvatarResponse).
 // NewTerms: os termos mudaram desde que a pessoa aceitou; é a versão nova, pro
 // aviso na aba Sistema do sino. null = já aceitou a que está valendo
+// ConfirmEmail: falta provar que o e-mail é da pessoa (sempre false sem o Resend configurado)
 public record UserResponse(
     int Id,
     string Name,
@@ -54,9 +58,10 @@ public record UserResponse(
     bool HasPassword,
     string AvatarColor,
     string? Photo,
-    string? NewTerms)
+    string? NewTerms,
+    bool ConfirmEmail)
 {
-    public static UserResponse From(User user) => new(
+    public static UserResponse From(User user, bool confirmEmail) => new(
         user.Id,
         user.Name,
         user.DisplayName,
@@ -66,8 +71,12 @@ public record UserResponse(
         !string.IsNullOrEmpty(user.PasswordHash),
         user.AvatarColor,
         user.Photo is null ? null : $"data:{user.PhotoType};base64,{Convert.ToBase64String(user.Photo)}",
-        user.TermsVersion == LegalRules.TermsVersion ? null : LegalRules.TermsVersion);
+        user.TermsVersion == LegalRules.TermsVersion ? null : LegalRules.TermsVersion,
+        confirmEmail);
 }
+
+// WaitSeconds: quanto falta pra poder pedir outro código
+public record EmailCodeResponse(int WaitSeconds);
 
 // uma sessão conectada (GET /api/auth/me/sessions).
 // UserAgent vai cru: o Angular transforma em "Chrome no Windows".

@@ -1,4 +1,4 @@
-import { Component, Input, input } from '@angular/core';
+import { Component, Input, input, output } from '@angular/core';
 import { Avatar } from '../../../../shared/components/avatar/avatar';
 import { ProjectPerson } from '../../../../shared/models/project';
 import { Task } from '../../../../shared/models/task';
@@ -34,6 +34,10 @@ export class TaskComponent {
 
   // quem ficou de fazer
   readonly assignee = input<ProjectPerson | null>(null);
+
+  // celular: mostra o botão "Mover", pra trocar de coluna sem arrastar
+  readonly movable = input(false);
+  readonly moveAsked = output<void>();
 
   readonly labelColor = labelColor;
 

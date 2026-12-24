@@ -1,3 +1,5 @@
+@use '../../../../styles/phone';
+
 // mesmo visual dos outros modais (new-project-modal.scss)
 
 .modal-background {
@@ -212,3 +214,5 @@
     animation: none;
   }
 }
+
+@include phone.window-as-sheet;

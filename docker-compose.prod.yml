@@ -20,6 +20,8 @@ x-api: &api
     Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
     Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
     Moderation__OpenAiKey: ${OPENAI_API_KEY:-}
+    Email__ResendKey: ${RESEND_API_KEY:-}
+    Email__From: ${EMAIL_FROM:-}
     Alerts__WebhookUrl: ${ALERTS_WEBHOOK_URL:-}
     Admin__Path: ${ADMIN_PATH:-}
     Admin__PasswordHash: ${ADMIN_PASSWORD_HASH:-}

@@ -1,0 +1,54 @@
+// O que muda no celular em mais de um componente. Quem usa:
+//   @use '<caminho>/styles/phone';
+//   @include phone.window-as-sheet;
+
+// a barra do rodapé (menu-bar.scss): o que flutua acima dela conta com essa altura
+$nav-height: 62px;
+
+@mixin only {
+  @media (max-width: 768px) {
+    @content;
+  }
+}
+
+// Janela centralizada vira um painel preso no rodapé, com a largura toda: os
+// botões ficam perto do polegar e sobra espaço pro conteúdo.
+@mixin window-as-sheet {
+  @include only {
+    .modal-background {
+      align-items: flex-end;
+      padding: 0;
+      backdrop-filter: none; // o desfoque trava a animação em celular simples
+    }
+
+    .modal {
+      max-width: none;
+      max-height: 92vh;
+      max-height: 92dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+
+      border: none;
+      border-radius: 20px 20px 0 0;
+      animation: sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    // o "X" e o "⋯", do tamanho do dedo
+    .close-button,
+    .icon-button {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal {
+      animation: none;
+    }
+  }
+}

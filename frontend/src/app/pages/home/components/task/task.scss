@@ -135,6 +135,22 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
   animation: pickup 160ms $ease-out;
 }
 
+// celular: em cima das abas, o card inteiro taparia onde a pessoa quer soltar. Ele
+// encolhe em volta do dedo e desce um pouco
+:host(.cdk-drag-preview) .task-container {
+  transition:
+    scale 0.18s $ease-out,
+    translate 0.18s $ease-out,
+    opacity 0.18s;
+}
+
+:host(.cdk-drag-preview.over-tab) .task-container {
+  transform-origin: var(--finger-x, 50%) var(--finger-y, 50%);
+  scale: 0.45;
+  translate: 0 72px;
+  opacity: 0.9;
+}
+
 // ao soltar: enquanto desliza até a vaga, desinclina, volta ao tamanho e a
 // sombra baixa, tudo no mesmo tempo do pouso. Ela chega igualzinha à task
 // de verdade, então a troca de uma pela outra não aparece.
@@ -270,6 +286,71 @@ $drop-time: 260ms; // mesmo tempo do pouso em kanban.scss
 
 .assignee {
   margin-left: auto;
+}
+
+.move {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  height: 32px;
+  padding: 0 12px 0 8px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+
+  // área de toque maior que o botão desenhado
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
+  }
+
+  &:active {
+    background-color: var(--accent-tint-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  // deitado: de uma coluna pra outra
+  .material-symbols-outlined {
+    font-size: 18px;
+    rotate: 90deg;
+  }
+}
+
+@media (max-width: 768px) {
+  .task-container {
+    border-radius: 14px;
+    transition: scale 0.15s ease; // responde ao toque, já que não há hover
+
+    &:active {
+      scale: 0.985;
+    }
+
+    h3 {
+      font-size: 16px;
+    }
+
+    p {
+      font-size: 14px;
+    }
+  }
+
+  .priority,
+  .date {
+    font-size: 12px;
+  }
 }
 
 // quem pediu "menos movimento" no sistema: a task arrastada não inclina

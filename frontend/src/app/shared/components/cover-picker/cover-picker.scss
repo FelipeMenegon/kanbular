@@ -161,3 +161,17 @@
   color: var(--text-muted);
   transition: color 0.2s;
 }
+
+@media (max-width: 768px) {
+  // as sete cores numa linha só, dividindo a largura
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .swatch {
+    width: auto;
+    height: 42px;
+  }
+}

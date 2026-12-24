@@ -663,13 +663,19 @@ $avatar: 34px;
     position: static;
   }
 
+  .bell {
+    width: 44px;
+    height: 44px;
+  }
+
   .panel {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 6px);
     left: 8px;
     right: 8px;
     width: auto;
-    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 140px);
+    border-radius: 18px;
   }
 
   // as três abas cabem até na tela de 320px

@@ -131,7 +131,9 @@ export class AuthForm {
         form.password().reset('');
         form.confirm().reset('');
         if (!this.reduceMotion()) await wait(CELEBRATE_MS);
-        await this.router.navigateByUrl('/my-projects');
+        // conta nova: confirma o e-mail primeiro (dá pra deixar pra depois)
+        const confirm = this.mode() === 'register' && this.auth.user()?.confirmEmail;
+        await this.router.navigateByUrl(confirm ? '/confirm-email' : '/my-projects');
       } catch (error) {
         this.error.set(
           error instanceof AuthError ? error.message : t('Algo deu errado. Tente de novo.'),

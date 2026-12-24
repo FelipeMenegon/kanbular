@@ -12,7 +12,10 @@ function setup() {
   TestBed.configureTestingModule({
     imports: [Auth],
     providers: [
-      provideRouter([{ path: 'my-projects', children: [] }]),
+      provideRouter([
+        { path: 'my-projects', children: [] },
+        { path: 'confirm-email', children: [] },
+      ]),
       provideHttpClient(),
       provideHttpClientTesting(),
       // sem captcha nos testes (não baixa o script da Cloudflare)
@@ -139,6 +142,25 @@ describe('Auth page', () => {
     expect(el.querySelector<HTMLInputElement>('#auth-password')!.value).toBe('');
     // e apagar a senha não faz o campo acusar "Informe sua senha."
     expect(el.querySelector('#auth-password-error')).toBeNull();
+  });
+
+  it('takes a new account to confirm the email first', async () => {
+    const { fixture, el, type } = setup();
+    TestBed.inject(ThemeService).reducedMotion.set(true);
+    [...el.querySelectorAll<HTMLButtonElement>('.mode button')][1].click();
+    fixture.detectChanges();
+    type('#auth-name', 'Ana');
+    type('#auth-email', 'ana@example.com');
+    type('#auth-password', 'tem tudo 1!');
+    type('#auth-confirm', 'tem tudo 1!');
+    el.querySelector<HTMLButtonElement>('.submit')!.click();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${AUTH_API}/register`)
+      .flush({ id: 1, confirmEmail: true });
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/confirm-email');
   });
 
   it('shows a friendly error when the server is offline', async () => {

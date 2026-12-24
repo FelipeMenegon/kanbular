@@ -113,8 +113,9 @@ Em produção ela **não sobe** se faltar uma destas configurações (e diz qual
 | `DataProtection__KeysPath`   | pasta fixa das chaves dos cookies; sem ela, cada publicação deslogaria todo mundo |
 
 Opcionais: `Alerts__WebhookUrl` (webhook do Discord ou do Slack que recebe os erros
-inesperados), `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` e
-`Moderation__OpenAiKey` (o filtro de conteúdo).
+inesperados), `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`,
+`Moderation__OpenAiKey` (o filtro de conteúdo) e `Email__ResendKey` com `Email__From` (a
+confirmação de e-mail).
 
 `https://SEU-DOMINIO/api/health` responde 200 quando a API e o banco estão de pé. Vale
 apontar um serviço de monitoramento para lá: ele avisa quando o servidor inteiro cai, o
@@ -195,6 +196,27 @@ dotnet user-secrets set "Moderation:OpenAiKey" "SUA_CHAVE"
 
 Recusa à toa ou deixa passar? Os limites ficam em `ModerationRules.cs`. O que já estava no
 site antes de ligar o filtro não é conferido.
+
+## Confirmação de e-mail
+
+Quem cria a conta com senha, ou troca o e-mail, recebe um código de 6 números pelo
+[Resend](https://resend.com). Quem entra com o Google não precisa: o e-mail já vem confirmado.
+
+Sem confirmar, a pessoa usa os próprios projetos normalmente, mas não publica, edita template
+nem comenta no Marketplace, e não manda convites. O aviso fica na aba **Sistema** do sino.
+
+Para ligar no servidor, verifique o domínio no Resend, preencha `RESEND_API_KEY` e `EMAIL_FROM`
+no `.env` e suba de novo. No seu computador, rode em `backend/Kanbular.Api`:
+
+```bash
+dotnet user-secrets set "Email:ResendKey" "SUA_CHAVE"
+```
+
+Sem `Email:From`, o Resend só entrega para o e-mail da sua conta de lá. Para os outros, em
+desenvolvimento, o código aparece no terminal da API.
+
+O código vale 15 minutos e 5 tentativas, e dá para pedir 5 por hora (`EmailCodes.cs`). O plano
+grátis do Resend envia 100 e-mails por dia.
 
 ## Mudar os Termos de Uso
 

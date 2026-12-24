@@ -145,7 +145,7 @@ export class DragSwing {
   };
 }
 
-function pointerOf(event: MouseEvent | TouchEvent) {
+export function pointerOf(event: MouseEvent | TouchEvent) {
   const point = 'touches' in event ? (event.touches[0] ?? event.changedTouches[0]) : event;
   return { x: point.clientX, y: point.clientY };
 }

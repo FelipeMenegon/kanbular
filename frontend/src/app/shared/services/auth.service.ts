@@ -47,6 +47,7 @@ export interface SessionUser {
   avatarColor: string; // '' = nunca salvou o avatar
   photo: string | null; // data URL já reduzida
   newTerms: string | null; // versão dos Termos que falta aceitar (null = em dia)
+  confirmEmail: boolean; // falta confirmar o e-mail com o código
 }
 
 // o que dá pra mudar em PUT /api/auth/me
@@ -165,6 +166,19 @@ export class AuthService {
   async changeEmail(email: string, password: string) {
     const body = { newEmail: normalizeEmail(email), password };
     this.user.set(await firstValueFrom(this.http.put<SessionUser>(`${AUTH_API}/me/email`, body)));
+  }
+
+  // POST /api/auth/me/email/code: manda o código que confirma o e-mail. Devolve quantos
+  // segundos faltam pra poder pedir outro.
+  async sendEmailCode() {
+    const url = `${AUTH_API}/me/email/code`;
+    return (await firstValueFrom(this.http.post<{ waitSeconds: number }>(url, null))).waitSeconds;
+  }
+
+  async confirmEmail(code: string) {
+    this.user.set(
+      await firstValueFrom(this.http.post<SessionUser>(`${AUTH_API}/me/email/confirm`, { code })),
+    );
   }
 
   // DELETE /api/auth/me: apaga a conta e tudo que é dela. Confirma com a senha

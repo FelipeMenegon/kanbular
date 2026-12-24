@@ -49,7 +49,7 @@ public static class TestServices
 
     public static AuthService Auth(this TestDatabase database, FakeModeration? openAi = null) =>
         new(database.CreateContext(), new PasswordHasher<User>(), new FakeNotifier(), new PresenceTracker(),
-            new LoginAttempts(TimeProvider.System), ModeratorOf(openAi), NullLogger<AuthService>.Instance);
+            new LoginAttempts(TimeProvider.System), ModeratorOf(openAi), FakeResend.Off(), NullLogger<AuthService>.Instance);
 
     private static ContentModerator ModeratorOf(FakeModeration? openAi) =>
         openAi?.Moderator() ?? new FakeModeration().Moderator(key: null);

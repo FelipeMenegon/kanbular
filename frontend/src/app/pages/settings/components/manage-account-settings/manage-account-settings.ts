@@ -11,7 +11,7 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AUTH_API } from '../../../../shared/config/api.config';
 import { Device, describeDevice } from '../../../../shared/models/device';
 import { Account, AccountService } from '../../../../shared/services/account.service';
@@ -52,7 +52,7 @@ interface PasswordModel {
 //   pedem a senha e não dá pra "desfazer" depois.
 @Component({
   selector: 'app-manage-account-settings',
-  imports: [FormField, TranslatePipe],
+  imports: [FormField, RouterLink, TranslatePipe],
   templateUrl: './manage-account-settings.html',
   styleUrl: './manage-account-settings.scss',
 })
@@ -137,6 +137,7 @@ export class ManageAccountSettings {
         await this.auth.changeEmail(email, password);
         this.closeEmail();
         this.toast.success(t('E-mail alterado. Use o novo e-mail na próxima vez que entrar.'));
+        if (this.user()?.confirmEmail) this.router.navigateByUrl('/confirm-email');
       } catch (error) {
         this.emailError.set(accountErrorMessage(error));
         f.password().reset('');

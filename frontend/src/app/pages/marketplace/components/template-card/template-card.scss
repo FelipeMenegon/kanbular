@@ -166,6 +166,27 @@ app-cover-preview {
   }
 }
 
+@media (max-width: 768px) {
+  .card {
+    border-radius: 16px;
+  }
+
+  .summary {
+    min-height: 0; // um card por linha: não há vizinho pra alinhar
+    font-size: 14px;
+  }
+
+  .tag {
+    font-size: 12px;
+  }
+
+  .like {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;

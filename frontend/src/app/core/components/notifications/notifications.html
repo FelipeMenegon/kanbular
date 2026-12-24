@@ -81,8 +81,8 @@
         (click)="tab.set('system')"
       >
         <ng-container i18n>Sistema</ng-container>
-        @if (newTerms()) {
-          <span class="tab-count">1<span class="sr-only" i18n> pendente</span></span>
+        @if (systemCount(); as count) {
+          <span class="tab-count">{{ count }}<span class="sr-only"> {{ (count === 1 ? 'pendente' : 'pendentes') | t }}</span></span>
         }
       </button>
     </div>
@@ -153,6 +153,18 @@
         }
       } @else if (tab() === 'system') {
         <!-- avisos do próprio Kanbular: também aparecem com as notificações desligadas -->
+        @if (confirmEmail()) {
+          <div class="notice">
+            <span class="notice-icon material-symbols-outlined" aria-hidden="true">mail</span>
+            <div>
+              <h3 i18n>Confirme o seu e-mail</h3>
+              <p class="meta" i18n>Falta isso para publicar e comentar no Marketplace e convidar pessoas.</p>
+              <div class="request-actions">
+                <a class="ui-button primary" routerLink="/confirm-email" (click)="close()" i18n>Confirmar e-mail</a>
+              </div>
+            </div>
+          </div>
+        }
         @if (newTerms(); as version) {
           <div class="notice">
             <span class="notice-icon material-symbols-outlined" aria-hidden="true">description</span>
@@ -173,7 +185,8 @@
               </div>
             </div>
           </div>
-        } @else {
+        }
+        @if (!systemCount()) {
           <div class="off">
             <span class="off-icon material-symbols-outlined" aria-hidden="true">info</span>
             <h3 i18n>Nenhum aviso</h3>

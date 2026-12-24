@@ -1,0 +1,118 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background-color: var(--bg);
+}
+
+.confirm-page {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 32px 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 28px 24px;
+
+  text-align: center;
+
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+}
+
+.status-icon {
+  display: grid;
+  place-items: center;
+
+  width: 64px;
+  height: 64px;
+
+  font-size: 32px;
+  color: var(--accent-text);
+  background-color: var(--accent-soft);
+  border-radius: 50%;
+}
+
+.intro {
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  strong {
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 280px;
+
+  .ui-button {
+    justify-content: center;
+  }
+}
+
+.code {
+  width: 100%;
+  height: 56px;
+
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  letter-spacing: 0.3em;
+  // a letra final também ganha o espaço: sem isto o número ficaria torto
+  text-indent: 0.3em;
+}
+
+.error {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--high);
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+
+  a {
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .card {
+    padding-inline: 18px;
+  }
+}

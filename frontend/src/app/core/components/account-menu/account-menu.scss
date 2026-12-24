@@ -353,10 +353,23 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     position: static;
   }
 
+  .trigger {
+    margin-left: 2px;
+  }
+
   .panel {
-    top: 100%;
+    top: calc(100% + 6px);
+    left: 8px;
     right: 8px;
-    max-width: calc(100vw - 16px);
+    width: auto;
+    max-height: calc(100dvh - 140px);
+    overflow-y: auto;
+    border-radius: 18px;
+  }
+
+  .item:not(.account, .add) {
+    height: 48px;
+    font-size: 15px;
   }
 }
 

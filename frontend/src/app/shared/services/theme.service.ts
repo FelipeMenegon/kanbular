@@ -75,6 +75,10 @@ export class ThemeService {
 
     effect(() => {
       root.dataset['theme'] = this.theme();
+      // a barra do navegador no celular acompanha o header (--surface)
+      this.document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', this.isDark() ? '#0f0f0f' : '#ffffff');
     });
 
     effect(() => {

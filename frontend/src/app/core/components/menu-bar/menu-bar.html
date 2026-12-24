@@ -4,6 +4,22 @@
 
     <!-- ordem e visibilidade vêm de Configurações > Menu lateral -->
     <ul class="menu-itens">
+      <!-- no computador o quadro está logo abaixo, em "Aberto" e "Recentes", que não
+           cabem na barra do celular. RouterLinkActive com "/" acenderia sempre. -->
+      @if (phone()) {
+        <li
+          class="nav-item"
+          role="link"
+          tabindex="0"
+          routerLink="/"
+          [class.active]="onBoard()"
+          [attr.aria-current]="onBoard() ? 'page' : null"
+          (keydown.enter)="goTo('/')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>
+          <span class="label" i18n>Quadro</span>
+        </li>
+      }
       @for (item of items(); track item.id) {
         <li
           class="nav-item"

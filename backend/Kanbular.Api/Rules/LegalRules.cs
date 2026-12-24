@@ -8,5 +8,5 @@ public static class LegalRules
     // o resumo do que mudou). Com isso, todo mundo que aceitou uma versão anterior
     // recebe o aviso na aba Sistema do sino. Cada conta guarda a versão que aceitou,
     // e o histórico do git mostra o texto exato de cada uma.
-    public const string TermsVersion = "2026-12-24";
+    public const string TermsVersion = "2026-12-25";
 }

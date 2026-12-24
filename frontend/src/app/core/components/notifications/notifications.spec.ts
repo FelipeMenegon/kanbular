@@ -158,6 +158,17 @@ describe('Notifications', () => {
     expect(element.querySelector('.content')?.textContent).toContain('Nenhum aviso');
   });
 
+  it('shows in the System tab that the email still has to be confirmed', async () => {
+    received.set([]);
+    TestBed.inject(AuthService).user.set({ id: 1, newTerms: null, confirmEmail: true } as SessionUser);
+    await openPanel();
+
+    expect(element.querySelector('.badge')?.textContent).toBe('1');
+    expect(selectedTab()).toBe('notifications-tab-system');
+    expect(element.querySelector('.content')?.textContent).not.toContain('Nenhum aviso');
+    expect(element.querySelector('.notice a')?.getAttribute('href')).toBe('/confirm-email');
+  });
+
   it('goes around the three tabs with the arrow keys', async () => {
     await openPanel();
     const press = async (key: string) => {

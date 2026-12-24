@@ -69,6 +69,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // o mesmo tempo de vida do AppDbContext que eles usam.
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<EmailConfirmationService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<AttachmentService>();
@@ -86,6 +87,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 // senhas erradas por conta: na memória, uma lista só pro servidor inteiro
 builder.Services.AddSingleton<LoginAttempts>();
 builder.Services.AddSingleton<KnownDevices>();
+builder.Services.AddSingleton<EmailCodes>();
 
 // Painel de administração (ver a pasta Admin)
 builder.Services.AddHttpContextAccessor();
@@ -128,6 +130,9 @@ builder.Services.AddHttpClient<CaptchaVerifier>(http => http.Timeout = CaptchaVe
 
 // filtro de conteúdo pesado: pergunta à OpenAI (sem a chave, fica desligado)
 builder.Services.AddHttpClient<ContentModerator>(http => http.Timeout = ContentModerator.ImageTimeout);
+
+// e-mails: saem pelo Resend (sem a chave, fica desligado e ninguém precisa confirmar)
+builder.Services.AddHttpClient<EmailSender>(http => http.Timeout = EmailSender.Timeout);
 
 // Limite de tentativas: cada endereço (IP) pode tentar entrar ou criar conta
 // 20 vezes por minuto. A 21ª recebe 429 ("Too Many Requests"). Folga pra um
@@ -316,6 +321,15 @@ if (app.Environment.IsProduction() && ProductionChecks.Problems(app.Configuratio
 if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuration[ContentModerator.KeySetting]))
 {
     app.Logger.LogWarning("{Setting} não configurada: o filtro de conteúdo está desligado.", ContentModerator.KeySetting);
+}
+
+if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuration[EmailSender.KeySetting]))
+{
+    app.Logger.LogWarning("{Setting} não configurada: a confirmação de e-mail está desligada.", EmailSender.KeySetting);
+}
+else if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuration[EmailSender.FromSetting]))
+{
+    app.Logger.LogWarning("{Setting} não configurado: o Resend só entrega os e-mails pra dona da conta de lá.", EmailSender.FromSetting);
 }
 
 // O idioma das mensagens (ver Localization/Texts.cs): o ?lang= da URL ou o cabeçalho

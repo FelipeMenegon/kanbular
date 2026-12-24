@@ -87,8 +87,14 @@ export class Notifications {
   readonly accepting = signal(false);
   readonly legal = LEGAL;
 
+  // falta confirmar o e-mail: também espera uma resposta
+  readonly confirmEmail = computed(() => !!this.auth.user()?.confirmEmail);
+
+  // os avisos da aba Sistema
+  readonly systemCount = computed(() => (this.newTerms() ? 1 : 0) + (this.confirmEmail() ? 1 : 0));
+
   readonly badgeCount = computed(
-    () => this.notifications.unreadCount() + this.requests().length + (this.newTerms() ? 1 : 0),
+    () => this.notifications.unreadCount() + this.requests().length + this.systemCount(),
   );
 
   readonly priorityLabels: Record<Task['priority'], string> = {
@@ -175,7 +181,7 @@ export class Notifications {
     // abre na primeira aba que tem novidade
     if (this.notifications.unreadCount()) this.tab.set('projects');
     else if (this.requests().length) this.tab.set('collaborators');
-    else if (this.newTerms()) this.tab.set('system');
+    else if (this.systemCount()) this.tab.set('system');
   }
 
   async acceptTerms(version: string) {

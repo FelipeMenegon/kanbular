@@ -7,10 +7,40 @@
   <app-taskdetail [task]="task"></app-taskdetail>
 }
 
+<!-- celular: o botão "Mover" do card abre as colunas, pra quem não quer arrastar -->
+@if (moving(); as task) {
+  <app-sheet [heading]="'Mover para' | t" [subtitle]="task.title" (closed)="moving.set(null)">
+    @for (tab of tabs(); track tab.column.key) {
+      <button
+        type="button"
+        class="ui-option"
+        [disabled]="tab.blocked"
+        [attr.aria-current]="tab.column.key === task.status"
+        (click)="moveToColumn(task, tab.column)"
+      >
+        <span class="ui-option-text">{{ tab.column.name }}</span>
+        @if (tab.blocked) {
+          <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+        } @else if (tab.column.key === task.status) {
+          <span class="ui-option-note" i18n>Está aqui</span>
+        } @else {
+          <span class="ui-option-note">{{ tab.count }}</span>
+        }
+      </button>
+    }
+  </app-sheet>
+}
+
 <div class="header">
-  <!-- nome do projeto -->
+  <!-- nome do projeto. No celular ele é um botão que troca de projeto -->
   <div class="page-heading">
-    <h1>{{ projects.active()?.name ?? ((projects.loaded() ? 'Nenhum projeto' : '') | t) }}</h1>
+    <h1>
+      @if (phone() && projects.active()) {
+        <app-project-switcher />
+      } @else {
+        {{ projects.active()?.name ?? ((projects.loaded() ? 'Nenhum projeto' : '') | t) }}
+      }
+    </h1>
   </div>
 
   <!-- cópia de um template que não deixa criar tarefas -->
@@ -40,39 +70,62 @@
   <!-- nova coluna (fora do projeto principal): o campo abre num menu abaixo do botão -->
   @if (canAddColumn()) {
     <div class="add-column-container">
-      <button
-        class="ui-button"
-        [class.open]="addingColumn()"
-        [attr.aria-expanded]="addingColumn()"
-        (click)="addingColumn.set(!addingColumn())"
-      >
-        <span class="material-symbols-outlined">add</span>
-        <ng-container i18n>Adicionar coluna</ng-container>
-      </button>
+      <!-- no celular quem abre é o "+ Coluna", no fim das abas -->
+      @if (!phone()) {
+        <button
+          class="ui-button"
+          [class.open]="addingColumn()"
+          [attr.aria-expanded]="addingColumn()"
+          (click)="addingColumn.set(!addingColumn())"
+        >
+          <span class="material-symbols-outlined">add</span>
+          <ng-container i18n>Adicionar coluna</ng-container>
+        </button>
+      }
 
       @if (addingColumn()) {
-        <div class="add-popover">
-          <input
-            #addInput
-            class="ui-input"
-            i18n-placeholder
-            placeholder="Nome da coluna"
-            i18n-aria-label
-            aria-label="Nome da nova coluna"
-            [maxLength]="maxColumnName"
-            (keydown.enter)="submitNewColumn(addInput)"
-          />
-          <div class="add-buttons">
-            <button class="ui-button ghost" (click)="addingColumn.set(false)" i18n>Cancelar</button>
-            <button class="ui-button primary" (click)="submitNewColumn(addInput)" i18n>Adicionar</button>
-          </div>
-        </div>
+        @if (phone()) {
+          <app-sheet [heading]="'Adicionar coluna' | t" (closed)="addingColumn.set(false)">
+            <div class="add-form"><ng-container [ngTemplateOutlet]="addForm" /></div>
+          </app-sheet>
+        } @else {
+          <div class="add-popover"><ng-container [ngTemplateOutlet]="addForm" /></div>
+        }
       }
     </div>
   }
 </div>
 
-<div class="cards" cdkDropListGroup cdkScrollable>
+<ng-template #addForm>
+  <input
+    #addInput
+    class="ui-input"
+    i18n-placeholder
+    placeholder="Nome da coluna"
+    i18n-aria-label
+    aria-label="Nome da nova coluna"
+    [maxLength]="maxColumnName"
+    (keydown.enter)="submitNewColumn(addInput)"
+  />
+  <div class="add-buttons">
+    <button class="ui-button ghost" (click)="addingColumn.set(false)" i18n>Cancelar</button>
+    <button class="ui-button primary" (click)="submitNewColumn(addInput)" i18n>Adicionar</button>
+  </div>
+</ng-template>
+
+@if (phone() && columns().length) {
+  <app-column-tabs
+    [tabs]="tabs()"
+    [active]="activeColumn()?.key ?? null"
+    [canAdd]="canAddColumn()"
+    [dropping]="dragging()"
+    [over]="overTab()"
+    (picked)="showColumn($event)"
+    (added)="addingColumn.set(true)"
+  />
+}
+
+<div class="cards" #cards cdkDropListGroup cdkScrollable>
   <!-- as colunas vêm do projeto aberto (kanban.ts: columns). A "key" é o que
        a task guarda em status -->
   @for (column of columns(); track column.key; let first = $first, last = $last) {
@@ -83,6 +136,7 @@
     <div
       class="card"
       cdkDropList
+      [cdkDropListAutoScrollStep]="phone() ? 9 : 2"
       [cdkDropListData]="column"
       [cdkDropListEnterPredicate]="canEnter"
       (cdkDropListEntered)="onListEntered($event)"
@@ -136,7 +190,15 @@
             </button>
 
             @if (showSortMenu() === column.key) {
-              <div class="sort-menu" role="menu">
+              @if (phone()) {
+                <app-sheet [heading]="column.name" (closed)="showSortMenu.set(null)">
+                  <div class="sort-menu in-sheet" role="menu"><ng-container [ngTemplateOutlet]="columnMenu" /></div>
+                </app-sheet>
+              } @else {
+                <div class="sort-menu" role="menu"><ng-container [ngTemplateOutlet]="columnMenu" /></div>
+              }
+
+              <ng-template #columnMenu>
                 <p class="sort-title" i18n>Ordenar tarefas</p>
 
                 @for (option of sortOptions; track option.value) {
@@ -189,7 +251,7 @@
                     <ng-container i18n>As colunas do projeto principal são fixas. Crie outro projeto pra personalizar.</ng-container>
                   </p>
                 }
-              </div>
+              </ng-template>
             }
           </div>
         }
@@ -257,6 +319,8 @@
           [busy]="board.busy().get(task.id) ?? null"
           [flash]="board.flashing().has(task.id)"
           [assignee]="assigneeOf(task)"
+          [movable]="phone() && !blocked && columns().length > 1"
+          (moveAsked)="moving.set(task)"
           cdkDrag
           [cdkDragDisabled]="blocked"
           [cdkDragStartDelay]="dragStartDelay"
@@ -267,6 +331,14 @@
           (cdkDragEnded)="onTaskDragEnded()"
           (click)="openTask(task)">
         </app-task>
+      }
+
+      <!-- no celular a coluna vazia ocupa a tela inteira: diz que não é um erro -->
+      @if (phone() && !tasks.length && board.view()) {
+        <p class="empty">
+          <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
+          <ng-container i18n>Nenhuma tarefa nesta coluna</ng-container>
+        </p>
       }
     </div>
   }

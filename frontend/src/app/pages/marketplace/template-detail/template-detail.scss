@@ -171,8 +171,13 @@ a.ui-button {
     }
   }
 
-  .use {
+  .actions .ui-button {
+    height: 46px;
+  }
+
+  .actions .use {
     flex: 1;
+    font-size: 15px;
   }
 
   // no celular o resumo quebra em mais linhas: três riscos em vez de um

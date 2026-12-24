@@ -18,7 +18,11 @@
     <meta property="og:title" content="Kanbular" />
     <meta property="og:description" content="Organize suas tarefas em quadros kanban, sozinho ou em equipe." />
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: a página vai até as bordas do celular, e o CSS desconta o
+         recorte da câmera e a barrinha do iPhone com env(safe-area-inset-...) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- a cor da barra do navegador no celular; o ThemeService troca junto com o tema -->
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2" />
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2" />
@@ -40,6 +44,7 @@
         }
         var root = document.documentElement;
         root.dataset.theme = theme;
+        if (theme === 'dark') document.querySelector('meta[name=theme-color]').content = '#0f0f0f';
         root.dataset.accent = accent || 'purple';
         if (reduceMotion) root.dataset.reduceMotion = '';
 

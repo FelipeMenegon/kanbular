@@ -32,6 +32,9 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
     // false = a "Cloudflare" responde que é um robô
     public bool CaptchaPasses { get; set; } = true;
 
+    // null = confirmação de e-mail desligada, como sem a chave
+    public FakeResend? Resend { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -41,6 +44,7 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
 
         // filtro de conteúdo desligado, mesmo que o computador tenha a chave: teste não chama a OpenAI
         builder.UseSetting(ContentModerator.KeySetting, "");
+        builder.UseSetting(EmailSender.KeySetting, Resend is null ? "" : "chave");
 
         builder.ConfigureServices(services =>
         {
@@ -56,6 +60,8 @@ public class KanbularApiFactory : WebApplicationFactory<Program>
             // o CaptchaVerifier continua o mesmo; só a "internet" dele é falsa
             services.AddHttpClient<CaptchaVerifier>()
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeCaptchaHandler(this));
+            if (Resend is not null)
+                services.AddHttpClient<EmailSender>().ConfigurePrimaryHttpMessageHandler(() => Resend);
         });
     }
 

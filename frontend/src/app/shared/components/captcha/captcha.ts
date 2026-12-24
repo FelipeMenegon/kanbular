@@ -78,6 +78,13 @@ function loadScript(document: Document): Promise<void> {
     .box:empty {
       display: none;
     }
+    /* celular bem estreito: encolhe mais, porque o widget não fica menor que 300px */
+    @media (max-width: 359px) {
+      :host {
+        --scale: 0.8;
+        --width: 1;
+      }
+    }
   `,
 })
 export class Captcha {

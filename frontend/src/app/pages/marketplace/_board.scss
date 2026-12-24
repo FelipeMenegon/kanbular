@@ -92,3 +92,22 @@
     outline-offset: 1px;
   }
 }
+
+// no celular quase uma coluna por tela, e a próxima aparecendo do lado
+@media (max-width: 768px) {
+  .board {
+    gap: 12px;
+    margin-inline: -16px; // desliza até a borda da tela
+    padding-inline: 16px;
+    border-radius: 0;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .column {
+    flex: 0 0 min(84%, 340px);
+    scroll-snap-align: start;
+    border-radius: 16px;
+  }
+}

@@ -1,3 +1,5 @@
+@use '../../../../../styles/phone';
+
 $purple: var(--accent-text);
 $purple-hover: var(--accent-hover);
 $purple-soft: var(--accent-soft);
@@ -379,22 +381,47 @@ textarea {
   }
 }
 
-@media (max-width: 480px) {
-  .modal-background {
-    padding: 12px;
+@include phone.only {
+  .modal-header {
+    padding: 16px 12px 14px 18px;
   }
 
-  .modal-header,
-  .modal-body,
-  .modal-footer {
-    padding-inline: 18px;
+  .modal-body {
+    padding: 18px;
   }
 
+  // lado a lado: um embaixo do outro tomavam um quinto da tela
   .modal-footer {
-    flex-direction: column-reverse;
+    padding: 12px 16px;
 
     button {
-      width: 100%;
+      flex: 1;
+      width: auto;
+      height: 48px;
+      font-size: 15px;
+    }
+
+    .button-primary {
+      flex: 1.6;
     }
   }
+
+  .icon-button {
+    width: 44px;
+    height: 44px;
+    margin-top: -4px;
+
+    span {
+      font-size: 24px;
+    }
+  }
+
+  input,
+  .field .ui-input,
+  .priority-chip {
+    height: 46px;
+    font-size: 16px;
+  }
 }
+
+@include phone.window-as-sheet;

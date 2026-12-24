@@ -281,6 +281,49 @@ $gap: 2px; // o vão entre eles, por onde aparece o card
   }
 }
 
+@media (max-width: 768px) {
+  :host {
+    height: 104px;
+    border-radius: 16px;
+    transition: scale 0.15s ease;
+  }
+
+  // o card inteiro responde ao toque, já que não há hover
+  :host(:has(.board-open:active)) {
+    scale: 0.98;
+  }
+
+  // sobra lugar pros três botões do canto
+  .board-name,
+  :host(.main) .board-name {
+    padding-right: 118px;
+    font-size: 17px;
+  }
+
+  .board-actions {
+    top: 4px;
+    right: 6px;
+    gap: 0;
+  }
+
+  .board-action {
+    width: 40px;
+    height: 40px;
+  }
+
+  // área de toque maior que os rostinhos
+  .board-members::after {
+    content: '';
+    position: absolute;
+    inset: -10px -14px -12px -14px;
+  }
+
+  .confirm-buttons button {
+    height: 40px;
+    font-size: 14px;
+  }
+}
+
 /* ---------- confirmação de exclusão ---------- */
 
 .board-confirm {

@@ -291,14 +291,69 @@
     font-size: 22px;
   }
 
+  // as seis seções aparecem de uma vez: na linha que deslizava, metade ficava
+  // escondida sem nada que mostrasse isso
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    border-bottom: none;
+  }
+
+  .tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+
+    height: 64px;
+    padding: 0 4px;
+
+    font-size: 12.5px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+
+    background-color: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    .material-symbols-outlined {
+      font-size: 22px;
+    }
+
+    &::after {
+      display: none;
+    }
+
+    &.active {
+      background-color: var(--accent-tint);
+      border-color: var(--accent-border);
+    }
+  }
+
   // mesmo padding lateral da .page no celular
   .save-dock {
     padding: 0 16px 10px;
   }
 
-  // no celular sobra só o ícone + os botões
-  .save-text span {
-    display: none;
+  // o aviso numa linha e os botões na outra, dividindo a largura
+  .save-bar {
+    flex-wrap: wrap;
+    padding: 12px;
+
+    .ui-button {
+      flex: 1;
+      height: 46px;
+    }
+
+    .ui-button.primary {
+      flex: 1.7;
+    }
+  }
+
+  .save-text {
+    flex-basis: calc(100% - 44px);
   }
 }
 

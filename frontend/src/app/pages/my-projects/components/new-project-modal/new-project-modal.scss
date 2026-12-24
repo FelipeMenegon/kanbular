@@ -1,3 +1,5 @@
+@use '../../../../../styles/phone';
+
 // mesmo visual do modal de nova tarefa (modaltask.scss)
 
 .modal-background {
@@ -270,22 +272,25 @@ input[type='text'] {
   }
 }
 
-@media (max-width: 480px) {
-  .modal-background {
-    padding: 12px;
+@include phone.only {
+  .modal-header {
+    padding: 16px 12px 14px 18px;
   }
 
-  .modal-header,
-  .modal-body,
-  .modal-footer {
-    padding-inline: 18px;
+  .modal-body {
+    padding: 18px;
   }
 
+  // lado a lado: um embaixo do outro tomavam um quinto da tela
   .modal-footer {
-    flex-direction: column-reverse;
+    padding: 12px 16px;
 
     button {
-      width: 100%;
+      flex: 1;
+      height: 48px;
+      font-size: 15px;
     }
   }
 }
+
+@include phone.window-as-sheet;

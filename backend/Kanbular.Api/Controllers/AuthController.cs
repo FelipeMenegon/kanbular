@@ -24,6 +24,7 @@ public class AuthController : ControllerBase
 {
     private readonly AuthService _auth;
     private readonly SessionService _sessions;
+    private readonly EmailConfirmationService _confirmation;
     private readonly CaptchaVerifier _captcha;
     private readonly KnownDevices _devices;
     private readonly DataExportService _export;
@@ -33,6 +34,7 @@ public class AuthController : ControllerBase
     public AuthController(
         AuthService auth,
         SessionService sessions,
+        EmailConfirmationService confirmation,
         CaptchaVerifier captcha,
         KnownDevices devices,
         DataExportService export,
@@ -41,6 +43,7 @@ public class AuthController : ControllerBase
     {
         _auth = auth;
         _sessions = sessions;
+        _confirmation = confirmation;
         _captcha = captcha;
         _devices = devices;
         _export = export;
@@ -136,6 +139,20 @@ public class AuthController : ControllerBase
 
         return user;
     }
+
+    // POST /api/auth/me/email/code: manda o código que confirma o e-mail. Quem pede é a
+    // tela de confirmar, ao abrir: criar a conta não espera o e-mail sair.
+    [Authorize]
+    [HttpPost("me/email/code")]
+    [EnableRateLimiting(AuthSchemes.RateLimitPolicy)]
+    public Task<EmailCodeResponse> SendEmailCode() => _confirmation.SendCodeAsync(User.GetUserId());
+
+    // POST /api/auth/me/email/confirm  { "code": "123456" }
+    [Authorize]
+    [HttpPost("me/email/confirm")]
+    [EnableRateLimiting(AuthSchemes.RateLimitPolicy)]
+    public Task<UserResponse> ConfirmEmail(ConfirmEmailRequest request) =>
+        _confirmation.ConfirmAsync(User.GetUserId(), request.Code);
 
     // PUT /api/auth/me/terms: aceita a versão nova dos termos
     [Authorize]

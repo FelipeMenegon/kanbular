@@ -13,6 +13,7 @@ export const EN: Dictionary = {
   'Estatísticas | Kanbular': 'Statistics | Kanbular',
   'Configurações | Kanbular': 'Settings | Kanbular',
   'Convite | Kanbular': 'Invite | Kanbular',
+  'Confirmar e-mail | Kanbular': 'Confirm email | Kanbular',
   'Termos de Uso e Privacidade | Kanbular': 'Terms of Use and Privacy | Kanbular',
 
   // app.ts
@@ -40,6 +41,20 @@ export const EN: Dictionary = {
   'Ativar tema escuro': 'Switch to dark theme',
   'Tema claro': 'Light theme',
   'Tema escuro': 'Dark theme',
+
+  // confirm-email
+  'Confirme o seu e-mail': 'Confirm your email',
+  'Digite o código de 6 números que enviamos para {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}':
+    'Enter the 6-digit code we sent to {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}',
+  'Código de 6 números': '6-digit code',
+  'O código tem 6 números.': 'The code has 6 digits.',
+  Confirmar: 'Confirm',
+  'Confirmando…': 'Confirming…',
+  'E-mail confirmado!': 'Email confirmed!',
+  'Não chegou? Veja também a caixa de spam.': "Didn't get it? Check your spam folder too.",
+  'Reenviar em {seconds} s': 'Resend in {seconds}s',
+  'Reenviar código': 'Resend code',
+  'Trocar e-mail': 'Change email',
 
   // invite
   'Abrindo o convite': 'Opening the invite',
@@ -322,6 +337,8 @@ export const EN: Dictionary = {
   // shared/config
   'Um filtro automático confere o que você publica no Marketplace, seu nome, suas fotos e os palavrões nos projetos.':
     'An automatic filter checks what you publish on the Marketplace, your name, your photos and profanity in projects.',
+  'Para confirmar o seu e-mail, enviamos um código pelo Resend, que recebe o seu endereço.':
+    'To confirm your email, we send a code through Resend, which receives your address.',
   'Esse filtro usa a OpenAI, que recebe também as imagens anexadas nas tarefas. Os textos dos projetos não são enviados.':
     'This filter uses OpenAI, which also receives images attached to tasks. The text in your projects is not sent.',
   'Quem responde pelos seus dados agora está identificado nos Termos.':
@@ -566,6 +583,9 @@ export const EN: Dictionary = {
   'Atualizados em {$INTERPOLATION}': 'Updated {$INTERPOLATION}',
   'Li e concordo': "I've read and agree",
   'Ler os Termos': 'Read the Terms',
+  'Confirmar e-mail': 'Confirm email',
+  'Falta isso para publicar e comentar no Marketplace e convidar pessoas.':
+    'You need this to publish and comment on the Marketplace and to invite people.',
   'Nenhum aviso': 'No announcements',
   'Mudanças nos Termos de Uso e outros avisos do Kanbular aparecem aqui.':
     'Changes to the Terms of Use and other Kanbular announcements show up here.',
@@ -935,6 +955,14 @@ export const EN: Dictionary = {
   'Coluna excluída': 'Column deleted',
   'Não foi possível excluir a coluna': "Couldn't delete the column",
   'Não foi possível criar a coluna': "Couldn't create the column",
+  'Mover para': 'Move to',
+  Mover: 'Move',
+  'Mover {title}': 'Move {title}',
+  'Está aqui': 'Here now',
+  'Tarefa movida para {column}': 'Task moved to {column}',
+  'Nenhuma tarefa nesta coluna': 'No tasks in this column',
+  'Colunas do quadro': 'Board columns',
+  'Trocar de projeto': 'Switch project',
 
   // home/components/label-editor
   Etiquetas: 'Labels',

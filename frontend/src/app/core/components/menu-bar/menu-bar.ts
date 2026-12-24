@@ -19,6 +19,7 @@ import { Project } from '../../../shared/models/project';
 import { CollaborationService } from '../../../shared/services/collaboration.service';
 import { MenuService } from '../../../shared/services/menu.service';
 import { ProjectService } from '../../../shared/services/project.service';
+import { ViewportService } from '../../../shared/services/viewport.service';
 import { CollabCodeModal } from '../collab-code-modal/collab-code-modal';
 import { CollaboratorsModal } from '../collaborators-modal/collaborators-modal';
 import { CollabPanel } from '../collab-panel/collab-panel';
@@ -47,6 +48,7 @@ export class MenuBar {
   readonly collab = inject(CollaborationService);
 
   readonly collapsed = this.menu.collapsed;
+  readonly phone = inject(ViewportService).phone;
 
   // ---- dica que segue o cursor com o menu recolhido (só ícones) ----
 

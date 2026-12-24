@@ -29,6 +29,7 @@ public class InvitesController : ControllerBase
 
     // POST /api/projects/5/invites  { "userId": 7 }
     [HttpPost("api/projects/{projectId}/invites")]
+    [ConfirmedEmailOnly]
     public async Task<IActionResult> Send(int projectId, SendProjectInviteRequest request)
     {
         await _invites.SendAsync(UserId, projectId, request.UserId);

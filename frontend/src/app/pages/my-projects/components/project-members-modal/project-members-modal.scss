@@ -1,3 +1,5 @@
+@use '../../../../../styles/phone';
+
 // mesmo visual da janela "Colaboradores" (collaborators-modal.scss)
 
 // título, fotos e molduras começam todos nesta linha
@@ -431,3 +433,5 @@ app-permission-toggle {
     animation: none;
   }
 }
+
+@include phone.window-as-sheet;

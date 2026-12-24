@@ -17,6 +17,13 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  // no celular, puxar uma lista até o fim não recarrega nem arrasta a página
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%; // o iPhone não aumenta os textos com a tela deitada
+  -webkit-tap-highlight-color: transparent; // sem o retângulo cinza ao tocar
 }
 
 body {

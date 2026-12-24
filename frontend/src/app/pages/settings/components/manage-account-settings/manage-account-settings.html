@@ -128,6 +128,9 @@
               <span class="row-hint">{{ user()?.email }}</span>
             </span>
             @if (!editingEmail()) {
+              @if (user()?.confirmEmail) {
+                <a class="ui-button primary confirm-email" routerLink="/confirm-email" i18n>Confirmar</a>
+              }
               <button
                 type="button"
                 class="ui-button"

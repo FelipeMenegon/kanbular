@@ -284,6 +284,24 @@
   }
 }
 
+@media (max-width: 768px) {
+  :host(:not(.inline, .field)) .trigger {
+    height: 44px;
+    font-size: 14px;
+  }
+
+  :host(.field) .trigger {
+    height: 46px;
+  }
+
+  .option,
+  :host(.field) .option {
+    min-height: 46px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .list {
     animation: none;

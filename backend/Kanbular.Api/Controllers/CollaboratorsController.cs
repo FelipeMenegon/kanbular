@@ -56,6 +56,7 @@ public class CollaboratorsController : ControllerBase
 
     // POST /api/collaborators/requests  { "code": "7X3Q9MKA" }
     [HttpPost("requests")]
+    [ConfirmedEmailOnly]
     [EnableRateLimiting(CollabRules.RateLimitPolicy)]
     public async Task<SendCollabResponse> SendRequest(SendCollabRequest request)
     {

@@ -17,6 +17,7 @@ const ANA: SessionUser = {
   avatarColor: 'teal',
   photo: PHOTO,
   newTerms: null,
+  confirmEmail: false,
 };
 
 describe('AccountService', () => {

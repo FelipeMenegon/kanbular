@@ -237,7 +237,7 @@
 
   .toc {
     position: static;
-    max-height: none;
+    max-height: 280px; // vinte itens: o texto começa logo abaixo, sem rolar tudo
     padding: 16px 8px;
 
     background-color: var(--surface);

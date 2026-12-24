@@ -117,7 +117,7 @@ $border: var(--border);
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.98);
+    transform: translateY(var(--toast-from, 16px)) scale(0.98);
   }
   to {
     opacity: 1;
@@ -128,7 +128,7 @@ $border: var(--border);
 @keyframes toastOut {
   to {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(var(--toast-from, 16px));
   }
 }
 
@@ -137,10 +137,13 @@ $border: var(--border);
   to { transform: scaleX(0); }
 }
 
-// no celular o menu fica no rodapé: sobe o toast pra não cobrir a navegação
+// no celular o rodapé tem a navegação e o botão de criar: o aviso vem de cima, por
+// cima do header
 @media (max-width: 768px) {
   .toast-stack {
-    bottom: 76px;
+    --toast-from: -16px;
+    top: calc(6px + env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 

@@ -1,7 +1,7 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
 import { panelGuard } from './pages/panel/panel.guard';
 import { termsText } from './pages/terms/terms-text.resolver';
-import { authGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
+import { authGuard, confirmEmailGuard, guestGuard, inviteGuard } from './shared/guards/auth.guard';
 import { t } from './shared/i18n/translate';
 
 // Configurações guarda as alterações como rascunho até salvar. Trocar de aba
@@ -93,6 +93,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/invite/invite').then((m) => m.Invite),
     canActivate: [inviteGuard],
     title: t('Convite | Kanbular'),
+  },
+  // o código de 6 números que chega por e-mail
+  {
+    path: 'confirm-email',
+    loadComponent: () => import('./pages/confirm-email/confirm-email').then((m) => m.ConfirmEmail),
+    canActivate: [confirmEmailGuard],
+    title: t('Confirmar e-mail | Kanbular'),
   },
   // termos de uso e privacidade: abre com ou sem login (o cadastro linka pra cá)
   {
